@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="fi">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <style>
+            :root {
+                color-scheme: dark;
+                background: #0f0f0f;
+                font-family: "SFMono-Regular", Consolas, monospace;
+            }
+
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                min-height: 100vh;
+                background:
+                    radial-gradient(ellipse at center, #191919 0%, #0f0f0f 65%);
+            }
+
+            .container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                min-height: 100svh;
+                padding: 2rem;
+                gap: 2.5rem;
+                transform: translateY(-2vh);
+            }
+
+            .logo {
+                display: block;
+                width: clamp(200px, 25vw, 360px);
+                height: auto;
+                image-rendering: pixelated;
+                filter: drop-shadow(0 8px 0 #000);
+                transition: filter 180ms ease;
+                cursor: pointer;
+            }
+
+            .logo:hover {
+                filter: drop-shadow(0 10px 0 #000)
+                    drop-shadow(0 0 18px #ffffff12);
+            }
+
+            #search {
+                width: min(520px, 80vw);
+                height: 54px;
+                padding: 0 1.25rem;
+                border: 1px solid #393939;
+                border-radius: 20px;
+                outline: none;
+                background: #171717;
+                color: #eee;
+                font: inherit;
+                font-size: 0.95rem;
+                box-shadow:
+                    0 4px 0 #050505,
+                    inset 0 1px 0 #ffffff08;
+                transition:
+                    border-color 180ms ease,
+                    background 180ms ease,
+                    box-shadow 180ms ease;
+            }
+
+            #search::placeholder {
+                color: #777;
+                user-select: none;
+            }
+
+            #search:hover {
+                border-color: #555;
+                background: #1b1b1b;
+            }
+
+            #search:focus {
+                border-color: #999;
+                background: #1c1c1c;
+                box-shadow:
+                    0 4px 0 #050505,
+                    0 0 0 3px #ffffff0b;
+            }
+
+            .version {
+                color: #999;
+                position: absolute;
+                bottom: 20px;
+                left: 20px;
+                margin: 0;
+            }
+
+            @media (max-width: 600px) {
+                .container {
+                    gap: 2rem;
+                    padding: 1.25rem;
+                }
+
+                .logo {
+                    width: min(65vw, 280px);
+                }
+
+                #search {
+                    width: 100%;
+                    max-width: 420px;
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                *,
+                *::before,
+                *::after {
+                    transition: none !important;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <main class="container">
+            <img src="assets/logo.png" class="logo" alt="Logo" />
+            <input
+                id="search"
+                type="search"
+                placeholder="Hae mitäpi huvittaa..."
+                aria-label="Haku"
+            />
+        </main>
+        <p class="version">{{ VERSION }}</p>
+    </body>
+</html>

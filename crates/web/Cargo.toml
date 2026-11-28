@@ -1,0 +1,12 @@
+[package]
+name = "sana-web"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+askama = "0.16.1"
+askama_web = { version = "0.16.0", features = ["axum-0.8"] }
+axum = "0.8.9"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+tower-http = { version = "0.7.1", features = ["fs"] }

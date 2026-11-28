@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = ["crates/build", "crates/web"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

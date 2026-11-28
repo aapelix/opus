@@ -1,0 +1,10 @@
+[package]
+name = "sana-build"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+fst = "0.4.7"
+memmap2 = "0.9.12"
+zstd = "0.14.5"
