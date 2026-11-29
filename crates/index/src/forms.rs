@@ -186,15 +186,43 @@ const NOUNS: &str = "\
 8|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
 9|0|~0|0A|=|1oi|~1oi|1ojen|1oja|1oihin
 10|0|~0|0A|=|1i|~1i|1ien|1iA|1iin
+11|0|0|0A|=|1i,1Oi|1i,1Oi|1ien,1Oiden,1Oitten|1iA,1OitA|1iin,1Oihin
 12|0|~0|0A|=|1Oi|~1Oi|1Oiden,1Oitten|1OitA|1Oihin
+13|0|~0|0A|=|1Oi|~1Oi|1Ojen|1OjA|1Oihin
+14|0|~0|0A|=|1Oi|~1Oi|~1Oiden,~1Oitten|~1OitA|~1Oihin
+15|0|0|0A|=|2ei|2ei|2eiden,2eitten|2eitA|2eisiin,2eihin
+16|1A|~1A|1AA|=|0|~0|0en|0A|0in
 17|0|0|0tA|0seen|1i|1i|1iden,1itten|1itA|1isiin
 18|0|0|0tA|0hVn|1i|1i|1iden,1itten|1itA|1ihin
 19|0|0|0tA|0hVn|$0i|$0i|$0iden,$0itten|$0itA|$0ihin
+20|0|0|0tA|0seen|1i|1i|1iden,1itten|1itA|1isiin
+23|1e|1e|1tA|=|0|0|0en|0A|0in
+24|1e|1e|1tA|=|0|0|0en|0A|0in
+25|1e|~1e|1eA|=|0|~0|0en|0A|0in
+26|1e|1e|1tA|=|0|0|0en|0A|0in
+27|2te|2de|2ttA|=|0|0|0en|0A|0in
+28|2te|2ne|2ttA|=|0|0|0en|0A|0in
+29|1e|1e|3stA|=|0|0|0en,3sten|0A|0in
+30|1e|1e|3stA|=|0|0|0en|0A|0in
+31|3hte|3hde|3htA|=|0|0|0en|0A|0in
+32|0e|0e|0tA|=|0i|0i|0ien|0iA|0iin
+33|1me|1me|0tA|=|1mi|1mi|1mien|1miA|1miin
+34|^2OmA|^2OmA|0tA|=|^2Omi|^2Omi|^2Omien|^2OmiA|^2Omiin
+35|^2imA|^2imA|0tA|=|^2imi|^2imi|^2imien|^2imiA|^2imiin
+36|2impA|2immA|0tA|=|2impi|2immi|2impien|2impiA|2impiin
+37|2empA|2emmA|0tA|=|2empi|2emmi|2empien|2empiA|2empiin
 38|3se|3se|3stA|=|3si|3si|3sten,3sien|3siA|3siin
 39|1kse|1kse|0tA|=|1ksi|1ksi|0ten,1ksien|1ksiA|1ksiin
 40|1te|1de|1ttA|=|1ksi|1ksi|1ksien|1ksiA|1ksiin
 41|^1A|^1A|0tA|^1Aseen|^1i|^1i|^1iden,^1itten,0ten|^1itA|^1isiin
+42|1he|1he|0tA|=|1hi|1hi|0ten,1hien|1hiA|1hiin
+43|1e|1e|0tA|=|1i|1i|1iden,1itten|1itA|1isiin
+44|2ää|2ää|0tA|2ääseen|2äi|2äi|2äiden,2äitten|2äitA|2äisiin
+45|2ante|2anne|1ttA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
+46|2ante|2anne|0tA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
+47|2ee|2ee|0tA|2eeseen|2ei|2ei|2eiden,2eitten|2eitA|2eisiin
 48|^0e|^0e|0ttA|^0eseen|^0i|^0i|^0iden,^0itten|^0itA|^0isiin
+49|0e|0e|0tA|=|0i|0i|0ien|0iA|0iin
 ";
 
 pub struct Verb {
@@ -215,8 +243,8 @@ pub struct Noun {
     sgw: Tr,
     par: Vec<Tr>,
     ill: Option<Vec<Tr>>,
-    pls: Tr,
-    plw: Tr,
+    pls: Vec<Tr>,
+    plw: Vec<Tr>,
     genpl: Vec<Tr>,
     parpl: Vec<Tr>,
     illpl: Vec<Tr>,
@@ -236,8 +264,8 @@ impl Tables {
                 sgw: Tr::new(c[2]),
                 par: Tr::list(c[3]),
                 ill: (c[4] != "=").then(|| Tr::list(c[4])),
-                pls: Tr::new(c[5]),
-                plw: Tr::new(c[6]),
+                pls: Tr::list(c[5]),
+                plw: Tr::list(c[6]),
                 genpl: Tr::list(c[7]),
                 parpl: Tr::list(c[8]),
                 illpl: Tr::list(c[9]),
@@ -297,25 +325,27 @@ fn noun_forms(t: &Noun, lemma: &str, av: u8, out: &mut Out) {
     out.push(("abe.sg", attach(&sgw, "ttA", b)));
     out.push(("nom.pl", attach(&sgw, "t", b)));
 
-    let (pls, plw) = (t.pls.apply(lemma, av, b), t.plw.apply(lemma, av, b));
     for x in &t.genpl {
         out.push(("gen.pl", x.apply(lemma, av, b)));
     }
     for x in &t.parpl {
         out.push(("par.pl", x.apply(lemma, av, b)));
     }
-    out.push(("ess.pl", attach(&pls, "nA", b)));
-    out.push(("tra.pl", attach(&plw, "ksi", b)));
-    out.push(("ine.pl", attach(&plw, "ssA", b)));
-    out.push(("ela.pl", attach(&plw, "stA", b)));
     for x in &t.illpl {
         out.push(("ill.pl", x.apply(lemma, av, b)));
     }
-    out.push(("ade.pl", attach(&plw, "llA", b)));
-    out.push(("abl.pl", attach(&plw, "ltA", b)));
-    out.push(("all.pl", attach(&plw, "lle", b)));
-    out.push(("abe.pl", attach(&plw, "ttA", b)));
-    out.push(("ins.pl", attach(&plw, "n", b)));
+    for (pls, plw) in t.pls.iter().zip(&t.plw) {
+        let (pls, plw) = (pls.apply(lemma, av, b), plw.apply(lemma, av, b));
+        out.push(("ess.pl", attach(&pls, "nA", b)));
+        out.push(("tra.pl", attach(&plw, "ksi", b)));
+        out.push(("ine.pl", attach(&plw, "ssA", b)));
+        out.push(("ela.pl", attach(&plw, "stA", b)));
+        out.push(("ade.pl", attach(&plw, "llA", b)));
+        out.push(("abl.pl", attach(&plw, "ltA", b)));
+        out.push(("all.pl", attach(&plw, "lle", b)));
+        out.push(("abe.pl", attach(&plw, "ttA", b)));
+        out.push(("ins.pl", attach(&plw, "n", b)));
+    }
 }
 
 pub const PRES: [&str; 7] = [
