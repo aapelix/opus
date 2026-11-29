@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ lemma }} – sana{% endblock %}
+{% block content %}
+{% include "_header.html" %}
+<h1>{{ lemma }}</h1>
+<p class="muted">{{ pos }}{% if !types.is_empty() %} · taivutus {{ types }}{% endif %}</p>
+<div class="scroll">
+<table>
+    <tr><th></th><th>yksikkö</th><th>monikko</th></tr>
+    {% for r in rows %}
+    <tr><th>{{ r.case }}</th><td>{{ r.sg }}</td><td>{{ r.pl }}</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

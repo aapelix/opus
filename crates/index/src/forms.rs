@@ -1,4 +1,4 @@
-use crate::{GRAD_OPT, PLURAL, Spec};
+use crate::parse::{GRAD_OPT, PLURAL, Spec};
 
 fn pairs(av: u8) -> &'static [(&'static str, &'static str)] {
     match av {

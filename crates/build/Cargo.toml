@@ -4,7 +4,5 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+sana-index = { path = "../index" }
 anyhow.workspace = true
-fst = "0.4.7"
-memmap2 = "0.9.12"
-zstd = "0.14.5"

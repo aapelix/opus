@@ -1,0 +1,342 @@
+use std::{
+    collections::HashMap,
+    fs::File,
+    io::{BufWriter, Write},
+    path::Path,
+};
+
+use fst::{
+    Automaton, IntoStreamer, Map, MapBuilder, Streamer,
+    automaton::{Levenshtein, Str},
+};
+use memmap2::Mmap;
+
+use crate::{
+    forms::{Out, Tables, forms},
+    parse::{Entry, Spec, is_prefix, may_inflect, parse},
+};
+
+pub mod forms;
+pub mod parse;
+
+pub fn norm(s: &str) -> String {
+    s.trim()
+        .to_lowercase()
+        .replace(['\u{2010}', '\u{2011}'], "-")
+}
+pub fn entry_forms(t: &Tables, lemma: &str, cut: usize, specs: &[Spec; 3]) -> Out {
+    let (pre, head) = lemma.split_at(cut);
+    let mut out: Out = Vec::new();
+    for s in specs.iter().filter(|s| s.tn != 0) {
+        for (tag, f) in forms(t, head, *s) {
+            out.push((tag, format!("{pre}{f}")));
+        }
+    }
+    if out.is_empty() {
+        out.push(("nom.sg", lemma.to_string()));
+    }
+    out
+}
+
+fn real_type(tn: u8) -> bool {
+    !(tn == 0 || tn == 50 || tn == 51 || tn >= 99)
+}
+
+pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
+    let (entries, bad) = parse(src);
+    let tables = Tables::new();
+
+    let mut typed: HashMap<&str, usize> = HashMap::new();
+    for (i, e) in entries.iter().enumerate() {
+        if real_type(e.specs[0].tn) {
+            typed.entry(e.lemma).or_insert(i);
+        }
+    }
+    let resolve = |e: &Entry| -> Option<(usize, [Spec; 3])> {
+        let n = e.lemma.chars().count();
+        for (k, (cut, _)) in e.lemma.char_indices().enumerate().skip(1) {
+            if n - k < 2 {
+                break;
+            }
+            if let Some(&h) = typed.get(&e.lemma[cut..]) {
+                return Some((cut, entries[h].specs));
+            }
+        }
+        None
+    };
+
+    let mut rows: Vec<(usize, [Spec; 3])> = Vec::with_capacity(entries.len());
+    let (mut n_compound, mut n_unresolved) = (0, 0);
+    for e in &entries {
+        let untyped = matches!(e.specs[0].tn, 0 | 50 | 51);
+        if untyped && may_inflect(e.pos) && !is_prefix(e.lemma) {
+            match resolve(e) {
+                Some(r) => {
+                    n_compound += 1;
+                    rows.push(r);
+                }
+                None => {
+                    n_unresolved += 1;
+                    rows.push((0, [Spec::default(); 3]));
+                }
+            }
+        } else {
+            rows.push((0, e.specs));
+        }
+    }
+
+    let mut pairs: Vec<(String, u32)> = Vec::with_capacity(entries.len() * 20);
+    for (id, e) in entries.iter().enumerate() {
+        pairs.push((norm(e.lemma), id as u32));
+        let (cut, specs) = &rows[id];
+        for (_, f) in entry_forms(&tables, e.lemma, *cut, specs) {
+            pairs.push((norm(&f), id as u32));
+        }
+    }
+    pairs.sort_unstable();
+    pairs.dedup();
+
+    std::fs::create_dir_all(dir)?;
+    let mut lem: Vec<(String, u32)> = entries
+        .iter()
+        .enumerate()
+        .map(|(id, e)| (norm(e.lemma), id as u32))
+        .collect();
+    lem.sort_unstable();
+    lem.dedup_by(|later, earlier| later.0 == earlier.0);
+    let mut lb = MapBuilder::new(BufWriter::new(File::create(dir.join("lemmas.fst"))?))?;
+    for (k, id) in &lem {
+        lb.insert(k.as_bytes(), u64::from(*id))?;
+    }
+    lb.finish()?;
+
+    let mut postings: Vec<u8> = vec![0];
+    let mut mb = MapBuilder::new(BufWriter::new(File::create(dir.join("forms.fst"))?))?;
+    let (mut i, mut n_forms, mut n_amb) = (0, 0usize, 0usize);
+    while i < pairs.len() {
+        let mut j = i + 1;
+        while j < pairs.len() && pairs[j].0 == pairs[i].0 {
+            j += 1;
+        }
+        let v = if j - i == 1 {
+            (u64::from(pairs[i].1) << 1) | 1
+        } else {
+            n_amb += 1;
+            let off = postings.len() as u64;
+            let ids = &pairs[i..j.min(i + 255)];
+            postings.push(ids.len() as u8);
+            for (_, id) in ids {
+                postings.extend_from_slice(&id.to_le_bytes());
+            }
+            off << 1
+        };
+        mb.insert(pairs[i].0.as_bytes(), v)?;
+        n_forms += 1;
+        i = j;
+    }
+    mb.finish()?;
+    File::create(dir.join("postings.bin"))?.write_all(&postings)?;
+
+    let mut blob: Vec<u8> = Vec::new();
+    let mut offs: Vec<u32> = Vec::with_capacity(entries.len());
+    for (e, (cut, specs)) in entries.iter().zip(&rows) {
+        offs.push(blob.len() as u32);
+        blob.extend_from_slice(&(e.lemma.len() as u16).to_le_bytes());
+        blob.extend_from_slice(e.lemma.as_bytes());
+        blob.extend_from_slice(&e.pos.to_le_bytes());
+        blob.push(e.homonym);
+        blob.push(*cut as u8);
+        for s in specs {
+            blob.extend_from_slice(&[s.tn, s.av, s.flags]);
+        }
+    }
+    let mut w = BufWriter::new(File::create(dir.join("entries.bin"))?);
+    w.write_all(&(entries.len() as u32).to_le_bytes())?;
+    for o in &offs {
+        w.write_all(&o.to_le_bytes())?;
+    }
+    w.write_all(&blob)?;
+    w.flush()?;
+
+    Ok(format!(
+        "{} entries ({} compounds resolved, {} unresolved, {} odd fields), {} forms ({} ambiguous)",
+        entries.len(),
+        n_compound,
+        n_unresolved,
+        bad.len(),
+        n_forms,
+        n_amb
+    ))
+}
+
+pub struct Index {
+    forms: Map<Mmap>,
+    lemmas: Map<Mmap>,
+    postings: Mmap,
+    entries: Mmap,
+    n: usize,
+    pub tables: Tables,
+}
+pub struct Rec<'a> {
+    pub lemma: &'a str,
+    pub pos: u16,
+    pub homonym: u8,
+    pub cut: usize,
+    pub specs: [Spec; 3],
+}
+pub struct Hit {
+    pub id: u32,
+    pub lemma: String,
+    pub form: String,
+}
+
+fn map(p: &Path) -> anyhow::Result<Mmap> {
+    // SAFETY: the files are written once by `build` and never modified while mapped.
+    Ok(unsafe { Mmap::map(&File::open(p)?)? })
+}
+fn u16_at(b: &[u8], at: usize) -> usize {
+    u16::from_le_bytes([b[at], b[at + 1]]) as usize
+}
+fn u32_at(b: &[u8], at: usize) -> usize {
+    u32::from_le_bytes(b[at..at + 4].try_into().unwrap()) as usize
+}
+
+impl Index {
+    pub fn open(dir: &Path) -> anyhow::Result<Index> {
+        let entries = map(&dir.join("entries.bin"))?;
+        let n = u32_at(&entries, 0);
+        Ok(Index {
+            lemmas: Map::new(map(&dir.join("lemmas.fst"))?)?,
+            forms: Map::new(map(&dir.join("forms.fst"))?)?,
+            postings: map(&dir.join("postings.bin"))?,
+            entries,
+            n,
+            tables: Tables::new(),
+        })
+    }
+
+    pub fn len(&self) -> usize {
+        self.n
+    }
+    pub fn rec(&self, id: u32) -> Option<Rec<'_>> {
+        let id = id as usize;
+        if id >= self.n {
+            return None;
+        }
+        let b = &self.entries[..];
+        let mut p = 4 + self.n * 4 + u32_at(b, 4 + id * 4);
+        let len = u16_at(b, p);
+        let lemma = std::str::from_utf8(&b[p + 2..p + 2 + len]).ok()?;
+        p += 2 + len;
+        let mut specs = [Spec::default(); 3];
+        for (k, s) in specs.iter_mut().enumerate() {
+            let q = p + 4 + k * 3;
+            *s = Spec {
+                tn: b[q],
+                av: b[q + 1],
+                flags: b[q + 2],
+            };
+        }
+        Some(Rec {
+            lemma,
+            pos: u16_at(b, p) as u16,
+            homonym: b[p + 2],
+            cut: b[p + 3] as usize,
+            specs,
+        })
+    }
+
+    fn ids(&self, v: u64) -> Vec<u32> {
+        if v & 1 == 1 {
+            return vec![(v >> 1) as u32];
+        }
+        let p = (v >> 1) as usize;
+        (0..self.postings[p] as usize)
+            .map(|i| u32_at(&self.postings, p + 1 + i * 4) as u32)
+            .collect()
+    }
+    fn push_hits(&self, form: &str, v: u64, out: &mut Vec<Hit>) {
+        for id in self.ids(v) {
+            if out.iter().all(|h| h.id != id) {
+                if let Some(r) = self.rec(id) {
+                    out.push(Hit {
+                        id,
+                        lemma: r.lemma.to_string(),
+                        form: form.to_string(),
+                    });
+                }
+            }
+        }
+    }
+
+    pub fn search(&self, q: &str) -> (Vec<Hit>, &'static str) {
+        let key = norm(q);
+        let mut hits = Vec::new();
+        if key.is_empty() {
+            return (hits, "");
+        }
+        if let Some(v) = self.forms.get(key.as_bytes()) {
+            self.push_hits(&key, v, &mut hits);
+            hits.sort_by_key(|h| norm(&h.lemma) != key);
+            return (hits, "");
+        }
+        let mut s = self
+            .forms
+            .search(Str::new(&key).starts_with())
+            .into_stream();
+        while let Some((k, v)) = s.next() {
+            if hits.len() >= 20 {
+                break;
+            }
+            self.push_hits(&String::from_utf8_lossy(k), v, &mut hits);
+        }
+        if !hits.is_empty() {
+            return (hits, "");
+        }
+        let chars = key.chars().count();
+        if chars >= 3 {
+            if let Ok(lev) = Levenshtein::new(&key, if chars >= 6 { 2 } else { 1 }) {
+                let mut s = self.forms.search(lev).into_stream();
+                while let Some((k, v)) = s.next() {
+                    if hits.len() >= 20 {
+                        break;
+                    }
+                    self.push_hits(&String::from_utf8_lossy(k), v, &mut hits);
+                }
+            }
+            if !hits.is_empty() {
+                return (hits, "Meinaakko tätä?");
+            }
+        }
+        (hits, "Ei tuloksia.")
+    }
+    pub fn paradigm(&self, id: u32) -> Option<(Rec<'_>, Out)> {
+        let r = self.rec(id)?;
+        let out = entry_forms(&self.tables, r.lemma, r.cut, &r.specs);
+        Some((r, out))
+    }
+    pub fn suggest(&self, q: &str, n: usize) -> Vec<String> {
+        let key = norm(q);
+        if key.chars().count() < 2 {
+            return vec![];
+        }
+        let mut found: Vec<(usize, String, u64)> = Vec::new();
+        let mut s = self
+            .lemmas
+            .search(Str::new(&key).starts_with())
+            .into_stream();
+        while let Some((k, v)) = s.next() {
+            let k = String::from_utf8_lossy(k).into_owned();
+            found.push((k.chars().count(), k, v));
+            if found.len() >= 5000 {
+                break;
+            }
+        }
+        found.sort();
+        found
+            .into_iter()
+            .take(n)
+            .filter_map(|(_, _, id)| self.rec(id as u32).map(|r| r.lemma.to_string()))
+            .collect()
+    }
+}

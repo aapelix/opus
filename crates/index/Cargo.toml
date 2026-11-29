@@ -1,0 +1,10 @@
+[package]
+name = "sana-index"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+fst = { version = "0.4.7", features = ["levenshtein"] }
+memmap2 = "0.9.12"
+zstd = "0.14.5"

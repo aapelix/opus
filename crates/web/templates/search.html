@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ q }} – sana{% endblock %}
+{% block content %}
+{% include "_header.html" %}
+{% if !note.is_empty() %}<p class="note">{{ note }}</p>{% endif %}
+<ul class="hits">
+    {% for h in hits %}
+    <li>
+        <a href="/w/{{ h.id }}">{{ h.lemma }}</a>
+        {% if h.form != h.lemma %}{% endif %}
+    </li>
+    {% endfor %}
+</ul>
+{% endblock %}

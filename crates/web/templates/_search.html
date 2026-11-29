@@ -1,0 +1,10 @@
+<div class="box">
+    <form action="/s" role="search">
+        <input id="search" type="search" name="q" value="{{ q }}"
+               placeholder="Hae mitäpi huvittaa..." aria-label="Haku"
+               autocomplete="off" enterkeyhint="search"
+               role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"
+               {% if q.is_empty() %}autofocus{% endif %} />
+    </form>
+    <ul id="suggest" role="listbox" hidden></ul>
+</div>
