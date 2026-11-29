@@ -259,11 +259,13 @@ impl Index {
         for id in self.ids(v) {
             if out.iter().all(|h| h.id != id) {
                 if let Some(r) = self.rec(id) {
-                    out.push(Hit {
-                        id,
-                        lemma: r.lemma.to_string(),
-                        form: form.to_string(),
-                    });
+                    if out.iter().all(|h| h.lemma != r.lemma) {
+                        out.push(Hit {
+                            id,
+                            lemma: r.lemma.to_string(),
+                            form: form.to_string(),
+                        });
+                    }
                 }
             }
         }
@@ -338,5 +340,19 @@ impl Index {
             .take(n)
             .filter_map(|(_, _, id)| self.rec(id as u32).map(|r| r.lemma.to_string()))
             .collect()
+    }
+    pub fn by_lemma(&self, lemma: &str) -> Vec<u32> {
+        let key = norm(lemma);
+        let Some(first) = self.lemmas.get(key.as_bytes()) else {
+            return vec![];
+        };
+        let mut ids = vec![first as u32];
+        while let Some(r) = self.rec(ids[ids.len() - 1] + 1) {
+            if norm(r.lemma) != key {
+                break;
+            }
+            ids.push(ids[ids.len() - 1] + 1);
+        }
+        ids
     }
 }

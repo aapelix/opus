@@ -5,10 +5,11 @@ use askama_web::WebTemplate;
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
-    http::{HeaderValue, StatusCode, header::CACHE_CONTROL},
+    http::{HeaderValue, header::CACHE_CONTROL},
+    response::Redirect,
     routing::get,
 };
-use sana_index::{Hit, Index};
+use sana_index::{Hit, Index, forms::Out};
 use serde::Deserialize;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
@@ -28,20 +29,199 @@ struct SearchPage {
     hits: Vec<Hit>,
 }
 
-struct Row {
-    case: &'static str,
-    sg: String,
-    pl: String,
-}
-
 #[derive(Template, WebTemplate)]
 #[template(path = "word.html")]
 struct WordPage {
     q: String,
     lemma: String,
+    entries: Vec<EntryView>,
+}
+struct EntryView {
     pos: String,
     types: String,
-    rows: Vec<Row>,
+    tables: Vec<VTable>,
+}
+struct VTable {
+    title: &'static str,
+    cols: Vec<&'static str>,
+    rows: Vec<VRow>,
+}
+struct VRow {
+    label: &'static str,
+    cells: Vec<String>,
+}
+
+fn join(forms: &Out, tag: &str) -> String {
+    let mut v: Vec<&str> = forms
+        .iter()
+        .filter(|(t, _)| *t == tag)
+        .map(|(_, f)| f.as_str())
+        .collect();
+    v.dedup();
+    v.join(", ")
+}
+fn urlenc(s: &str) -> String {
+    s.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b == b'-' {
+                (b as char).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
+}
+
+fn noun_tables(forms: &Out) -> Vec<VTable> {
+    let get = |tag: &str| join(forms, tag);
+    let mut rows: Vec<VRow> = CASES
+        .iter()
+        .map(|(c, name)| VRow {
+            label: name,
+            cells: vec![get(&format!("{c}.sg")), get(&format!("{c}.pl"))],
+        })
+        .collect();
+    rows.push(VRow {
+        label: "instruktiivi",
+        cells: vec![String::new(), get("ins.pl")],
+    });
+    rows.retain(|r| r.cells.iter().any(|c| !c.is_empty()));
+    if rows.is_empty() {
+        return vec![];
+    }
+    vec![VTable {
+        title: "",
+        cols: vec!["yksikkö", "monikko"],
+        rows,
+    }]
+}
+fn verb_tables(forms: &Out) -> Vec<VTable> {
+    use sana_index::forms::{COND, IMP, PAST, POT, PRES};
+    let get = |tag: &str| join(forms, tag);
+    let persons = ["minä", "sinä", "hän", "me", "te", "he", "passiivi"];
+    let pair = |title, cols: [&'static str; 2], sets: [&[&str; 7]; 2]| VTable {
+        title,
+        cols: cols.to_vec(),
+        rows: (0..7)
+            .map(|i| VRow {
+                label: persons[i],
+                cells: sets.iter().map(|s| get(s[i])).collect(),
+            })
+            .collect(),
+    };
+    let list = |title, col, rows: &[(&'static str, &str)]| VTable {
+        title,
+        cols: vec![col],
+        rows: rows
+            .iter()
+            .map(|(label, tag)| VRow {
+                label,
+                cells: vec![get(tag)],
+            })
+            .collect(),
+    };
+    vec![
+        pair("Indikatiivi", ["preesens", "imperfekti"], [&PRES, &PAST]),
+        pair(
+            "Konditionaali ja potentiaali",
+            ["konditionaali", "potentiaali"],
+            [&COND, &POT],
+        ),
+        list(
+            "Imperatiivi",
+            "",
+            &[
+                ("sinä", IMP[0]),
+                ("hän", IMP[1]),
+                ("me", IMP[2]),
+                ("te", IMP[3]),
+                ("he", IMP[4]),
+                ("passiivi", IMP[5]),
+            ],
+        ),
+        list(
+            "Infinitiivit",
+            "",
+            &[
+                ("1. infinitiivi", "inf1"),
+                ("2. inessiivi", "inf2.ine"),
+                ("3. inessiivi", "inf3.ine"),
+                ("3. elatiivi", "inf3.ela"),
+                ("3. illatiivi", "inf3.ill"),
+                ("3. adessiivi", "inf3.ade"),
+                ("3. abessiivi", "inf3.abe"),
+                ("3. instruktiivi", "inf3.ins"),
+                ("4. infinitiivi", "inf4"),
+            ],
+        ),
+        list(
+            "Partisiipit",
+            "",
+            &[
+                ("nykyisyys, aktiivi", "pcp.pres.act"),
+                ("nykyisyys, passiivi", "pcp.pres.pass"),
+                ("menneisyys, aktiivi", "pcp.past.act"),
+                ("menneisyys, passiivi", "pcp.past.pass"),
+                ("agenttipartisiippi", "pcp.agent"),
+            ],
+        ),
+    ]
+}
+
+async fn word(
+    State(ix): State<Arc<Index>>,
+    Path(lemma): Path<String>,
+) -> Result<WordPage, Redirect> {
+    let mut entries = Vec::new();
+    let mut shown = String::new();
+    for id in ix.by_lemma(&lemma) {
+        let Some((r, forms)) = ix.paradigm(id) else {
+            continue;
+        };
+        if shown.is_empty() {
+            shown = r.lemma.to_string();
+        }
+        let is_verb = r.specs.iter().any(|s| (52..=78).contains(&s.tn));
+        let tables = if forms.len() <= 1 {
+            vec![]
+        }
+        // type without a table yet
+        else if is_verb {
+            verb_tables(&forms)
+        } else {
+            noun_tables(&forms)
+        };
+        let types = r
+            .specs
+            .iter()
+            .filter(|s| s.tn != 0)
+            .map(|s| {
+                format!(
+                    "{}{}",
+                    s.tn,
+                    if s.av != 0 {
+                        format!("*{}", s.av as char)
+                    } else {
+                        String::new()
+                    }
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        entries.push(EntryView {
+            pos: pos_names(r.pos),
+            types,
+            tables,
+        });
+    }
+    if entries.is_empty() {
+        return Err(Redirect::to(&format!("/s?q={}", urlenc(&lemma))));
+    }
+    Ok(WordPage {
+        q: shown.clone(),
+        lemma: shown,
+        entries,
+    })
 }
 
 const CASES: [(&str, &str); 12] = [
@@ -74,56 +254,6 @@ async fn search(State(ix): State<Arc<Index>>, Query(p): Query<Params>) -> Search
 }
 async fn suggest(State(ix): State<Arc<Index>>, Query(p): Query<Params>) -> Json<Vec<String>> {
     Json(ix.suggest(&p.q.unwrap_or_default(), 8))
-}
-async fn word(State(ix): State<Arc<Index>>, Path(id): Path<u32>) -> Result<WordPage, StatusCode> {
-    let (r, forms) = ix.paradigm(id).ok_or(StatusCode::NOT_FOUND)?;
-    let get = |tag: &str| -> String {
-        let mut v: Vec<&str> = forms
-            .iter()
-            .filter(|(t, _)| *t == tag)
-            .map(|(_, f)| f.as_str())
-            .collect();
-        v.dedup();
-        v.join(", ")
-    };
-    let mut rows: Vec<Row> = CASES
-        .iter()
-        .map(|(c, name)| Row {
-            case: name,
-            sg: get(&format!("{c}.sg")),
-            pl: get(&format!("{c}.pl")),
-        })
-        .collect();
-    rows.push(Row {
-        case: "instruktiivi",
-        sg: String::new(),
-        pl: get("ins.pl"),
-    });
-    rows.retain(|r| !(r.sg.is_empty() && r.pl.is_empty()));
-    let types = r
-        .specs
-        .iter()
-        .filter(|s| s.tn != 0)
-        .map(|s| {
-            format!(
-                "{}{}",
-                s.tn,
-                if s.av != 0 {
-                    format!("*{}", s.av as char)
-                } else {
-                    String::new()
-                }
-            )
-        })
-        .collect::<Vec<_>>()
-        .join(", ");
-    Ok(WordPage {
-        q: r.lemma.to_string(),
-        lemma: r.lemma.to_string(),
-        pos: pos_names(r.pos),
-        types,
-        rows,
-    })
 }
 
 fn pos_names(pos: u16) -> String {
@@ -160,7 +290,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/", get(index))
         .route("/s", get(search))
         .route("/suggest", get(suggest))
-        .route("/w/{id}", get(word))
+        .route("/w/{lemma}", get(word))
         .layer(cache("public, max-age=3600"))
         .with_state(ix);
     let assets = Router::new()

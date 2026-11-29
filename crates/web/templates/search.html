@@ -6,7 +6,7 @@
 <ul class="hits">
     {% for h in hits %}
     <li>
-        <a href="/w/{{ h.id }}">{{ h.lemma }}</a>
+        <a href="/w/{{ h.lemma|urlencode }}">{{ h.lemma }}</a>
         {% if h.form != h.lemma %}{% endif %}
     </li>
     {% endfor %}

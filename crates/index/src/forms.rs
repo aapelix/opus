@@ -147,6 +147,34 @@ impl Tr {
     }
 }
 
+const VERBS: &str = "\
+52|1|1V|1|1i|1i|1i|1nUt|1tAAn|1tt|1|1essA
+53|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
+54|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
+55|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
+56|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
+57|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
+58|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
+59|~1|1V|1|3si|3si|2i|1nUt|~1tAAn|~1tt|1|2iessA
+60|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
+61|~1|1V|1|~1|1|1|1nUt|~1tAAn|~1tt|1|1essA
+62|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
+63|2|2|2|4ai|4ai|4ai|2nUt|0An|2t|2|1essA
+64|2|2|2|4oi|4oi|4oi|2nUt|0An|2t|2|1essA
+65|2|2|2|3vi|3vi|3vi|2nUt|0An|2t|2|1essA
+66|2e|2eV|2e|2i|2i|2i|2sUt|1AAn|1|2|1essA
+67|2e|2eV|2e|2i|2i|2i|1Ut|1AAn|2t|2|1essA
+68|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
+69|1se|1seV|1se|1si|1si|1si|2nnUt|1AAn|1t|1|1essA
+70|3kse|3kseV|3kse|3ksi|3ksi|3ksi|2sUt|1AAn|1|2|1essA
+71|3e|3keV|3ke|3i|3ki|3ki|2nUt|1AAn|2t|2|1essA
+72|^2ne|^2neV|^2ne|^2ni|^2ni|^2ni|2nnUt|1AAn|1t|1|1essA
+73|^2A|^2A|^2A|^2si|^2si|^2i|2nnUt|1AAn|1t|1|1essA
+74|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
+75|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
+76|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
+";
+
 const NOUNS: &str = "\
 1|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
 2|0|~0|0A|=|0i|~0i|0jen,0iden,0itten|0jA,0itA|0ihin
@@ -169,6 +197,19 @@ const NOUNS: &str = "\
 48|^0e|^0e|0ttA|^0eseen|^0i|^0i|^0iden,^0itten|^0itA|^0isiin
 ";
 
+pub struct Verb {
+    pw: Tr,
+    p3: Tr,
+    a: Tr,
+    iw: Tr,
+    is: Tr,
+    cs: Tr,
+    nu: Tr,
+    pp: Tr,
+    x: Tr,
+    ik: Tr,
+    i2: Tr,
+}
 pub struct Noun {
     sgs: Tr,
     sgw: Tr,
@@ -182,6 +223,7 @@ pub struct Noun {
 }
 pub struct Tables {
     nouns: Vec<Option<Noun>>,
+    verbs: Vec<Option<Verb>>,
 }
 impl Tables {
     pub fn new() -> Tables {
@@ -201,7 +243,26 @@ impl Tables {
                 illpl: Tr::list(c[9]),
             });
         }
-        Tables { nouns }
+        let mut verbs: Vec<Option<Verb>> = (0..102).map(|_| None).collect();
+        for row in VERBS.lines() {
+            let c: Vec<&str> = row.split('|').collect();
+            let tn: usize = c[0].parse().unwrap();
+            let t = |i: usize| Tr::new(c[i]);
+            verbs[tn] = Some(Verb {
+                pw: t(1),
+                p3: t(2),
+                a: t(3),
+                iw: t(4),
+                is: t(5),
+                cs: t(6),
+                nu: t(7),
+                pp: t(8),
+                x: t(9),
+                ik: t(10),
+                i2: t(11),
+            });
+        }
+        Tables { nouns, verbs }
     }
 }
 
@@ -257,6 +318,147 @@ fn noun_forms(t: &Noun, lemma: &str, av: u8, out: &mut Out) {
     out.push(("ins.pl", attach(&plw, "n", b)));
 }
 
+pub const PRES: [&str; 7] = [
+    "pres.1sg",
+    "pres.2sg",
+    "pres.3sg",
+    "pres.1pl",
+    "pres.2pl",
+    "pres.3pl",
+    "pres.pass",
+];
+pub const PAST: [&str; 7] = [
+    "past.1sg",
+    "past.2sg",
+    "past.3sg",
+    "past.1pl",
+    "past.2pl",
+    "past.3pl",
+    "past.pass",
+];
+pub const COND: [&str; 7] = [
+    "cond.1sg",
+    "cond.2sg",
+    "cond.3sg",
+    "cond.1pl",
+    "cond.2pl",
+    "cond.3pl",
+    "cond.pass",
+];
+pub const POT: [&str; 7] = [
+    "pot.1sg", "pot.2sg", "pot.3sg", "pot.1pl", "pot.2pl", "pot.3pl", "pot.pass",
+];
+pub const IMP: [&str; 6] = [
+    "imp.2sg", "imp.3sg", "imp.1pl", "imp.2pl", "imp.3pl", "imp.pass",
+];
+
+fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
+    let b = is_back(l);
+    let ap = |t: &Tr| t.apply(l, av, b);
+    let at = |s: &str, e: &str| attach(s, e, b);
+    let (pw, p3, a, iw, is) = (ap(&v.pw), ap(&v.p3), ap(&v.a), ap(&v.iw), ap(&v.is));
+    let (cs, nu, pp, x, ik, i2) = (
+        ap(&v.cs),
+        ap(&v.nu),
+        ap(&v.pp),
+        ap(&v.x),
+        ap(&v.ik),
+        ap(&v.i2),
+    );
+    let pe = format!(
+        "{}e",
+        nu.chars()
+            .take(nu.chars().count().saturating_sub(2))
+            .collect::<String>()
+    );
+
+    let mut put = |tags: &[&'static str], f: Vec<String>| {
+        for (t, f) in tags.iter().zip(f) {
+            out.push((*t, f));
+        }
+    };
+    let six = |s: &str, s3: String, s3pl: String| {
+        vec![
+            format!("{s}n"),
+            format!("{s}t"),
+            s3,
+            format!("{s}mme"),
+            format!("{s}tte"),
+            s3pl,
+        ]
+    };
+    let mut f = six(&pw, p3.clone(), at(&a, "vAt"));
+    f.push(pp);
+    put(&PRES, f);
+    let mut f = six(&iw, is.clone(), at(&is, "vAt"));
+    f.push(format!("{x}iin"));
+    put(&PAST, f);
+    let mut f = vec![
+        format!("{cs}sin"),
+        format!("{cs}sit"),
+        format!("{cs}si"),
+        format!("{cs}simme"),
+        format!("{cs}sitte"),
+        at(&cs, "sivAt"),
+    ];
+    f.push(at(&x, "Aisiin"));
+    put(&COND, f);
+    let mut f = vec![
+        format!("{pe}n"),
+        format!("{pe}t"),
+        format!("{pe}e"),
+        format!("{pe}mme"),
+        format!("{pe}tte"),
+        at(&pe, "vAt"),
+    ];
+    f.push(at(&x, "Aneen"));
+    put(&POT, f);
+    put(
+        &IMP,
+        vec![
+            pw,
+            at(&ik, "kOOn"),
+            at(&ik, "kAAmme"),
+            at(&ik, "kAA"),
+            at(&ik, "kOOt"),
+            at(&x, "AkOOn"),
+        ],
+    );
+    put(
+        &[
+            "inf1",
+            "inf2.ine",
+            "inf3.ine",
+            "inf3.ela",
+            "inf3.ill",
+            "inf3.ade",
+            "inf3.abe",
+            "inf3.ins",
+            "inf4",
+            "pcp.pres.act",
+            "pcp.pres.pass",
+            "pcp.past.act",
+            "pcp.past.pass",
+            "pcp.agent",
+        ],
+        vec![
+            l.to_string(),
+            i2,
+            at(&a, "mAssA"),
+            at(&a, "mAstA"),
+            at(&a, "mAAn"),
+            at(&a, "mAllA"),
+            at(&a, "mAttA"),
+            at(&a, "mAn"),
+            at(&a, "minen"),
+            at(&a, "vA"),
+            at(&x, "AvA"),
+            nu,
+            at(&x, "U"),
+            at(&a, "mA"),
+        ],
+    );
+}
 pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
     let mut out: Out = Vec::new();
     let avs: &[u8] = if s.flags & GRAD_OPT != 0 {
@@ -264,13 +466,20 @@ pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
     } else {
         &[s.av]
     };
-    match t.nouns.get(s.tn as usize).and_then(|n| n.as_ref()) {
-        Some(n) => {
-            for &av in avs {
-                noun_forms(n, lemma, av, &mut out)
-            }
+    let tn = s.tn as usize;
+    if let Some(v) = t.verbs.get(tn).and_then(|v| v.as_ref()) {
+        for &av in avs {
+            verb_forms(v, lemma, av, &mut out);
         }
-        None => out.push(("nom.sg", lemma.to_string())),
+    } else {
+        match t.nouns.get(tn).and_then(|n| n.as_ref()) {
+            Some(n) => {
+                for &av in avs {
+                    noun_forms(n, lemma, av, &mut out)
+                }
+            }
+            None => out.push(("nom.sg", lemma.to_string())),
+        }
     }
     if s.flags & PLURAL != 0 {
         out.retain(|(tag, _)| tag.ends_with(".pl"));

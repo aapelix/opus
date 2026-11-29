@@ -3,13 +3,16 @@
 {% block content %}
 {% include "_header.html" %}
 <h1>{{ lemma }}</h1>
-<p class="muted">{{ pos }}{% if !types.is_empty() %} · taivutus {{ types }}{% endif %}</p>
-<div class="scroll">
-<table>
-    <tr><th></th><th>yksikkö</th><th>monikko</th></tr>
-    {% for r in rows %}
-    <tr><th>{{ r.case }}</th><td>{{ r.sg }}</td><td>{{ r.pl }}</td></tr>
+{% for e in entries %}
+<section>
+    <p class="muted">{{ e.pos }}{% if !e.types.is_empty() %} · taivutus {{ e.types }}{% endif %}</p>
+    {% if e.tables.is_empty() %}<p class="note">Taivutustaulukkoa ei ole vielä.</p>{% endif %}
+    {% for t in e.tables %}
+    <div class="scroll"><table>
+        <tr><th>{{ t.title }}</th>{% for c in t.cols %}<th>{{ c }}</th>{% endfor %}</tr>
+        {% for r in t.rows %}<tr><th>{{ r.label }}</th>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
     {% endfor %}
-</table>
-</div>
+</section>
+{% endfor %}
 {% endblock %}
