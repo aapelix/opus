@@ -24,11 +24,24 @@ pub fn norm(s: &str) -> String {
         .to_lowercase()
         .replace(['\u{2010}', '\u{2011}'], "-")
 }
-pub fn entry_forms(t: &Tables, lemma: &str, cut: usize, specs: &[Spec; 3]) -> Out {
+pub fn entry_forms(t: &Tables, lemma: &str, cut: usize, specs: &[Spec; 3], front: Spec) -> Out {
     let (pre, head) = lemma.split_at(cut);
-    let mut out: Out = Vec::new();
+    let mut head_forms: Out = Vec::new();
     for s in specs.iter().filter(|s| s.tn != 0) {
-        for (tag, f) in forms(t, head, *s) {
+        head_forms.extend(forms(t, head, *s));
+    }
+    let mut out: Out = Vec::new();
+    if front.tn != 0 && !pre.is_empty() {
+        let front_forms = forms(t, pre, front);
+        for (tag, hf) in &head_forms {
+            for (tag2, ff) in &front_forms {
+                if tag2 == tag {
+                    out.push((*tag, format!("{ff}{hf}")));
+                }
+            }
+        }
+    } else {
+        for (tag, f) in head_forms {
             out.push((tag, format!("{pre}{f}")));
         }
     }
@@ -65,31 +78,39 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
         None
     };
 
-    let mut rows: Vec<(usize, [Spec; 3])> = Vec::with_capacity(entries.len());
+    let mut rows: Vec<(usize, [Spec; 3], Spec)> = Vec::with_capacity(entries.len());
     let (mut n_compound, mut n_unresolved) = (0, 0);
     for e in &entries {
         let untyped = matches!(e.specs[0].tn, 0 | 50 | 51);
         if untyped && may_inflect(e.pos) && !is_prefix(e.lemma) {
             match resolve(e) {
-                Some(r) => {
+                Some((cut, specs)) => {
                     n_compound += 1;
-                    rows.push(r);
+                    let front = if e.specs[0].tn == 51 {
+                        typed
+                            .get(&e.lemma[..cut])
+                            .map(|&h| entries[h].specs[0])
+                            .unwrap_or_default()
+                    } else {
+                        Spec::default()
+                    };
+                    rows.push((cut, specs, front));
                 }
                 None => {
                     n_unresolved += 1;
-                    rows.push((0, [Spec::default(); 3]));
+                    rows.push((0, [Spec::default(); 3], Spec::default()));
                 }
             }
         } else {
-            rows.push((0, e.specs));
+            rows.push((0, e.specs, Spec::default()));
         }
     }
 
     let mut pairs: Vec<(String, u32)> = Vec::with_capacity(entries.len() * 20);
     for (id, e) in entries.iter().enumerate() {
         pairs.push((norm(e.lemma), id as u32));
-        let (cut, specs) = &rows[id];
-        for (_, f) in entry_forms(&tables, e.lemma, *cut, specs) {
+        let (cut, specs, front) = &rows[id];
+        for (_, f) in entry_forms(&tables, e.lemma, *cut, specs, *front) {
             pairs.push((norm(&f), id as u32));
         }
     }
@@ -139,14 +160,14 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
 
     let mut blob: Vec<u8> = Vec::new();
     let mut offs: Vec<u32> = Vec::with_capacity(entries.len());
-    for (e, (cut, specs)) in entries.iter().zip(&rows) {
+    for (e, (cut, specs, front)) in entries.iter().zip(&rows) {
         offs.push(blob.len() as u32);
         blob.extend_from_slice(&(e.lemma.len() as u16).to_le_bytes());
         blob.extend_from_slice(e.lemma.as_bytes());
         blob.extend_from_slice(&e.pos.to_le_bytes());
         blob.push(e.homonym);
         blob.push(*cut as u8);
-        for s in specs {
+        for s in specs.iter().chain(std::iter::once(front)) {
             blob.extend_from_slice(&[s.tn, s.av, s.flags]);
         }
     }
@@ -183,6 +204,7 @@ pub struct Rec<'a> {
     pub homonym: u8,
     pub cut: usize,
     pub specs: [Spec; 3],
+    pub front: Spec,
 }
 pub struct Hit {
     pub id: u32,
@@ -237,12 +259,19 @@ impl Index {
                 flags: b[q + 2],
             };
         }
+        let q = p + 4 + 9;
+        let front = Spec {
+            tn: b[q],
+            av: b[q + 1],
+            flags: b[q + 2],
+        };
         Some(Rec {
             lemma,
             pos: u16_at(b, p) as u16,
             homonym: b[p + 2],
             cut: b[p + 3] as usize,
             specs,
+            front,
         })
     }
 
@@ -314,7 +343,7 @@ impl Index {
     }
     pub fn paradigm(&self, id: u32) -> Option<(Rec<'_>, Out)> {
         let r = self.rec(id)?;
-        let out = entry_forms(&self.tables, r.lemma, r.cut, &r.specs);
+        let out = entry_forms(&self.tables, r.lemma, r.cut, &r.specs, r.front);
         Some((r, out))
     }
     pub fn suggest(&self, q: &str, n: usize) -> Vec<String> {

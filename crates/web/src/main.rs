@@ -85,6 +85,10 @@ fn noun_tables(forms: &Out) -> Vec<VTable> {
         label: "instruktiivi",
         cells: vec![String::new(), get("ins.pl")],
     });
+    rows.push(VRow {
+        label: "akkusatiivi",
+        cells: vec![get("acc.sg"), get("acc.pl")],
+    });
     rows.retain(|r| r.cells.iter().any(|c| !c.is_empty()));
     if rows.is_empty() {
         return vec![];
@@ -145,6 +149,8 @@ fn verb_tables(forms: &Out) -> Vec<VTable> {
             &[
                 ("1. infinitiivi", "inf1"),
                 ("2. inessiivi", "inf2.ine"),
+                ("2. instruktiivi", "inf2.ins"),
+                ("2. passiivi", "inf2.pass"),
                 ("3. inessiivi", "inf3.ine"),
                 ("3. elatiivi", "inf3.ela"),
                 ("3. illatiivi", "inf3.ill"),
@@ -163,9 +169,17 @@ fn verb_tables(forms: &Out) -> Vec<VTable> {
                 ("menneisyys, aktiivi", "pcp.past.act"),
                 ("menneisyys, passiivi", "pcp.past.pass"),
                 ("agenttipartisiippi", "pcp.agent"),
+                ("kielteinen partisiippi", "pcp.neg"),
             ],
         ),
     ]
+    .into_iter()
+    .map(|mut t| {
+        t.rows.retain(|r| r.cells.iter().any(|c| !c.is_empty()));
+        t
+    })
+    .filter(|t| !t.rows.is_empty())
+    .collect()
 }
 
 async fn word(

@@ -196,6 +196,8 @@ const NOUNS: &str = "\
 18|0|0|0tA|0hVn|1i|1i|1iden,1itten|1itA|1ihin
 19|0|0|0tA|0hVn|$0i|$0i|$0iden,$0itten|$0itA|$0ihin
 20|0|0|0tA|0seen|1i|1i|1iden,1itten|1itA|1isiin
+21|0|0|0ta|0hen|0i|0i|0iden,0itten|0ita|0ihin
+22|0'|0'|0'ta|0'hen|0'i|0'i|0'iden,0'itten|0'ita|0'ihin
 23|1e|1e|1tA|=|0|0|0en|0A|0in
 24|1e|1e|1tA|=|0|0|0en|0A|0in
 25|1e|~1e|1eA|=|0|~0|0en|0A|0in
@@ -217,7 +219,7 @@ const NOUNS: &str = "\
 41|^1A|^1A|0tA|^1Aseen|^1i|^1i|^1iden,^1itten,0ten|^1itA|^1isiin
 42|1he|1he|0tA|=|1hi|1hi|0ten,1hien|1hiA|1hiin
 43|1e|1e|0tA|=|1i|1i|1iden,1itten|1itA|1isiin
-44|2ää|2ää|0tA|2ääseen|2äi|2äi|2äiden,2äitten|2äitA|2äisiin
+44|2AA|2AA|0tA|2AAseen|2Ai|2Ai|2Aiden,2Aitten|2AitA|2Aisiin
 45|2ante|2anne|1ttA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
 46|2ante|2anne|0tA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
 47|2ee|2ee|0tA|2eeseen|2ei|2ei|2eiden,2eitten|2eitA|2eisiin
@@ -382,6 +384,109 @@ pub const IMP: [&str; 6] = [
     "imp.2sg", "imp.3sg", "imp.1pl", "imp.2pl", "imp.3pl", "imp.pass",
 ];
 
+const SG: [&str; 12] = [
+    "nom.sg", "gen.sg", "par.sg", "ess.sg", "tra.sg", "ine.sg", "ela.sg", "ill.sg", "ade.sg",
+    "abl.sg", "all.sg", "abe.sg",
+];
+const PL: [&str; 12] = [
+    "nom.pl", "gen.pl", "par.pl", "ess.pl", "tra.pl", "ine.pl", "ela.pl", "ill.pl", "ade.pl",
+    "abl.pl", "all.pl", "abe.pl",
+];
+
+const PRONOUNS: &str = "\
+minä|minä minun minua minuna minuksi minussa minusta minuun minulla minulta minulle minutta||minut|
+sinä|sinä sinun sinua sinuna sinuksi sinussa sinusta sinuun sinulla sinulta sinulle sinutta||sinut|
+hän|hän hänen häntä hänenä häneksi hänessä hänestä häneen hänellä häneltä hänelle hänettä||hänet|
+me|me meidän meitä meinä meiksi meissä meistä meihin meillä meiltä meille meittä||meidät|
+te|te teidän teitä teinä teiksi teissä teistä teihin teillä teiltä teille teittä||teidät|
+he|he heidän heitä heinä heiksi heissä heistä heihin heillä heiltä heille heittä||heidät|
+tämä|tämä tämän tätä tänä täksi tässä tästä tähän tällä tältä tälle tämättä|nämä näiden/näitten näitä näinä näiksi näissä näistä näihin näillä näiltä näille näittä||
+tuo|tuo tuon tuota tuona tuoksi tuossa tuosta tuohon tuolla tuolta tuolle tuotta|nuo noiden/noitten noita noina noiksi noissa noista noihin noilla noilta noille noitta||
+se|se sen sitä sinä siksi siinä siitä siihen sillä siltä sille sittä|ne niiden/niitten niitä niinä niiksi niissä niistä niihin niillä niiltä niille niittä||
+kuka|kuka kenen ketä kenenä keneksi kenessä kenestä keneen kenellä keneltä kenelle kenettä|ketkä keiden/keitten keitä keinä keiksi keissä keistä keihin keillä keiltä keille keittä|kenet|
+mikä|mikä minkä mitä minä miksi missä mistä mihin millä miltä mille mittä|mitkä - mitä - - - - - - - - -||
+joka|joka jonka jota jona joksi jossa josta johon jolla jolta jolle jotta|jotka joiden/joitten joita joina joiksi joissa joista joihin joilla joilta joille joitta||
+";
+
+fn pronoun(lemma: &str, out: &mut Out) {
+    let Some(line) = PRONOUNS
+        .lines()
+        .find(|l| l.split('|').next() == Some(lemma))
+    else {
+        return;
+    };
+    let c: Vec<&str> = line.split('|').collect();
+    let mut put = |tags: &[&'static str], col: &str| {
+        for (t, cell) in tags.iter().zip(col.split(' ')) {
+            for f in cell.split('/').filter(|f| !f.is_empty() && *f != "-") {
+                out.push((*t, f.to_string()));
+            }
+        }
+    };
+    put(&SG, c[1]);
+    put(&PL, c[2]);
+    put(&["acc.sg"], c[3]);
+    put(&["acc.pl"], c[4]);
+}
+
+fn past_passive_grade(w: &str) -> u8 {
+    let c: Vec<char> = w.chars().collect();
+    let n = c.len();
+    if n < 4 || c[n - 2] != 't' {
+        return 0;
+    }
+    match c[n - 3] {
+        't' => b'C',                                                 // sanottu -> sanotun
+        'l' => b'I',                                                 // tultu   -> tullun
+        'n' => b'J',                                                 // menty   -> mennyn
+        'r' => b'K',                                                 // purtu   -> purrun
+        'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ä' | 'ö' | 'h' => b'F', // saatu -> saadun, tehty -> tehdyn
+        _ => 0,                                                      // juostu -> juostun
+    }
+}
+fn derived(t: &Tables, out: &mut Out) {
+    let all = |tag: &str| -> Vec<String> {
+        let mut v: Vec<String> = out
+            .iter()
+            .filter(|x| x.0 == tag)
+            .map(|x| x.1.clone())
+            .collect();
+        v.dedup();
+        v
+    };
+    let mut add: Vec<String> = Vec::new();
+    let mut run = |words: Vec<String>, tn: u8, av: Option<u8>| {
+        for w in words {
+            let av = av.unwrap_or_else(|| past_passive_grade(&w));
+            add.extend(
+                forms(t, &w, Spec { tn, av, flags: 0 })
+                    .into_iter()
+                    .map(|x| x.1),
+            );
+        }
+    };
+    run(all("pcp.pres.act"), 10, Some(0)); // sanova
+    run(all("pcp.pres.pass"), 10, Some(0)); // sanottava
+    run(all("pcp.past.act"), 47, Some(0)); // sanonut
+    run(all("pcp.past.pass"), 1, None); // sanottu
+    run(all("pcp.neg"), 34, Some(b'C')); // sanomaton
+    run(all("inf4"), 38, Some(0)); // sanominen
+    out.extend(add.into_iter().map(|f| ("derived", f)));
+}
+fn defective(tn: usize, l: &str, out: &mut Out) {
+    let b = is_back(l);
+    out.push(("inf1", l.to_string()));
+    out.push(("pres.3sg", l.to_string()));
+    let stem = l
+        .strip_suffix("aa")
+        .or_else(|| l.strip_suffix("ää"))
+        .unwrap_or(l);
+    if tn == 77 {
+        out.push(("past.3sg", format!("{stem}i")));
+    }
+    out.push(("cond.3sg", attach(stem, "Aisi", b)));
+}
+
 fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
     let b = is_back(l);
     let ap = |t: &Tr| t.apply(l, av, b);
@@ -458,6 +563,8 @@ fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
         &[
             "inf1",
             "inf2.ine",
+            "inf2.ins",
+            "inf2.pass",
             "inf3.ine",
             "inf3.ela",
             "inf3.ill",
@@ -470,10 +577,13 @@ fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
             "pcp.past.act",
             "pcp.past.pass",
             "pcp.agent",
+            "pcp.neg",
         ],
         vec![
             l.to_string(),
-            i2,
+            i2.clone(),
+            format!("{}en", i2.trim_end_matches("essa").trim_end_matches("essä")),
+            at(&x, "AessA"),
             at(&a, "mAssA"),
             at(&a, "mAstA"),
             at(&a, "mAAn"),
@@ -486,6 +596,7 @@ fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
             nu,
             at(&x, "U"),
             at(&a, "mA"),
+            at(&a, "mAtOn"),
         ],
     );
 }
@@ -497,10 +608,18 @@ pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
         &[s.av]
     };
     let tn = s.tn as usize;
-    if let Some(v) = t.verbs.get(tn).and_then(|v| v.as_ref()) {
+    if tn == 101 {
+        pronoun(lemma, &mut out);
+        if out.is_empty() {
+            out.push(("nom.sg", lemma.to_string()));
+        }
+    } else if tn == 77 || tn == 78 {
+        defective(tn, lemma, &mut out);
+    } else if let Some(v) = t.verbs.get(tn).and_then(|v| v.as_ref()) {
         for &av in avs {
             verb_forms(v, lemma, av, &mut out);
         }
+        derived(t, &mut out);
     } else {
         match t.nouns.get(tn).and_then(|n| n.as_ref()) {
             Some(n) => {
