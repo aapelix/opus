@@ -475,7 +475,10 @@ async fn main() -> anyhow::Result<()> {
         )
         .layer(cache("public, max-age=604800"));
 
-    let listener = tokio::net::TcpListener::bind("0.0.0.0:3000").await?;
+    let port = std::env::var("PORT")
+        .unwrap_or_else(|_| "3000".to_string())
+        .parse::<u16>()?;
+    let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
     axum::serve(listener, pages.merge(assets)).await?;
     Ok(())
 }

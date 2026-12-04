@@ -1,5 +1,4 @@
 todo:
-- host
 - word of the day
 - tavutus
-- license
+- better & hand-crafted looking style
