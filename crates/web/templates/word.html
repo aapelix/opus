@@ -42,6 +42,11 @@
     {% endfor %}
   </dl>
   {% endif %}
+  <p class="muted src">
+    Lähde: <a href="https://fi.wiktionary.org/wiki/{{ w.word|urlencode }}">Wikisanakirja: {{ w.word }}</a>
+    (<a href="https://fi.wiktionary.org/w/index.php?title={{ w.word|urlencode }}&amp;action=history">tekijät</a>),
+    <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>
+  </p>
   {% endfor %}
 </section>
 {% if e.wikt.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}

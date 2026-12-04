@@ -56,6 +56,12 @@ struct IndexPage<'a> {
 }
 
 #[derive(Template, WebTemplate)]
+#[template(path = "about.html")]
+struct AboutPage {
+    q: &'static str,
+}
+
+#[derive(Template, WebTemplate)]
 #[template(path = "search.html")]
 struct SearchPage {
     q: String,
@@ -295,6 +301,9 @@ struct Params {
 async fn index() -> IndexPage<'static> {
     IndexPage { q: "" }
 }
+async fn about() -> AboutPage {
+    AboutPage { q: "" }
+}
 async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
     let q = p.q.unwrap_or_default().trim().to_string();
     let (hits, note) = ix.index.search(&q);
@@ -345,6 +354,7 @@ async fn main() -> anyhow::Result<()> {
 
     let pages = Router::new()
         .route("/", get(index))
+        .route("/tietoa", get(about))
         .route("/s", get(search))
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))
