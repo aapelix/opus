@@ -9,11 +9,45 @@ use axum::{
     response::Redirect,
     routing::get,
 };
-use sana_index::{Hit, Index, forms::Out};
+use sana_index::{
+    Hit, Index,
+    forms::Out,
+    senses::{self, Senses},
+};
 use serde::Deserialize;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub mod template_filters {
+    fn esc(s: &str) -> String {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+            .replace('\'', "&#39;")
+    }
+    #[askama::filter_fn]
+    pub fn hl(
+        s: impl std::fmt::Display,
+        _: &dyn askama::Values,
+    ) -> askama::Result<askama::filters::Safe<String>> {
+        let t = esc(&s.to_string());
+        let mut out = String::with_capacity(t.len() + 16);
+        let mut open = false;
+        for (i, part) in t.split("**").enumerate() {
+            if i > 0 {
+                out.push_str(if open { "</b>" } else { "<b class=\"hit\">" });
+                open = !open;
+            }
+            out.push_str(part);
+        }
+        if open {
+            out.push_str("</b>");
+        }
+        Ok(askama::filters::Safe(out))
+    }
+}
 
 #[derive(Template, WebTemplate)]
 #[template(path = "index.html")]
@@ -40,6 +74,7 @@ struct EntryView {
     pos: String,
     types: String,
     tables: Vec<VTable>,
+    wikt: Vec<senses::Wikt>,
 }
 struct VTable {
     title: &'static str,
@@ -183,13 +218,13 @@ fn verb_tables(forms: &Out) -> Vec<VTable> {
 }
 
 async fn word(
-    State(ix): State<Arc<Index>>,
+    State(ix): State<Arc<AppState>>,
     Path(lemma): Path<String>,
 ) -> Result<WordPage, Redirect> {
     let mut entries = Vec::new();
     let mut shown = String::new();
-    for id in ix.by_lemma(&lemma) {
-        let Some((r, forms)) = ix.paradigm(id) else {
+    for id in ix.index.by_lemma(&lemma) {
+        let Some((r, forms)) = ix.index.paradigm(id) else {
             continue;
         };
         if shown.is_empty() {
@@ -198,9 +233,7 @@ async fn word(
         let is_verb = r.specs.iter().any(|s| (52..=78).contains(&s.tn));
         let tables = if forms.len() <= 1 {
             vec![]
-        }
-        // type without a table yet
-        else if is_verb {
+        } else if is_verb {
             verb_tables(&forms)
         } else {
             noun_tables(&forms)
@@ -226,6 +259,7 @@ async fn word(
             pos: pos_names(r.pos),
             types,
             tables,
+            wikt: ix.senses.get(id as usize),
         });
     }
     if entries.is_empty() {
@@ -261,13 +295,13 @@ struct Params {
 async fn index() -> IndexPage<'static> {
     IndexPage { q: "" }
 }
-async fn search(State(ix): State<Arc<Index>>, Query(p): Query<Params>) -> SearchPage {
+async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
     let q = p.q.unwrap_or_default().trim().to_string();
-    let (hits, note) = ix.search(&q);
+    let (hits, note) = ix.index.search(&q);
     SearchPage { q, note, hits }
 }
-async fn suggest(State(ix): State<Arc<Index>>, Query(p): Query<Params>) -> Json<Vec<String>> {
-    Json(ix.suggest(&p.q.unwrap_or_default(), 8))
+async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
+    Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))
 }
 
 fn pos_names(pos: u16) -> String {
@@ -296,9 +330,18 @@ fn cache(v: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
     SetResponseHeaderLayer::if_not_present(CACHE_CONTROL, HeaderValue::from_static(v))
 }
 
+struct AppState {
+    senses: Senses,
+    index: Index,
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let ix = Arc::new(Index::open(std::path::Path::new("data"))?);
+    let p = std::path::Path::new("data");
+    let ix = Arc::new(AppState {
+        index: Index::open(p)?,
+        senses: Senses::open(p)?,
+    });
 
     let pages = Router::new()
         .route("/", get(index))

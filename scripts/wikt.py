@@ -32,18 +32,37 @@ SOURCE = re.compile(r"\s*\(([^()]*\d{4}[^()]*)\)\s*$")
 LEAD_TPL = re.compile(r"\s*\{\{([^{}]*)\}\}")
 LEAD_PAREN = re.compile(r"\s*\(''([^']+)''\)")
 
+FORM_PREFIX = ("taivm", "fi-v-taivm", "v-taivm", "indpron-taivm", "ind.")
+FORM_EXACT = {"taivutusmuoto", "rinnakkaismuoto"}
+NAME_LABELS = {"sukunimi", "etunimi", "lempinimi"}
+FIGURATIVE = {"kuva", "kuvaannollinen", "kuvaannollisesti"}
+SCOPE = {"yleisesti", "erityisesti", "lähinnä monikossa"}
+REGISTER = {
+    "arkikieltä": "arkikieli", "arkikieli": "arkikieli", "arkinen": "arkikieli",
+    "puhekieltä": "arkikieli", "puhekieli": "arkikieli",
+    "slangia": "slangi", "slangi": "slangi",
+    "vanhentunut": "vanhentunut", "vanhahtava": "vanhentunut",
+    "murre": "murre", "murteellinen": "murre",
+    "halventava": "halventava", "leikkimielinen": "leikkimielinen", "harvinainen": "harvinainen",
+}
+TAKSO = re.compile(r"\{\{takso\|([^|{}]*)(?:\|([^|{}]*))?[^{}]*\}\}")
+LTPL = re.compile(r"\{\{l\|[^|{}]*\|([^|{}]*)[^{}]*\}\}")
+
 stats_labels = Counter()
 stats_dropped = Counter()
 stats_samples = defaultdict(list)
 
 
 def clean(s: str, keep_bold=False) -> str:
+    s = TAKSO.sub(lambda m: m.group(1) + (" " + m.group(2) if m.group(2) and m.group(2) != "*" else ""), s)
+    s = LTPL.sub(r"\1", s)
     while TPL.search(s):
         s = TPL.sub("", s)
     s = LINK.sub(r"\1", s)
     s = BOLD.sub(r"**\1**" if keep_bold else r"\1", s)
     s = s.replace("''", "")
     s = re.sub(r"<ref[^>]*>.*?</ref>|<[^>]+>", "", s)
+    s = re.sub(r"\(\s*\)", "", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -74,7 +93,6 @@ FORM_EXACT = {"taivutusmuoto", "rinnakkaismuoto"}
 
 
 def split_labels(raw: str):
-    """Returns (labels, rest, targs): targs maps template name -> its arguments (the base word of derivations)."""
     labels, targs = [], {}
     while True:
         m = LEAD_TPL.match(raw)
@@ -94,6 +112,57 @@ def split_labels(raw: str):
             continue
         return labels, raw, targs
 
+def make_sense(raw: str, nested: bool):
+    labels, rest, targs = split_labels(raw)
+    text = clean(rest)
+    for l in labels:
+        stats_labels[l] += 1
+        if len(stats_samples[l]) < 4:
+            stats_samples[l].append(raw[:140])
+    if any(l.startswith(FORM_PREFIX) or l in FORM_EXACT for l in labels):
+        kind = "form"
+    elif any(l in NAME_LABELS for l in labels):
+        kind = "name"
+    elif not text and targs:
+        kind = "deriv"
+    elif not text:
+        stats_dropped[raw[:40]] += 1
+        return None
+    else:
+        kind = "def"
+    sense = {"kind": kind, "text": text, "sub": nested, "examples": []}
+    if kind == "def":
+        if any(l in FIGURATIVE for l in labels):
+            sense["figurative"] = True
+        if any(l in REGISTER for l in labels):
+            sense["register"] = sorted({REGISTER[l] for l in labels if l in REGISTER})
+        scope = next((l for l in labels if l in SCOPE), None)
+        if scope:
+            sense["scope"] = scope
+        dom = [l for l in labels if l not in REGISTER and l not in SCOPE and l not in FIGURATIVE]
+        if dom:
+            sense["domain"] = dom
+        note = " ".join(targs.get("kuva", []))
+        if note:
+            sense["note"] = note
+    else:
+        name, args = next(iter(targs.items()), (None, []))
+        sense["tpl"] = name
+        if args and 2 <= len(args[0]) <= 3 and len(args) > 1:
+            sense["base"] = args[1]
+    return sense
+
+RELATED_FI = [("synonyms", "Synonyymit", 40), ("antonyms", "Vastakohdat", 40), ("hypernyms", "Yläkäsitteet", 40),
+              ("hyponyms", "Alakäsitteet", 40), ("coordinate", "Vieruskäsitteet", 40), ("related", "Liittyvät sanat", 40),
+              ("derived", "Johdokset", 60), ("compounds", "Yhdyssanat", 40), ("collocations", "Sanaliitot", 40)]
+
+def related_list(d):
+    out = []
+    for key, label, cap in RELATED_FI:
+        ws = list(dict.fromkeys(w.strip() for w in d.get(key, []) if w.strip()))
+        if ws:
+            out.append([label, ws[:cap]])
+    return out
 
 def parse_page(title: str, text: str):
     sec = finnish_section(text)
@@ -128,23 +197,11 @@ def parse_page(title: str, text: str):
             if not m or m.group(1) not in ("#", "##"):
                 continue
             hashes, kind, raw = m.groups()
-            if kind == "":  # a definition
-                labels, rest, targs = split_labels(raw)
-                text_ = clean(rest)
-                for l in labels:
-                    stats_labels[l] += 1
-                    if len(stats_samples[l]) < 4:
-                        stats_samples[l].append(raw[:140])
-                is_form = any(l.startswith(FORM_PREFIX) or l in FORM_EXACT for l in labels)
-                if not text_ and not targs:
-                    stats_dropped[raw[:40]] += 1
-                    continue
-                sense = {"text": text_, "labels": labels, "sub": len(hashes) > 1, "examples": [],
-                         "kind": "form" if is_form else "def"}
-                if targs:
-                    sense["tpl"] = targs
-                cur["senses"].append(sense)
-            elif cur["senses"]:  # "#:" example or "#*" quotation, belongs to the last definition
+            if kind == "":
+                sense = make_sense(raw, len(hashes) > 1)
+                if sense:
+                    cur["senses"].append(sense)
+            elif cur["senses"]:
                 src = None
                 ms = SOURCE.search(raw)
                 if ms:
@@ -168,22 +225,36 @@ def parse_page(title: str, text: str):
             if m:
                 ws = [w for w in m.group(1).split("|") if w]
             cur["related"].setdefault(RELATED[sub], []).extend(ws)
-        elif sub == "Idiomit" and s.startswith("*"):
-            body = s.lstrip("* ").strip()
-            phrase, _, gloss = body.partition("''' - ") if "''' - " in body else body.partition("'' - ")
-            phrase = clean(phrase)
-            if phrase:
-                cur["idioms"].append({"phrase": phrase, "gloss": clean(gloss)})
-    # attach English translations (kohta N = Nth top-level sense) and drop empty entries
+        elif sub == "Idiomit" and s[0] in "*#:":
+            mm = re.match(r"^([*#:]+)\s*(.*)$", s)
+            marks, body = mm.group(1), mm.group(2)
+            if marks == "*":
+                phrase, _, gloss = body.partition("''' - ") if "''' - " in body else body.partition("'' - ")
+                phrase = clean(phrase)
+                if phrase:
+                    cur["idioms"].append({"phrase": phrase, "gloss": clean(gloss), "examples": []})
+            elif cur["idioms"]:
+                last = cur["idioms"][-1]
+                if ":" in marks:
+                    src = None
+                    ms = SOURCE.search(body)
+                    if ms:
+                        src, body = ms.group(1).strip(), body[: ms.start()]
+                    ex = clean(body, keep_bold=True)
+                    if ex:
+                        last["examples"].append({"text": ex, "source": src})
+                else:
+                    g = clean(body)
+                    if g:
+                        last["gloss"] = (last["gloss"] + "; " + g) if last["gloss"] else g
     for e in entries:
         top = [i for i, sn in enumerate(e["senses"]) if not sn["sub"]]
         for n, ws in e.pop("en").items():
             k = int(n) - 1
             if 0 <= k < len(top):
                 e["senses"][top[k]]["en"] = ws
-        e["related"] = {k: v for k, v in e["related"].items() if v}
-    return [e for e in entries if e["senses"]]
-
+        e["related"] = related_list(e["related"])
+    return [e for e in entries if any(sn["kind"] in ("def", "deriv") for sn in e["senses"])]
 
 def pages(dump):
     for _, el in ET.iterparse(bz2.open(dump), events=("end",)):
@@ -224,6 +295,22 @@ def main():
             print(f"\n== {l}")
             for r in stats_samples[l]:
                 print("  ", r)
+    elif cmd == "coverage":
+        lem = {l.split("\t")[0].strip().lower() for l in open(a[0], encoding="utf8").readlines()[1:]}
+        got = defaultdict(Counter)
+        for line in open(a[1], encoding="utf8"):
+            e = json.loads(line); w = e["word"].lower()
+            if w in lem:
+                g = got[w]
+                for s in e["senses"]:
+                    g[s["kind"]] += 1
+                    g["ex"] += s["kind"] == "def" and bool(s["examples"])
+                    g["fig"] += bool(s.get("figurative"))
+        print(len(lem), "Kotus lemmas")
+        print("  with a definition:      ", sum(1 for g in got.values() if g["def"]))
+        print("  derivation note only:   ", sum(1 for g in got.values() if g["deriv"] and not g["def"]))
+        print("  with an example:        ", sum(1 for g in got.values() if g["ex"]))
+        print("  with a figurative sense:", sum(1 for g in got.values() if g["fig"]))
 
 
 if __name__ == "__main__":

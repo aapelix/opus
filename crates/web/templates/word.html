@@ -4,8 +4,49 @@
 {% include "_header.html" %}
 <h1>{{ lemma }}</h1>
 {% for e in entries %}
+{% for w in e.wikt %}
+<section class="senses">
+  <p class="muted">{{ e.pos }}{% if !e.types.is_empty() %} · taivutus {{ e.types }}{% endif %}</p>
+  <ol>
+  {% for s in w.senses %}
+    {% if s.kind == "def" %}
+    <li{% if s.sub %} class="sub"{% endif %}>
+      {% for r in s.register %}<span class="tag">{{ r }}</span>{% endfor %}
+      {% if s.figurative %}<span class="tag fig">kuvaannollinen{% if let Some(n) = s.note %}: {{ n }}{% endif %}</span>{% endif %}
+      {% if let Some(sc) = s.scope %}<span class="tag">{{ sc }}</span>{% endif %}
+      {% for d in s.domain %}<span class="tag dom">{{ d }}</span>{% endfor %}
+      {{ s.text }}
+      {% for x in s.examples %}<blockquote>{{ x.text|template_filters::hl }}{% if !x.source.is_empty() %} <cite>{{ x.source }}</cite>{% endif %}</blockquote>{% endfor %}
+    </li>
+    {% else if s.kind == "deriv" %}
+    <li class="deriv">{{ s.tpl.as_deref().unwrap_or("") }}: <a href="/w/{{ s.base.as_deref().unwrap_or("")|urlencode }}">{{ s.base.as_deref().unwrap_or("") }}</a></li>
+    {% endif %}
+  {% endfor %}
+  </ol>
+  {% if !w.idioms.is_empty() %}
+  <h3 class="sub">Sanontoja</h3>
+  <ul class="idioms">
+    {% for i in w.idioms %}
+    <li>
+      <span class="phrase">{{ i.phrase }}</span>{% if !i.gloss.is_empty() %}<span class="gloss">{{ i.gloss }}</span>{% endif %}
+      {% for x in i.examples %}<blockquote>{{ x.text|template_filters::hl }}{% if let Some(src) = x.source %} <cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if !w.related.is_empty() %}
+  <dl class="rel">
+    {% for (label, ws) in w.related %}
+    <dt>{{ label }}</dt>
+    <dd>{% for x in ws %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</dd>
+    {% endfor %}
+  </dl>
+  {% endif %}
+  {% endfor %}
+</section>
+{% if e.wikt.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}
 <section>
-    <p class="muted">{{ e.pos }}{% if !e.types.is_empty() %} · taivutus {{ e.types }}{% endif %}</p>
+    <h3 class="sub">Taivutus</h3>
     {% if e.tables.is_empty() %}<p class="note">Taivutustaulukkoa ei ole vielä.</p>{% endif %}
     {% for t in e.tables %}
     <div class="scroll"><table>

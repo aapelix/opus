@@ -489,6 +489,8 @@ dependencies = [
  "anyhow",
  "fst",
  "memmap2",
+ "serde",
+ "serde_json",
  "zstd",
 ]
 

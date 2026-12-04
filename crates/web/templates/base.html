@@ -64,6 +64,36 @@
             footer { color: #999; font-size: .8rem; position: absolute; bottom: 20px; left: 20px; margin: 0; }
             .inner footer { position: static; max-width: 46rem; margin: 0 auto; padding: 1.25rem; }
 
+            .senses ol { margin: 0 0 1.5rem; padding-left: 1.4rem; }
+            .senses li { padding: .5rem 0; line-height: 1.55; }
+            .senses li::marker { color: #777; }
+            .senses li.sub { margin-left: 1.2rem; list-style-type: lower-alpha; }
+
+            .tag { display: inline-block; font-size: .72rem; line-height: 1.5; padding: 0 .5rem; margin-right: .35rem;
+                   border: 1px solid #393939; border-radius: 999px; color: #aaa; background: #171717; vertical-align: .08em; }
+            .tag.fig { color: #e8c48a; border-color: #5a4a2c; background: #2a2318; }
+            .tag.dom { color: #8fb4d9; border-color: #2c4258; background: #152029; }
+
+            .senses blockquote { margin: .35rem 0 .2rem; padding-left: .9rem; border-left: 2px solid #393939; color: #bbb; font-style: italic; }
+            .senses cite { color: #777; font-style: normal; font-size: .8rem; margin-left: .4rem; }
+            .senses .deriv { color: #aaa; list-style: none; margin-left: -1.4rem; }
+
+            .senses h3.sub { font-size: .85rem; color: #999; font-weight: 400; margin: 1.25rem 0 .4rem; }
+            .hit { color: #fff; font-weight: 600; font-style: normal; }
+
+            .idioms { list-style: none; margin: 0; padding: 0; }
+            .idioms li { padding: .6rem 0; border-bottom: 1px solid #222; line-height: 1.55; }
+            .idioms li:last-child { border-bottom: 0; }
+            .idioms .phrase { color: #eee; }
+            .idioms .gloss { color: #aaa; }
+            .idioms .gloss::before { content: " – "; color: #555; }
+
+            .rel { display: grid; grid-template-columns: 9rem 1fr; gap: .4rem 1rem; margin: 1.5rem 0 0; }
+            .rel dt { color: #777; }
+            .rel dd { margin: 0; line-height: 1.7; }
+            .rel a { color: #bbb; text-decoration: none; border-bottom: 1px solid #393939; margin-right: .9rem; white-space: nowrap; }
+            .rel a:hover { color: #eee; border-color: #999; }
+
             @media (max-width: 600px) {
                 .container { padding: 1.25rem; }
                 header { gap: 2rem; }
@@ -71,6 +101,7 @@
                 .box { width: 100%; max-width: 420px; }
                 .inner .logo { width: 48px; }
                 .inner .box { max-width: none; }
+                .rel { grid-template-columns: 1fr; } .rel dd { margin-bottom: .6rem; }
             }
             @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
         </style>
