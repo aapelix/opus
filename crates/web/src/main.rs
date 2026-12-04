@@ -4,9 +4,13 @@ use askama::Template;
 use askama_web::WebTemplate;
 use axum::{
     Json, Router,
-    extract::{Path, Query, State},
-    http::{HeaderValue, header::CACHE_CONTROL},
-    response::Redirect,
+    extract::{Path, Query, Request, State},
+    http::{
+        HeaderValue,
+        header::{self, CACHE_CONTROL},
+    },
+    middleware::{self, Next},
+    response::{Redirect, Response},
     routing::get,
 };
 use chrono::{DateTime, Utc};
@@ -367,6 +371,24 @@ fn cache(v: &'static str) -> SetResponseHeaderLayer<HeaderValue> {
     SetResponseHeaderLayer::if_not_present(CACHE_CONTROL, HeaderValue::from_static(v))
 }
 
+async fn cache_page(req: Request, next: Next) -> Response {
+    let path = req.uri().path().to_owned();
+    let mut res = next.run(req).await;
+    if res.status().is_success() && !res.headers().contains_key(header::CACHE_CONTROL) {
+        let v = match path.as_str() {
+            p if p.starts_with("/w/") => {
+                "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800"
+            }
+            "/suggest" => "public, max-age=3600, s-maxage=86400",
+            "/s" => "public, max-age=60, s-maxage=3600",
+            _ => "public, max-age=3600, s-maxage=86400",
+        };
+        res.headers_mut()
+            .insert(header::CACHE_CONTROL, HeaderValue::from_static(v));
+    }
+    res
+}
+
 struct AppState {
     senses: Senses,
     index: Index,
@@ -466,7 +488,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/s", get(search))
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))
-        .layer(cache("public, max-age=3600"))
+        .layer(middleware::from_fn(cache_page))
         .with_state(ix);
     let assets = Router::new()
         .nest_service(
