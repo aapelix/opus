@@ -109,6 +109,9 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
 
     let mut pairs: Vec<(String, u32)> = Vec::with_capacity(entries.len() * 20);
     for (id, e) in entries.iter().enumerate() {
+        if is_prefix(e.lemma) {
+            continue;
+        }
         pairs.push((norm(e.lemma), id as u32));
         let (cut, specs, front) = &rows[id];
         for (_, f) in entry_forms(&tables, e.lemma, *cut, specs, *front) {
@@ -122,6 +125,7 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
     let mut lem: Vec<(String, u32)> = entries
         .iter()
         .enumerate()
+        .filter(|(_, e)| !is_prefix(e.lemma))
         .map(|(id, e)| (norm(e.lemma), id as u32))
         .collect();
     lem.sort_unstable();
@@ -310,7 +314,6 @@ impl Index {
         if let Some(v) = self.forms.get(key.as_bytes()) {
             self.push_hits(&key, v, &mut hits);
             hits.sort_by_key(|h| norm(&h.lemma) != key);
-            return (hits, "");
         }
         let mut s = self
             .forms
@@ -384,5 +387,48 @@ impl Index {
             ids.push(ids[ids.len() - 1] + 1);
         }
         ids
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exact_match_search_also_returns_prefix_matches() {
+        let dir = std::env::temp_dir().join(format!(
+            "sana-index-search-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir(&dir).unwrap();
+        let source = "talo\t\tsubstantiivi\n\
+                      talous\t\tsubstantiivi\n\
+                      talonmies\t\tsubstantiivi\n\
+                      talonjohto\t\tsubstantiivi\n\
+                      aatelis-\t\t\n\
+                      ala-\t\t\n";
+        build(source, &dir).unwrap();
+        let index = Index::open(&dir).unwrap();
+
+        let (hits, note) = index.search("talo");
+        let lemmas: Vec<_> = hits.iter().map(|hit| hit.lemma.as_str()).collect();
+        assert_eq!(note, "");
+        assert_eq!(lemmas.first(), Some(&"talo"));
+        for expected in ["talous", "talonmies", "talonjohto"] {
+            assert!(
+                lemmas.contains(&expected),
+                "missing {expected} in {lemmas:?}"
+            );
+        }
+        assert!(index.search("aatelis-").0.is_empty());
+        assert!(index.suggest("aatelis", 10).is_empty());
+        assert!(index.search("ala-").0.is_empty());
+        assert!(index.suggest("ala", 10).is_empty());
+
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

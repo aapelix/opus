@@ -2,6 +2,7 @@
 name = "sana-web"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 
 [dependencies]
 sana-index = { path = "../index" }
