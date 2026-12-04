@@ -1,6 +1,15 @@
 <header>
     <a href="/"><img src="/assets/logo.png" class="logo" alt="Sana" /></a>
-    {% include "_search.html" %}
+    <div class="search-area">
+        {% include "_search.html" %}
+        {% if let Some(idiom) = daily_idiom %}
+        <aside class="daily-idiom" aria-labelledby="daily-idiom-title">
+            <h1 id="daily-idiom-title">Päivän sanonta</h1>
+            <a class="daily-idiom-phrase" href="/w/{{ idiom.lemma|urlencode }}">{{ idiom.phrase }}</a>
+            {% if !idiom.gloss.is_empty() %}<p>{{ idiom.gloss }}</p>{% endif %}
+        </aside>
+        {% endif %}
+    </div>
     <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Vaihda vaaleaan teemaan" title="Vaihda teemaa">
         <svg class="sun-icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />

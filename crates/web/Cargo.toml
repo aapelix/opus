@@ -10,6 +10,9 @@ anyhow.workspace = true
 askama = "0.16.1"
 askama_web = { version = "0.16.0", features = ["axum-0.8"] }
 axum = "0.8.9"
-tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+rand = "0.9"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
 tower-http = { version = "0.7.1", features = ["fs", "set-header"] }
 serde = { version = "1.0.229", features = ["derive"] }

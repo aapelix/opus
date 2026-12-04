@@ -64,6 +64,7 @@
                 background: var(--page);
                 line-height: 1.55;
             }
+            body.home { height: 100svh; overflow: hidden; }
             a { color: inherit; }
             button, input { font: inherit; }
 
@@ -92,21 +93,61 @@
             .logo:hover { opacity: .82; }
             :root[data-theme="light"] .logo { filter: invert(1); }
 
-            .home .container { width: min(100%, 92rem); padding-inline: clamp(1.5rem, 7vw, 7rem); }
+            .home .container {
+                width: min(100%, 92rem);
+                height: 100svh;
+                min-height: 0;
+                overflow: hidden;
+                padding: clamp(1.25rem, 4vw, 3rem) clamp(1.5rem, 7vw, 7rem);
+            }
             .home header {
                 display: grid;
+                position: relative;
                 flex: 1;
                 grid-template-columns: minmax(0, 1.1fr) minmax(18rem, .9fr);
-                grid-template-rows: 1fr 1fr;
-                grid-template-areas: "brand theme" "brand search";
+                grid-template-rows: 1fr;
+                grid-template-areas: "brand search";
                 align-items: center;
                 column-gap: clamp(2rem, 8vw, 9rem);
                 min-height: calc(100svh - 11rem);
                 padding: 2rem 0;
             }
             .home header > a { grid-area: brand; width: min(100%, 25rem); }
-            .home .box { grid-area: search; align-self: start; width: 100%; }
-            .home .theme-toggle { grid-area: theme; justify-self: end; align-self: start; margin-top: .5rem; }
+            .home .search-area {
+                grid-area: search;
+                display: flex;
+                flex-direction: column;
+                gap: 1rem;
+                align-self: center;
+                width: 100%;
+            }
+            .home .box { width: 100%; }
+            .home .theme-toggle { position: absolute; top: 2.5rem; right: 0; }
+            .daily-idiom {
+                width: 100%;
+                max-width: 34rem;
+                padding: 1rem 1.2rem;
+                border: 1px solid var(--line);
+                border-radius: 4px;
+                background: var(--surface);
+            }
+            .daily-idiom h1 {
+                margin: 0 0 .45rem;
+                color: var(--accent);
+                font: 600 .78rem/1.4 ui-sans-serif, system-ui, sans-serif;
+                letter-spacing: .09em;
+                text-transform: uppercase;
+            }
+            .daily-idiom-phrase {
+                display: inline-block;
+                color: var(--text);
+                font: 400 clamp(1.15rem, 2vw, 1.55rem)/1.35 Georgia, "Times New Roman", serif;
+                text-decoration-color: var(--line);
+                text-underline-offset: .2em;
+                overflow-wrap: anywhere;
+            }
+            .daily-idiom-phrase:hover { color: var(--accent); text-decoration-color: currentColor; }
+            .daily-idiom p { margin: .4rem 0 0; color: var(--muted); font-size: .9rem; }
 
             .box { position: relative; width: min(100%, 36rem); }
             .search-icon {
@@ -188,7 +229,8 @@
             .inner .container { width: min(100%, 66rem); padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 2rem; }
             .inner header { min-height: 0; padding: 0 0 1.25rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--line); }
             .inner .logo { width: 58px; flex: 0 0 auto; }
-            .inner .box { flex: 1 1 auto; width: auto; min-width: 0; }
+            .inner .search-area { flex: 1 1 auto; width: auto; min-width: 0; }
+            .inner .box { width: 100%; min-width: 0; }
             .inner #search { height: 46px; font-size: .98rem; }
             .inner .search-icon { left: .9rem; width: 16px; height: 16px; }
             .inner #search { padding-left: 2.55rem; }
@@ -222,16 +264,14 @@
             footer { margin-top: auto; padding-top: 1.25rem; color: var(--quiet); font-size: .75rem; line-height: 1.7;  }
             footer a { color: var(--muted); text-underline-offset: .15em; }
             footer a:hover { color: var(--accent); }
-            @media (min-width: 701px) {
-                .home footer {
-                    position: fixed;
-                    bottom: 1.25rem;
-                    left: clamp(1.5rem, 7vw, 7rem);
-                    max-width: min(42rem, calc(100vw - 3rem));
-                    margin: 0;
-                    padding: 0;
-                    line-height: 1.5;
-                }
+            .home footer {
+                position: fixed;
+                bottom: 1.25rem;
+                left: clamp(1.5rem, 7vw, 7rem);
+                max-width: min(42rem, calc(100vw - 3rem));
+                margin: 0;
+                padding: 0;
+                line-height: 1.5;
             }
 
             .senses { padding-top: 1.5rem; border-top: 1px solid var(--line); }
@@ -293,27 +333,47 @@
             .about a:hover { color: var(--accent); }
 
             @media (max-width: 700px) {
-                .home .container { padding-inline: clamp(1.25rem, 6vw, 2.5rem); }
+                .home .container { padding: 1.25rem clamp(1.25rem, 6vw, 2.5rem); }
                 .home header {
                     grid-template-columns: minmax(0, 1fr) auto;
-                    grid-template-rows: 1fr auto;
+                    grid-template-rows: minmax(0, 1fr) auto;
                     grid-template-areas: "brand theme" "search search";
-                    row-gap: clamp(3rem, 10vh, 6rem);
+                    row-gap: clamp(1rem, 3vh, 1.5rem);
                     min-height: calc(100svh - 9rem);
+                    padding: .5rem 0;
+                }
+                .home .theme-toggle {
+                    position: static;
+                    grid-area: theme;
+                    justify-self: end;
+                    align-self: start;
+                    margin-top: .5rem;
                 }
                 .home header > a { width: min(100%, 19rem); justify-self: center; }
                 .home .logo { width: min(62vw, 19rem); }
+                .home .search-area { display: flex; flex-direction: column; gap: .75rem; max-width: none; }
                 .home .box { max-width: none; }
+                .daily-idiom { position: static; width: 100%; max-width: none; padding: .55rem .75rem; }
+                .daily-idiom-phrase { font-size: clamp(1.05rem, 4vw, 1.35rem); }
+                .home footer { bottom: .5rem; font-size: .58rem; line-height: 1.2; }
                 .inner .container { padding: 1.25rem 1.25rem 1.5rem; }
                 .inner header { gap: .75rem; margin-bottom: 2rem; }
                 .inner .logo { width: 46px; }
-                .inner .box { max-width: none; }
+                .inner .search-area { max-width: none; }
                 .inner #search { height: 42px; padding: 0 .65rem 0 2.35rem; font-size: .9rem; }
                 .inner .search-icon { left: .75rem; }
                 .inner .theme-toggle { flex-basis: 38px; width: 38px; height: 38px; }
                 .rel { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
                 .rel dd { margin-bottom: .65rem; }
                 th:first-child { width: 9.5rem; }
+            }
+            @media (max-width: 700px) and (max-height: 520px) {
+                .home .container { padding-block: .75rem; }
+                .home header { row-gap: .55rem; }
+                .home .logo { width: min(38vw, 12rem); }
+                .daily-idiom { padding: .4rem .65rem; }
+                .daily-idiom p { margin-top: .2rem; }
+                .home footer { font-size: .68rem; line-height: 1.4; }
             }
             @media (max-width: 380px) {
                 .inner header { gap: .45rem; }
