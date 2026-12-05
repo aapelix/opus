@@ -17,6 +17,7 @@ use crate::{
 };
 
 pub mod forms;
+pub mod harvest;
 pub mod parse;
 pub mod senses;
 
@@ -387,6 +388,12 @@ impl Index {
             ids.push(ids[ids.len() - 1] + 1);
         }
         ids
+    }
+    pub fn lookup(&self, form: &str) -> Vec<u32> {
+        self.forms
+            .get(norm(form).as_bytes())
+            .map(|v| self.ids(v))
+            .unwrap_or_default()
     }
 }
 

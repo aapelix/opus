@@ -1,5 +1,7 @@
 /target
 /sources
-/data
 *.wiki
 *.jsonl
+!data/*.jsonl
+scripts/harvest/raw/
+.DS_Store
