@@ -1,5 +1,4 @@
 .git
 target
 data
-sources
 scripts/*.jsonl

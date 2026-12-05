@@ -8,7 +8,6 @@ WORKDIR /app
 COPY . .
 
 RUN mkdir -p sources data scripts \
-    && curl -fL https://kaino.kotus.fi/lataa/nykysuomensanalista2024.txt -o sources/kotus.tsv \
     && curl -fL https://dumps.wikimedia.org/fiwiktionary/latest/fiwiktionary-latest-pages-articles.xml.bz2 -o /tmp/fiwiktionary.xml.bz2 \
     && python3 scripts/wikt.py extract /tmp/fiwiktionary.xml.bz2 scripts/fiwikt.jsonl \
     && cargo run --locked --release -p sana-build -- build sources/kotus.tsv data \
