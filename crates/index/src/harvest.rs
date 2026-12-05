@@ -33,7 +33,7 @@ const POLITICAL: &[&str] = &[
 ];
 
 const KEEP: usize = 4;
-const RECOGNISED: f32 = 0.85;
+const RECOGNISED: f32 = 0.7;
 
 fn tokens(s: &str) -> Vec<String> {
     s.split(|c: char| !(c.is_alphabetic() || c == '-'))
@@ -118,4 +118,37 @@ pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
         finnish,
         lemmas: best.len(),
     })
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct CorpusEx {
+    pub text: String,
+    pub source: String,
+}
+#[derive(Deserialize)]
+struct Line {
+    lemma: String,
+    text: String,
+    source: String,
+}
+
+#[derive(Default)]
+pub struct Examples(std::collections::HashMap<String, Vec<CorpusEx>>);
+
+impl Examples {
+    pub fn load(path: &Path) -> anyhow::Result<Examples> {
+        let mut m: std::collections::HashMap<String, Vec<CorpusEx>> = Default::default();
+        for line in BufReader::new(File::open(path)?).lines() {
+            let l: Line = serde_json::from_str(&line?)?;
+            m.entry(norm(&l.lemma)).or_default().push(CorpusEx {
+                text: l.text,
+                source: l.source,
+            });
+        }
+        Ok(Examples(m))
+    }
+
+    pub fn get(&self, lemma: &str) -> &[CorpusEx] {
+        self.0.get(&norm(lemma)).map(Vec::as_slice).unwrap_or(&[])
+    }
 }

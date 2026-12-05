@@ -49,6 +49,13 @@
   </p>
   {% endfor %}
 </section>
+{% if !corpus.is_empty() %}
+<section class="senses">
+  <h3 class="sub">Esimerkkejä eduskunnasta ja laista (ei mitenkään puolueellinen)</h3>
+  {% for x in corpus %}<blockquote>{{ x.text }} <cite>{{ x.source }}</cite></blockquote>{% endfor %}
+  <p class="muted src">Lähde: Finlex ja Eduskunnan avoin data, CC BY 4.0.</p>
+</section>
+{% endif %}
 {% if e.wikt.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}
 <section>
     <h3 class="sub">Taivutus</h3>

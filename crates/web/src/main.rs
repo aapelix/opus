@@ -19,6 +19,7 @@ use rand::Rng;
 use sana_index::{
     Hit, Index,
     forms::Out,
+    harvest::{self, Examples},
     senses::{self, Idiom, Senses},
 };
 use serde::Deserialize;
@@ -94,6 +95,7 @@ struct WordPage {
     lemma: String,
     entries: Vec<EntryView>,
     daily_idiom: Option<DailyIdiom>,
+    corpus: Vec<harvest::CorpusEx>,
 }
 struct EntryView {
     pos: String,
@@ -290,11 +292,13 @@ async fn word(
     if entries.is_empty() {
         return Err(Redirect::to(&format!("/s?q={}", urlenc(&lemma))));
     }
+    let corpus = ix.examples.get(&lemma).iter().take(3).cloned().collect();
     Ok(WordPage {
         q: shown.clone(),
         lemma: shown,
         entries,
         daily_idiom: None,
+        corpus,
     })
 }
 
@@ -392,6 +396,7 @@ async fn cache_page(req: Request, next: Next) -> Response {
 struct AppState {
     senses: Senses,
     index: Index,
+    examples: Examples,
     idioms: Arc<Vec<DailyIdiom>>,
     daily_idiom: Arc<RwLock<usize>>,
 }
@@ -466,6 +471,7 @@ async fn main() -> anyhow::Result<()> {
     let p = std::path::Path::new("data");
     let lexicon = Index::open(p)?;
     let senses = Senses::open(p)?;
+    let examples = Examples::load(&p.join("examples.jsonl"))?;
     let idioms = collect_idioms(&lexicon, &senses);
     anyhow::ensure!(!idioms.is_empty(), "no idioms found in the senses index");
     let daily_idiom = Arc::new(RwLock::new(random_idiom(&idioms, None)));
@@ -478,6 +484,7 @@ async fn main() -> anyhow::Result<()> {
     let ix = Arc::new(AppState {
         index: lexicon,
         senses,
+        examples,
         idioms,
         daily_idiom,
     });
