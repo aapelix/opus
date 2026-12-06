@@ -13,17 +13,13 @@ use axum::{
     response::{Redirect, Response},
     routing::get,
 };
-use chrono::{DateTime, Utc};
-use chrono_tz::Europe::Helsinki;
-use rand::Rng;
 use sana_index::{
     Hit, Index,
     forms::Out,
     harvest::{self, Examples},
-    senses::{self, Idiom, Senses},
+    senses::{self, Senses},
 };
 use serde::Deserialize;
-use tokio::sync::RwLock;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -62,21 +58,12 @@ pub mod template_filters {
 #[template(path = "index.html")]
 struct IndexPage {
     q: &'static str,
-    daily_idiom: Option<DailyIdiom>,
-}
-
-#[derive(Clone)]
-struct DailyIdiom {
-    lemma: String,
-    phrase: String,
-    gloss: String,
 }
 
 #[derive(Template, WebTemplate)]
 #[template(path = "about.html")]
 struct AboutPage {
     q: &'static str,
-    daily_idiom: Option<DailyIdiom>,
 }
 
 #[derive(Template, WebTemplate)]
@@ -85,7 +72,6 @@ struct SearchPage {
     q: String,
     note: &'static str,
     hits: Vec<Hit>,
-    daily_idiom: Option<DailyIdiom>,
 }
 
 #[derive(Template, WebTemplate)]
@@ -94,7 +80,6 @@ struct WordPage {
     q: String,
     lemma: String,
     entries: Vec<EntryView>,
-    daily_idiom: Option<DailyIdiom>,
     corpus: Vec<harvest::CorpusEx>,
 }
 struct EntryView {
@@ -297,7 +282,6 @@ async fn word(
         q: shown.clone(),
         lemma: shown,
         entries,
-        daily_idiom: None,
         corpus,
     })
 }
@@ -322,17 +306,12 @@ struct Params {
     q: Option<String>,
 }
 
-async fn index(State(state): State<Arc<AppState>>) -> IndexPage {
-    let selected = *state.daily_idiom.read().await;
-    IndexPage {
-        q: "",
-        daily_idiom: Some(state.idioms[selected].clone()),
-    }
+async fn index() -> IndexPage {
+    IndexPage { q: "" }
 }
 async fn about() -> AboutPage {
     AboutPage {
         q: "",
-        daily_idiom: None,
     }
 }
 async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
@@ -342,7 +321,6 @@ async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Sea
         q,
         note,
         hits,
-        daily_idiom: None,
     }
 }
 async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
@@ -397,73 +375,6 @@ struct AppState {
     senses: Senses,
     index: Index,
     examples: Examples,
-    idioms: Arc<Vec<DailyIdiom>>,
-    daily_idiom: Arc<RwLock<usize>>,
-}
-
-fn collect_idioms(index: &Index, senses: &Senses) -> Vec<DailyIdiom> {
-    let mut idioms = Vec::new();
-    let mut seen = std::collections::HashSet::new();
-
-    for id in 0..index.len() {
-        let Some(record) = index.rec(id as u32) else {
-            continue;
-        };
-        for wikt in senses.get(id) {
-            for Idiom { phrase, gloss, .. } in wikt.idioms {
-                if phrase.trim().is_empty()
-                    || !seen.insert((phrase.to_lowercase(), gloss.to_lowercase()))
-                {
-                    continue;
-                }
-                idioms.push(DailyIdiom {
-                    lemma: record.lemma.to_string(),
-                    phrase,
-                    gloss,
-                });
-            }
-        }
-    }
-
-    idioms
-}
-fn random_idiom(idioms: &[DailyIdiom], previous: Option<usize>) -> usize {
-    let mut rng = rand::rng();
-    if idioms.len() > 1 {
-        let mut selected = rng.random_range(0..idioms.len() - 1);
-        if let Some(previous) = previous
-            && selected >= previous
-        {
-            selected += 1;
-        }
-        selected
-    } else {
-        0
-    }
-}
-fn next_midnight(now: DateTime<Utc>) -> DateTime<Utc> {
-    let next_date = now
-        .with_timezone(&Helsinki)
-        .date_naive()
-        .succ_opt()
-        .expect("valid next Finnish calendar date");
-    next_date
-        .and_hms_opt(0, 0, 0)
-        .expect("valid Finnish midnight")
-        .and_local_timezone(Helsinki)
-        .single()
-        .expect("Finnish midnight is unambiguous")
-        .with_timezone(&Utc)
-}
-async fn update_daily_idiom(idioms: Arc<Vec<DailyIdiom>>, selected: Arc<RwLock<usize>>) {
-    loop {
-        let now = Utc::now();
-        let wait = (next_midnight(now) - now).to_std().unwrap_or_default();
-        tokio::time::sleep(wait).await;
-
-        let previous = *selected.read().await;
-        *selected.write().await = random_idiom(&idioms, Some(previous));
-    }
 }
 
 #[tokio::main]
@@ -472,21 +383,10 @@ async fn main() -> anyhow::Result<()> {
     let lexicon = Index::open(p)?;
     let senses = Senses::open(p)?;
     let examples = Examples::load(&p.join("examples.jsonl"))?;
-    let idioms = collect_idioms(&lexicon, &senses);
-    anyhow::ensure!(!idioms.is_empty(), "no idioms found in the senses index");
-    let daily_idiom = Arc::new(RwLock::new(random_idiom(&idioms, None)));
-    let idioms = Arc::new(idioms);
-    tokio::spawn(update_daily_idiom(
-        Arc::clone(&idioms),
-        Arc::clone(&daily_idiom),
-    ));
-
     let ix = Arc::new(AppState {
         index: lexicon,
         senses,
         examples,
-        idioms,
-        daily_idiom,
     });
 
     let pages = Router::new()

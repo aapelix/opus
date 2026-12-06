@@ -32,7 +32,6 @@ fn main() -> anyhow::Result<()> {
             );
         }
         "harvest" => {
-            // sana harvest <index-dir> <sentences.jsonl> <examples.jsonl>
             let ix = sana_index::Index::open(std::path::Path::new(&args[2]))?;
             let t = std::time::Instant::now();
             let st = sana_index::harvest::run(
@@ -41,10 +40,11 @@ fn main() -> anyhow::Result<()> {
                 std::path::Path::new(&args[4]),
             )?;
             println!(
-                "{} sentences, {} Finnish, {} lemmas with an example, in {:?}",
+                "{} sentences, {} Finnish, {} lemmas with an example ({} only via compound heads), in {:?}",
                 st.sentences,
                 st.finnish,
                 st.lemmas,
+                st.weak_only,
                 t.elapsed()
             );
         }

@@ -26,6 +26,8 @@ EDUSKUNTA = "https://avoindata.eduskunta.fi/api/v1/tables/VaskiData/rows"
 PER_DOC = {"finlex": 4, "eduskunta": 40}
 FINLEX_LIMIT = 10
 
+INVIS = dict.fromkeys(map(ord, "\u00ad\u200b\u200c\u200d\u2060\ufeff"))
+
 # ───────────────────────────── download ─────────────────────────────
 def get(url, accept="application/json"):
     for attempt in range(6):
@@ -104,9 +106,8 @@ def fetch_eduskunta(year, max_miss=5):
 def local(tag):
     return tag.rsplit("}", 1)[-1]
 
-
 def text_of(e):
-    return re.sub(r"\s+", " ", "".join(e.itertext())).strip()
+    return re.sub(r"\s+", " ", "".join(e.itertext()).translate(INVIS)).strip()
 
 
 def finlex_paragraphs(root):
@@ -168,7 +169,7 @@ def split_sentences(text):
     return [s for s in out if s]
 
 
-BAD_CHARS = re.compile(r"[0-9()\[\]§%/:;\"«»*#@=<>_|&€$]")
+BAD_CHARS = re.compile(r"[0-9()\[\]§%/:;\"«»”“’‘„*#@=<>_|&€$+…]")
 SWEDISH = {"och", "att", "jag", "på", "för", "är", "det", "vi", "ni", "som", "med", "ledamöter", "ärade", "inte",
            "av", "om", "den", "en", "ett", "har", "kommer", "till", "ska", "skall"}
 BOILER = ("tulee voimaan", "kumotaan", "voimaantulo")
@@ -181,7 +182,7 @@ def reject(s):
         return "length"
     if not s[0].isupper() or s[-1] not in ".!?":
         return "shape"
-    if BAD_CHARS.search(s):
+    if BAD_CHARS.search(s) or ".." in s:
         return "symbols/digits"
     if any(w[:1].isupper() for w in words[1:]):
         return "proper name"
@@ -250,3 +251,14 @@ if __name__ == "__main__":
         print(src, "-", len(got), "sentences kept; rejected:", dict(why))
         for r in got:
             print(("[chair] " if r["chair"] else "") + r["text"])
+    elif cmd == "clean":
+        n = k = 0
+        with open(a[0], encoding="utf8") as f, open(a[1], "w", encoding="utf8") as o:
+            for line in f:
+                r = json.loads(line)
+                n += 1
+                r["text"] = r["text"].translate(INVIS)
+                if not reject(r["text"]):
+                    o.write(json.dumps(r, ensure_ascii=False) + "\n")
+                    k += 1
+        print(n, "->", k)

@@ -2,395 +2,22 @@
 <html lang="fi" data-theme="light">
     <head>
         <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{% block title %}sana{% endblock %}</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#fff7df" />
+        <title>{% block title %}Sana-kirja{% endblock %}</title>
         <script>
             try {
                 const theme = localStorage.getItem("sana-theme");
                 if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-            } catch (_) {}
+            } catch (error) {
+                console.error("Could not read the saved theme preference.", error);
+            }
         </script>
-        <style>
-            :root {
-                color-scheme: dark;
-                --page: #242322;
-                --surface: #2f2d2b;
-                --surface-hover: #393735;
-                --line: #4b4844;
-                --accent: #dda08f;
-                --focus-ring: #dda08f38;
-                --text: #f2efea;
-                --muted: #c4bfb8;
-                --quiet: #a19a91;
-                --link: #e0dad2;
-                --tag: #353330;
-                --tag-line: #514d47;
-                --fig-text: #e4ce9c;
-                --fig-line: #65583b;
-                --fig-bg: #393323;
-                --dom-text: #b9d1d9;
-                --dom-line: #4c676d;
-                --dom-bg: #293537;
-                font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-                background: var(--page);
-            }
-            :root[data-theme="light"] {
-                color-scheme: light;
-                --page: #f5f3ef;
-                --surface: #fcfbf8;
-                --surface-hover: #eeece7;
-                --line: #dedbd4;
-                --accent: #a95f4c;
-                --focus-ring: #a95f4c26;
-                --text: #2a2927;
-                --muted: #67635e;
-                --quiet: #77736d;
-                --link: #49443f;
-                --tag: #f0eee8;
-                --tag-line: #ddd9d0;
-                --fig-text: #765f31;
-                --fig-line: #e2d6b8;
-                --fig-bg: #f6f1e4;
-                --dom-text: #4d6671;
-                --dom-line: #cbd9dc;
-                --dom-bg: #eef3f3;
-            }
-            * { box-sizing: border-box; }
-            html { min-width: 320px; }
-            body {
-                margin: 0;
-                min-height: 100vh;
-                color: var(--text);
-                background: var(--page);
-                line-height: 1.55;
-            }
-            body.home { height: 100svh; overflow: hidden; }
-            a { color: inherit; }
-            button, input { font: inherit; }
-
-            .container {
-                display: flex;
-                flex-direction: column;
-                width: min(100%, 70rem);
-                min-height: 100svh;
-                margin: 0 auto;
-                padding: clamp(1.25rem, 4vw, 3rem);
-            }
-            header {
-                display: flex;
-                align-items: center;
-                gap: 1.25rem;
-            }
-            .logo {
-                display: block;
-                width: 100%;
-                height: auto;
-                image-rendering: pixelated;
-                cursor: pointer;
-                user-select: none;
-                transition: opacity 140ms ease;
-            }
-            .logo:hover { opacity: .82; }
-            :root[data-theme="light"] .logo { filter: invert(1); }
-
-            .home .container {
-                width: min(100%, 92rem);
-                height: 100svh;
-                min-height: 0;
-                overflow: hidden;
-                padding: clamp(1.25rem, 4vw, 3rem) clamp(1.5rem, 7vw, 7rem);
-            }
-            .home header {
-                display: grid;
-                position: relative;
-                flex: 1;
-                grid-template-columns: minmax(0, 1.1fr) minmax(18rem, .9fr);
-                grid-template-rows: 1fr;
-                grid-template-areas: "brand search";
-                align-items: center;
-                column-gap: clamp(2rem, 8vw, 9rem);
-                min-height: calc(100svh - 11rem);
-                padding: 2rem 0;
-            }
-            .home header > a { grid-area: brand; width: min(100%, 25rem); }
-            .home .search-area {
-                grid-area: search;
-                display: flex;
-                flex-direction: column;
-                gap: 1rem;
-                align-self: center;
-                width: 100%;
-            }
-            .home .box { width: 100%; }
-            .home .theme-toggle { position: absolute; top: 2.5rem; right: 0; }
-            .daily-idiom {
-                width: 100%;
-                max-width: 34rem;
-                padding: 1rem 1.2rem;
-                border: 1px solid var(--line);
-                border-radius: 4px;
-                background: var(--surface);
-            }
-            .daily-idiom h1 {
-                margin: 0 0 .45rem;
-                color: var(--accent);
-                font: 600 .78rem/1.4 ui-sans-serif, system-ui, sans-serif;
-                letter-spacing: .09em;
-                text-transform: uppercase;
-            }
-            .daily-idiom-phrase {
-                display: inline-block;
-                color: var(--text);
-                font: 400 clamp(1.15rem, 2vw, 1.55rem)/1.35 Georgia, "Times New Roman", serif;
-                text-decoration-color: var(--line);
-                text-underline-offset: .2em;
-                overflow-wrap: anywhere;
-            }
-            .daily-idiom-phrase:hover { color: var(--accent); text-decoration-color: currentColor; }
-            .daily-idiom p { margin: .4rem 0 0; color: var(--muted); font-size: .9rem; }
-
-            .box { position: relative; width: min(100%, 36rem); }
-            .search-icon {
-                position: absolute;
-                z-index: 1;
-                top: 50%;
-                left: 1.15rem;
-                width: 18px;
-                height: 18px;
-                color: var(--muted);
-                transform: translateY(-50%);
-                pointer-events: none;
-                transition: color 160ms ease;
-            }
-            .box:focus-within .search-icon { color: var(--accent); }
-            .search-icon circle, .search-icon path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
-            #search {
-                width: 100%;
-                height: 60px;
-                padding: 0 1.1rem 0 3rem;
-                border: 1px solid var(--line);
-                border-radius: 4px;
-                outline: none;
-                background: var(--surface);
-                color: var(--text);
-                font-size: 1.05rem;
-                transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-            }
-            #search::placeholder { color: var(--quiet); user-select: none; }
-            #search:hover { border-color: var(--muted); background: var(--surface-hover); }
-            #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
-            form { display: contents; }
-
-            #suggest {
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                z-index: 10;
-                max-height: min(60vh, 24rem);
-                overflow-y: auto;
-                margin: .5rem 0 0;
-                padding: .35rem;
-                list-style: none;
-                background: var(--surface);
-                border: 1px solid var(--line);
-                border-radius: 4px;
-                box-shadow: 0 12px 32px #0003;
-            }
-            #suggest li { padding: .6rem .75rem; border-radius: 2px; cursor: pointer; color: var(--muted); }
-            #suggest li b { color: var(--text); font-weight: 650; }
-            #suggest li[aria-selected="true"], #suggest li:hover { background: var(--surface-hover); color: var(--text); }
-
-            .theme-toggle {
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                flex: 0 0 38px;
-                width: 38px;
-                height: 38px;
-                padding: 0;
-                color: var(--muted);
-                background: transparent;
-                border: 1px solid transparent;
-                border-radius: 4px;
-                cursor: pointer;
-                transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
-            }
-            .theme-toggle:hover { color: var(--accent); border-color: var(--line); background: var(--surface); }
-            .theme-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-            .theme-toggle .moon-icon { display: none; }
-            :root[data-theme="light"] .theme-toggle .sun-icon { display: none; }
-            :root[data-theme="light"] .theme-toggle .moon-icon { display: block; }
-            .theme-toggle:focus-visible, a:focus-visible, #suggest li:focus-visible, #search:focus-visible {
-                outline: 2px solid var(--accent);
-                outline-offset: 4px;
-            }
-
-            .inner .container { width: min(100%, 66rem); padding: 1.5rem clamp(1.25rem, 4vw, 3rem) 2rem; }
-            .inner header { min-height: 0; padding: 0 0 1.25rem; margin-bottom: clamp(2rem, 5vw, 3.5rem); border-bottom: 1px solid var(--line); }
-            .inner .logo { width: 58px; flex: 0 0 auto; }
-            .inner .search-area { flex: 1 1 auto; width: auto; min-width: 0; }
-            .inner .box { width: 100%; min-width: 0; }
-            .inner #search { height: 46px; font-size: .98rem; }
-            .inner .search-icon { left: .9rem; width: 16px; height: 16px; }
-            .inner #search { padding-left: 2.55rem; }
-            .inner .theme-toggle { flex-basis: 40px; width: 40px; height: 40px; }
-
-            section { margin-bottom: 3rem; }
-            h1 {
-                margin: 0 0 .6rem;
-                font-family: Georgia, "Times New Roman", serif;
-                font-size: clamp(2.15rem, 5vw, 3.25rem);
-                font-weight: 400;
-                line-height: 1.1;
-                letter-spacing: -.035em;
-                overflow-wrap: anywhere;
-            }
-            .muted, .note { color: var(--muted); }
-            .note { margin: 0 0 1.25rem; }
-            .hits { list-style: none; margin: 1.5rem 0 0; padding: 0; border-top: 1px solid var(--line); }
-            .hits li { padding: .85rem .4rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; transition: padding 160ms ease, background-color 160ms ease; }
-            .hits li:hover { padding-inline: .8rem; background: var(--surface); }
-            .hits a { color: var(--text); font-family: Georgia, "Times New Roman", serif; font-size: 1.18rem; text-decoration-color: transparent; text-underline-offset: .2em; transition: color 160ms ease, text-decoration-color 160ms ease; }
-            .hits a:hover { color: var(--accent); text-decoration-color: currentColor; }
-            .via { color: var(--quiet); margin-left: .6rem; }
-            .scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
-            table { table-layout: auto; min-width: 30rem; border-collapse: collapse; width: 100%; margin-top: 1.25rem; }
-            th:first-child { width: 11.5rem; }
-            th, td { text-align: left; padding: .65rem .75rem; border-bottom: 1px solid var(--line); }
-            th { color: var(--muted); font-weight: 550; }
-            tr:nth-child(even) { background: var(--surface); }
-
-            footer { margin-top: auto; padding-top: 1.25rem; color: var(--quiet); font-size: .75rem; line-height: 1.7;  }
-            footer a { color: var(--muted); text-underline-offset: .15em; }
-            footer a:hover { color: var(--accent); }
-            .home footer {
-                position: fixed;
-                bottom: 1.25rem;
-                left: clamp(1.5rem, 7vw, 7rem);
-                max-width: min(42rem, calc(100vw - 3rem));
-                margin: 0;
-                padding: 0;
-                line-height: 1.5;
-            }
-
-            .senses { padding-top: 1.5rem; border-top: 1px solid var(--line); }
-            .senses ol { margin: 0 0 1.75rem; padding-left: 1.5rem; }
-            .senses li { padding: .55rem 0 .55rem .35rem; font-family: Georgia, "Times New Roman", serif; font-size: 1.06rem; line-height: 1.75; overflow-wrap: anywhere; }
-            .senses li::marker { color: var(--accent); font-family: ui-sans-serif, system-ui, sans-serif; font-size: .86rem; }
-            .senses li.sub { margin-left: 1.2rem; list-style-type: lower-alpha; }
-            .src { font-size: .8rem; margin: 1.5rem 0 0; }
-            .src a { color: var(--link); }
-            .tag {
-                display: inline-block;
-                font-size: .73rem;
-                line-height: 1.5;
-                padding: .08rem .45rem;
-                margin: 0 .25rem .3rem 0;
-                border: 1px solid var(--tag-line);
-                border-radius: 2px;
-                color: var(--muted);
-                background: var(--tag);
-                vertical-align: .08em;
-            }
-            .tag.fig { color: var(--fig-text); border-color: var(--fig-line); background: var(--fig-bg); }
-            .tag.dom { color: var(--dom-text); border-color: var(--dom-line); background: var(--dom-bg); }
-
-            .senses blockquote { margin: .6rem 0 .2rem; padding: .1rem 0 .1rem .9rem; border-left: 2px solid var(--accent); color: var(--muted); font-style: italic; }
-            .senses cite { color: var(--quiet); font-style: normal; font-size: .8rem; margin-left: .4rem; }
-            .senses .deriv { color: var(--muted); list-style: none; margin-left: -1.4rem; }
-            .senses h3.sub { font-size: 1rem; color: var(--text); font-weight: 600; margin: 2rem 0 .5rem; }
-            .hit { color: var(--text); font-weight: 600; font-style: normal; }
-
-            .idioms { list-style: none; margin: 0; padding: 0; }
-            .idioms li { padding: .75rem 0; border-bottom: 1px solid var(--line); font-family: Georgia, "Times New Roman", serif; line-height: 1.7; overflow-wrap: anywhere; }
-            .idioms li:last-child { border-bottom: 0; }
-            .idioms .phrase { color: var(--text); }
-            .idioms .gloss { color: var(--muted); }
-            .idioms .gloss::before { content: " – "; color: var(--quiet); }
-
-            .rel {
-                display: grid;
-                grid-template-columns: minmax(0, 9rem) minmax(0, 1fr);
-                gap: .45rem 1rem;
-                margin: 1.5rem 0 0;
-            }
-            .rel dt { color: var(--muted); overflow-wrap: anywhere; }
-            .rel dd { display: flex; flex-wrap: wrap; gap: .2rem .85rem; min-width: 0; margin: 0; line-height: 1.7; }
-            .rel a {
-                max-width: 100%;
-                color: var(--link);
-                text-decoration-color: var(--line);
-                text-underline-offset: .18em;
-                overflow-wrap: anywhere;
-            }
-            .rel a:hover { color: var(--accent); text-decoration-color: currentColor; }
-
-            .about { max-width: 43rem; }
-            .about p { max-width: 68ch; margin: 1.25rem 0; line-height: 1.8; }
-            .about h1 { margin-bottom: 1.75rem; }
-            .about a { color: var(--link); text-decoration-color: var(--line); text-underline-offset: .18em; }
-            .about a:hover { color: var(--accent); }
-
-            @media (max-width: 700px) {
-                .home .container { padding: 1.25rem clamp(1.25rem, 6vw, 2.5rem); }
-                .home header {
-                    grid-template-columns: minmax(0, 1fr);
-                    grid-template-rows: auto auto;
-                    grid-template-areas: "brand" "search";
-                    align-content: center;
-                    row-gap: clamp(1.5rem, 5vh, 3rem);
-                    min-height: 0;
-                    padding: 2.5rem 0 1rem;
-                }
-                .home .theme-toggle {
-                    position: absolute;
-                    top: .5rem;
-                    right: 0;
-                }
-                .home header > a { width: min(62vw, 19rem); justify-self: center; }
-                .home .logo { width: min(62vw, 19rem); }
-                .home .search-area { display: flex; flex-direction: column; gap: .75rem; max-width: none; }
-                .home .box { max-width: none; }
-                .home #suggest { max-height: min(28svh, 14rem); }
-                .daily-idiom { position: static; width: 100%; max-width: none; padding: .55rem .75rem; }
-                .daily-idiom-phrase { font-size: clamp(1.05rem, 4vw, 1.35rem); }
-                .home footer { bottom: .5rem; font-size: .58rem; line-height: 1.2; }
-                .inner .container { padding: 1.25rem 1.25rem 1.5rem; }
-                .inner header { gap: .75rem; margin-bottom: 2rem; }
-                .inner .logo { width: 46px; }
-                .inner .search-area { max-width: none; }
-                .inner #search { height: 42px; padding: 0 .65rem 0 2.35rem; font-size: .9rem; }
-                .inner .search-icon { left: .75rem; }
-                .inner .theme-toggle { flex-basis: 38px; width: 38px; height: 38px; }
-                .rel { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
-                .rel dd { margin-bottom: .65rem; }
-                th:first-child { width: 9.5rem; }
-            }
-            @media (max-width: 700px) and (max-height: 520px) {
-                .home .container { padding-block: .75rem; }
-                .home header { row-gap: .55rem; }
-                .home header > a { width: min(38vw, 12rem); }
-                .home .logo { width: min(38vw, 12rem); }
-                .daily-idiom { padding: .4rem .65rem; }
-                .daily-idiom p { margin-top: .2rem; }
-                .home footer { font-size: .68rem; line-height: 1.4; }
-            }
-            @media (max-width: 380px) {
-                .inner header { gap: .45rem; }
-                .inner .logo { width: 40px; }
-                .inner .theme-toggle { flex-basis: 34px; width: 34px; }
-                .inner #search { padding-left: 2.15rem; }
-                .inner .search-icon { left: .65rem; }
-            }
-            @media (prefers-reduced-motion: reduce) {
-                *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
-            }
-        </style>
+        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-2" />
     </head>
     <body class="{% block page %}inner{% endblock %}">
         <main class="container">{% block content %}{% endblock %}</main>
-        <footer>
+        <footer class="site-footer">
             <span>{{ crate::VERSION }}</span> ·
             Sanalista: <a href="https://kotus.fi/sanakirjat/kielitoimiston-sanakirja/nykysuomen-sana-aineistot/nykysuomen-sanalista/">Kotus</a>
             (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>, muokattu) ·
@@ -402,68 +29,139 @@
         (() => {
             const input = document.getElementById("search");
             const list = document.getElementById("suggest");
+            const status = document.getElementById("suggest-status");
             const themeButton = document.getElementById("theme-toggle");
+            const themeColor = document.querySelector('meta[name="theme-color"]');
             let items = [], active = -1, typed = "", timer, ctrl;
 
+            const syncThemeColor = () => {
+                themeColor.content = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
+            };
             const setTheme = (theme) => {
                 document.documentElement.dataset.theme = theme;
                 themeButton.setAttribute("aria-label", theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan");
-                try { localStorage.setItem("sana-theme", theme); } catch (_) {}
+                syncThemeColor();
+                try {
+                    localStorage.setItem("sana-theme", theme);
+                } catch (error) {
+                    console.error("Could not save the theme preference.", error);
+                }
             };
             themeButton.addEventListener("click", () => {
-                setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+                const root = document.documentElement;
+                root.classList.add("suppress-transitions");
+                const next = root.dataset.theme === "dark" ? "light" : "dark";
+                setTheme(next);
+                void root.offsetWidth;
+                requestAnimationFrame(() => root.classList.remove("suppress-transitions"));
             });
-            themeButton.setAttribute("aria-label", document.documentElement.dataset.theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan");
+            themeButton.setAttribute(
+                "aria-label",
+                document.documentElement.dataset.theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"
+            );
+            syncThemeColor();
 
             const hide = () => {
-                list.hidden = true; active = -1;
+                list.hidden = true;
+                active = -1;
                 input.setAttribute("aria-expanded", "false");
                 input.removeAttribute("aria-activedescendant");
             };
             const mark = () => {
-                [...list.children].forEach((li, i) => li.setAttribute("aria-selected", i === active));
+                [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
                 if (active >= 0) input.setAttribute("aria-activedescendant", "sg" + active);
                 else input.removeAttribute("aria-activedescendant");
             };
-            const go = (w) => { input.value = w; input.form.requestSubmit(); };
+            const go = (word) => {
+                input.value = word;
+                input.form.requestSubmit();
+            };
             const render = () => {
-                list.replaceChildren(...items.map((w, i) => {
+                list.replaceChildren(...items.map((word, i) => {
                     const li = document.createElement("li");
-                    li.id = "sg" + i; li.setAttribute("role", "option");
-                    if (w.toLowerCase().startsWith(typed.toLowerCase())) {
-                        const b = document.createElement("b");
-                        b.textContent = w.slice(typed.length);
-                        li.append(w.slice(0, typed.length), b);
-                    } else li.textContent = w;
-                    li.addEventListener("mousedown", (e) => { e.preventDefault(); go(w); });
+                    li.id = "sg" + i;
+                    li.setAttribute("role", "option");
+                    if (word.toLowerCase().startsWith(typed.toLowerCase())) {
+                        const strong = document.createElement("b");
+                        strong.textContent = word.slice(typed.length);
+                        li.append(word.slice(0, typed.length), strong);
+                    } else {
+                        li.textContent = word;
+                    }
+                    li.addEventListener("pointerdown", (event) => {
+                        event.preventDefault();
+                        go(word);
+                    });
                     return li;
                 }));
                 list.hidden = items.length === 0;
                 input.setAttribute("aria-expanded", String(items.length > 0));
+                status.textContent = items.length
+                    ? `${items.length} ehdotusta. Valitse nuolinäppäimillä tai jatka kirjoittamista.`
+                    : "Ei ehdotuksia. Voit silti hakea kirjoittamalla Enter.";
+                mark();
             };
 
             input.addEventListener("input", () => {
                 clearTimeout(timer);
                 if (ctrl) ctrl.abort();
                 typed = input.value.trim();
-                if (typed.length < 2) { items = []; hide(); return; }
+                status.textContent = "";
+                input.removeAttribute("aria-busy");
+                if (typed.length < 2) {
+                    items = [];
+                    hide();
+                    return;
+                }
+                const query = typed;
+                status.textContent = "Etsitään ehdotuksia…";
+                input.setAttribute("aria-busy", "true");
                 timer = setTimeout(async () => {
                     ctrl = new AbortController();
                     try {
-                        const r = await fetch("/suggest?q=" + encodeURIComponent(typed), { signal: ctrl.signal });
-                        items = await r.json(); active = -1; render();
-                    } catch (_) { /* Request was superseded or the page is closing. */ }
+                        const response = await fetch("/suggest?q=" + encodeURIComponent(query), { signal: ctrl.signal });
+                        if (!response.ok) throw new Error(`Suggestion request failed: ${response.status}`);
+                        const suggestions = await response.json();
+                        if (!Array.isArray(suggestions) || !suggestions.every((word) => typeof word === "string")) {
+                            throw new TypeError("Suggestion response must be an array of words.");
+                        }
+                        if (input.value.trim() !== query) return;
+                        items = suggestions;
+                        active = -1;
+                        render();
+                    } catch (error) {
+                        if (error instanceof DOMException && error.name === "AbortError") return;
+                        if (input.value.trim() !== query) return;
+                        items = [];
+                        hide();
+                        status.textContent = "Ehdotuksia ei saatu. Voit silti hakea painamalla Enter.";
+                        console.error("Could not load search suggestions.", error);
+                    } finally {
+                        if (input.value.trim() === query) input.removeAttribute("aria-busy");
+                    }
                 }, 80);
             });
-            input.addEventListener("keydown", (e) => {
+            input.addEventListener("keydown", (event) => {
                 if (list.hidden) return;
-                if (e.key === "ArrowDown") { active = (active + 1) % items.length; mark(); e.preventDefault(); }
-                else if (e.key === "ArrowUp") { active = (active - 1 + items.length) % items.length; mark(); e.preventDefault(); }
-                else if (e.key === "Enter" && active >= 0) { e.preventDefault(); go(items[active]); }
-                else if (e.key === "Escape") hide();
+                if (event.key === "ArrowDown") {
+                    active = (active + 1) % items.length;
+                    mark();
+                    event.preventDefault();
+                } else if (event.key === "ArrowUp") {
+                    active = (active - 1 + items.length) % items.length;
+                    mark();
+                    event.preventDefault();
+                } else if (event.key === "Enter" && active >= 0) {
+                    event.preventDefault();
+                    go(items[active]);
+                } else if (event.key === "Escape") {
+                    hide();
+                }
             });
             input.addEventListener("blur", hide);
-            input.addEventListener("focus", () => { if (items.length) render(); });
+            input.addEventListener("focus", () => {
+                if (items.length) render();
+            });
         })();
         </script>
     </body>

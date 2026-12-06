@@ -5,3 +5,5 @@
 !data/*.jsonl
 scripts/harvest/raw/
 .DS_Store
+*.bz2
+__pycache__/

@@ -1,14 +1,16 @@
-<div class="box">
+<div class="search-box">
     <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.8" cy="10.8" r="6.3" />
-        <path d="m15.4 15.4 4.2 4.2" />
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.5 15.5 21 21" />
     </svg>
-    <form action="/s" role="search">
+    <form class="search-form" action="/s" method="get" role="search">
+        <label class="sr-only" for="search">Hae mitäpi huvittaa...</label>
         <input id="search" type="search" name="q" value="{{ q }}"
-               placeholder="Hae mitäpi huvittaa..." aria-label="Haku"
+               placeholder="Hae sanaa..."
                autocomplete="off" enterkeyhint="search"
-               role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list"
-               {% if q.is_empty() %}autofocus{% endif %} />
+               role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" />
+        <button class="search-submit" type="submit">Hae</button>
     </form>
     <ul id="suggest" role="listbox" hidden></ul>
+    <span id="suggest-status" class="sr-only" role="status" aria-live="polite"></span>
 </div>

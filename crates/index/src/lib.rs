@@ -395,6 +395,65 @@ impl Index {
             .map(|v| self.ids(v))
             .unwrap_or_default()
     }
+
+    pub fn split_compound(&self, word: &str) -> Option<Vec<String>> {
+        const MIN: usize = 3;
+        let w = norm(word);
+        if w.is_empty() || !self.lookup(&w).is_empty() {
+            return None;
+        }
+        if let Some((_, last)) = w.rsplit_once('-') {
+            if last.chars().count() < MIN {
+                return None;
+            }
+            return if self.lookup(last).is_empty() {
+                self.split_compound(last)
+            } else {
+                Some(vec![last.to_string()])
+            };
+        }
+        let c: Vec<char> = w.chars().collect();
+        let n = c.len();
+        if n < 2 * MIN {
+            return None;
+        }
+        let mut memo = std::collections::HashMap::new();
+        let mut known = |i: usize, j: usize| -> bool {
+            *memo
+                .entry((i, j))
+                .or_insert_with(|| !self.lookup(&c[i..j].iter().collect::<String>()).is_empty())
+        };
+        let mut pre: Vec<Option<(usize, usize)>> = vec![None; n + 1];
+        pre[0] = Some((0, 0));
+        for i in MIN..=n {
+            for k in 0..=i - MIN {
+                if let Some((p, _)) = pre[k] {
+                    if known(k, i) && pre[i].map_or(true, |(q, _)| p + 1 < q) {
+                        pre[i] = Some((p + 1, k));
+                    }
+                }
+            }
+        }
+        // the head is the last piece; at least one modifier must come before it
+        let mut best: Option<(usize, usize)> = None; // (parts, head start)
+        for j in MIN..=n - MIN {
+            if let Some((p, _)) = pre[j] {
+                if known(j, n) && best.map_or(true, |(q, _)| p + 1 < q) {
+                    best = Some((p + 1, j));
+                }
+            }
+        }
+        let (_, j) = best?;
+        let mut parts = vec![c[j..].iter().collect::<String>()];
+        let mut i = j;
+        while i > 0 {
+            let (_, k) = pre[i]?;
+            parts.push(c[k..i].iter().collect());
+            i = k;
+        }
+        parts.reverse();
+        Some(parts)
+    }
 }
 
 #[cfg(test)]
