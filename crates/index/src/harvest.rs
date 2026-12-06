@@ -68,13 +68,25 @@ pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
             let mut weak = false;
             let mut names_lemma = true;
             if ids.is_empty() {
+                if let Some(found) = possessive_stems(t)
+                    .iter()
+                    .map(|st| idx.lookup(st))
+                    .find(|f| !f.is_empty())
+                {
+                    ids = found;
+                }
+            }
+            if ids.is_empty() {
                 match idx.split_compound(t) {
                     Some(parts) => {
                         let head = parts.last().unwrap();
                         weak = true;
                         ids = idx.lookup(head);
-                        ids.retain(|&i| idx.rec(i).map_or(false, |r| !is_verb(&r)));
-                        names_lemma = pos > 0 && head.chars().count() >= 4 && !ids.is_empty();
+                        ids.retain(|&i| {
+                            idx.rec(i)
+                                .map_or(false, |r| !is_verb(&r) && r.lemma.chars().count() >= 5)
+                        });
+                        names_lemma = pos > 0 && !ids.is_empty();
                     }
                     None => continue,
                 }
@@ -193,6 +205,28 @@ fn highlight(text: &str, surface: &str) -> String {
 }
 fn is_verb(r: &Rec) -> bool {
     r.specs.iter().any(|s| (52..=78).contains(&s.tn))
+}
+fn possessive_stems(t: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    for suf in ["ni", "si", "mme", "nne"] {
+        if let Some(s) = t.strip_suffix(suf) {
+            v.push(s.to_string());
+        }
+    }
+    for suf in ["nsa", "nsä"] {
+        if let Some(s) = t.strip_suffix(suf) {
+            v.push(s.to_string());
+            v.push(format!("{s}n")); // taloonsa <- taloon
+        }
+    }
+    for suf in ["an", "än"] {
+        if let Some(s) = t.strip_suffix(suf) {
+            if s.ends_with(|c| "aeiouyäö".contains(c)) {
+                v.push(s.to_string()); // kotoaan <- kotoa
+            }
+        }
+    }
+    v
 }
 
 impl Examples {

@@ -397,13 +397,14 @@ impl Index {
     }
 
     pub fn split_compound(&self, word: &str) -> Option<Vec<String>> {
-        const MIN: usize = 3;
+        const MOD: usize = 4;
+        const HEAD: usize = 4;
         let w = norm(word);
         if w.is_empty() || !self.lookup(&w).is_empty() {
             return None;
         }
         if let Some((_, last)) = w.rsplit_once('-') {
-            if last.chars().count() < MIN {
+            if last.chars().count() < HEAD {
                 return None;
             }
             return if self.lookup(last).is_empty() {
@@ -414,7 +415,7 @@ impl Index {
         }
         let c: Vec<char> = w.chars().collect();
         let n = c.len();
-        if n < 2 * MIN {
+        if n < MOD + HEAD {
             return None;
         }
         let mut memo = std::collections::HashMap::new();
@@ -425,8 +426,8 @@ impl Index {
         };
         let mut pre: Vec<Option<(usize, usize)>> = vec![None; n + 1];
         pre[0] = Some((0, 0));
-        for i in MIN..=n {
-            for k in 0..=i - MIN {
+        for i in MOD..=n {
+            for k in 0..=i - MOD {
                 if let Some((p, _)) = pre[k] {
                     if known(k, i) && pre[i].map_or(true, |(q, _)| p + 1 < q) {
                         pre[i] = Some((p + 1, k));
@@ -434,9 +435,8 @@ impl Index {
                 }
             }
         }
-        // the head is the last piece; at least one modifier must come before it
         let mut best: Option<(usize, usize)> = None; // (parts, head start)
-        for j in MIN..=n - MIN {
+        for j in MOD..=n - HEAD {
             if let Some((p, _)) = pre[j] {
                 if known(j, n) && best.map_or(true, |(q, _)| p + 1 < q) {
                     best = Some((p + 1, j));
