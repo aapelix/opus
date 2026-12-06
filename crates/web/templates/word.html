@@ -53,9 +53,9 @@
 </section>
 {% if !corpus.is_empty() %}
 <section class="senses">
-  <h2 class="pos-heading">Esimerkkejä eduskunnasta ja laista (ei mitenkään puolueellinen)</h2>
+  <h2 class="pos-heading">Esimerkkejä (ei mitenkään poliittisesti puolueellinen)</h2>
   {% for x in corpus %}<blockquote>{{ x.text|template_filters::hl }} <cite>{% if let Some(u) = x.url %}<a href="{{ u }}">{{ x.source }}</a>{% else %}{{ x.source }}{% endif %}</cite></blockquote>{% endfor %}
-  <p class="muted src">Lähde: Finlex ja Eduskunnan avoin data, CC BY 4.0.</p>
+  <p class="muted src">Lähde: Finlex, Wikipedia ja Eduskunta, CC BY 4.0.</p>
 </section>
 {% endif %}
 <section>

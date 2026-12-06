@@ -1,4 +1,6 @@
 .git
 target
-data
 scripts/*.jsonl
+fiwiki-latest-pages-articles.xml.bz2
+sources
+scripts

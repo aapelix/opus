@@ -4,7 +4,7 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#fff7df" />
-        <title>{% block title %}Sana-kirja{% endblock %}</title>
+        <title>{% block title %}s.aapelix.dev{% endblock %}</title>
         <script>
             try {
                 const theme = localStorage.getItem("sana-theme");
@@ -13,7 +13,7 @@
                 console.error("Could not read the saved theme preference.", error);
             }
         </script>
-        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-2" />
+        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-3" />
     </head>
     <body class="{% block page %}inner{% endblock %}">
         <main class="container">{% block content %}{% endblock %}</main>

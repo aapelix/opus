@@ -102,9 +102,10 @@ pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
         let words = s.text.split_whitespace().count() as i32;
         let mut score = 100 - (words - 11).abs() * 3;
         score += match (s.kind.as_str(), s.chair) {
-            ("wikipedia", _) => 10,
-            ("eduskunta", false) => 5,
+            ("finlex", _) => 10,
+            ("eduskunta", false) => 15,
             ("eduskunta", true) => -15,
+            ("wikipedia", _) => 0,
             _ => -10,
         };
         if lemmas
@@ -203,6 +204,19 @@ impl Examples {
                 text: l.text,
                 source: l.source,
                 url: l.url,
+            });
+        }
+        for examples in m.values_mut() {
+            examples.sort_by_key(|example| {
+                if example.source.starts_with("Finlex") {
+                    0
+                } else if example.source.starts_with("Eduskunnan") {
+                    1
+                } else if example.source.starts_with("Wikipedia") {
+                    2
+                } else {
+                    3
+                }
             });
         }
         Ok(Examples(m))
