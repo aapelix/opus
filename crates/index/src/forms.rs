@@ -162,8 +162,8 @@ const VERBS: &str = "\
 63|2|2|2|4ai|4ai|4ai|2nUt|0An|2t|2|1essA
 64|2|2|2|4oi|4oi|4oi|2nUt|0An|2t|2|1essA
 65|2|2|2|3vi|3vi|3vi|2nUt|0An|2t|2|1essA
-66|2e|2eV|2e|2i|2i|2i|2sUt|1AAn|1|2|1essA
-67|2e|2eV|2e|2i|2i|2i|1Ut|1AAn|2t|2|1essA
+66|^2e|^2eV|^2e|^2i|^2i|^2i|2sUt|1AAn|1|2|1essA
+67|^2e|^2eV|^2e|^2i|^2i|^2i|1Ut|1AAn|2t|2|1essA
 68|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
 69|1se|1seV|1se|1si|1si|1si|2nnUt|1AAn|1t|1|1essA
 70|3kse|3kseV|3kse|3ksi|3ksi|3ksi|2sUt|1AAn|1|2|1essA
@@ -444,34 +444,31 @@ fn past_passive_grade(w: &str) -> u8 {
         _ => 0,                                                      // juostu -> juostun
     }
 }
-fn derived(t: &Tables, out: &mut Out) {
-    let all = |tag: &str| -> Vec<String> {
-        let mut v: Vec<String> = out
-            .iter()
-            .filter(|x| x.0 == tag)
-            .map(|x| x.1.clone())
-            .collect();
-        v.dedup();
-        v
-    };
-    let mut add: Vec<String> = Vec::new();
-    let mut run = |words: Vec<String>, tn: u8, av: Option<u8>| {
+/// Inflected participles and verbal nouns of a verb, as (form of the verb, case, word).
+pub fn participles(t: &Tables, verb: &Out) -> Vec<(&'static str, &'static str, String)> {
+    const KINDS: [(&str, u8, Option<u8>); 6] = [
+        ("pcp.pres.act", 10, Some(0)),   // sanova
+        ("pcp.pres.pass", 10, Some(0)),  // sanottava
+        ("pcp.past.act", 47, Some(0)),   // sanonut
+        ("pcp.past.pass", 1, None),      // sanottu
+        ("pcp.neg", 34, Some(b'C')),     // sanomaton
+        ("inf4", 38, Some(0)),           // sanominen
+    ];
+    let mut out = Vec::new();
+    for (tag, tn, av) in KINDS {
+        let mut words: Vec<&String> = verb.iter().filter(|x| x.0 == tag).map(|x| &x.1).collect();
+        words.dedup();
         for w in words {
-            let av = av.unwrap_or_else(|| past_passive_grade(&w));
-            add.extend(
-                forms(t, &w, Spec { tn, av, flags: 0 })
-                    .into_iter()
-                    .map(|x| x.1),
-            );
+            let av = av.unwrap_or_else(|| past_passive_grade(w));
+            let fs = forms(t, w, Spec { tn, av, flags: 0 });
+            out.extend(fs.into_iter().map(|(case, f)| (tag, case, f)));
         }
-    };
-    run(all("pcp.pres.act"), 10, Some(0)); // sanova
-    run(all("pcp.pres.pass"), 10, Some(0)); // sanottava
-    run(all("pcp.past.act"), 47, Some(0)); // sanonut
-    run(all("pcp.past.pass"), 1, None); // sanottu
-    run(all("pcp.neg"), 34, Some(b'C')); // sanomaton
-    run(all("inf4"), 38, Some(0)); // sanominen
-    out.extend(add.into_iter().map(|f| ("derived", f)));
+    }
+    out
+}
+fn derived(t: &Tables, out: &mut Out) {
+    let add = participles(t, out);
+    out.extend(add.into_iter().map(|(_, _, f)| ("derived", f)));
 }
 fn defective(tn: usize, l: &str, out: &mut Out) {
     let b = is_back(l);
@@ -634,4 +631,26 @@ pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
         out.retain(|(tag, _)| tag.ends_with(".pl"));
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verbs_with_a_weak_infinitive_have_strong_persons() {
+        let t = Tables::new();
+        for (lemma, tn, av, pres, past, passive) in [
+            ("ajatella", 67, b'C', "ajattelen", "ajatteli", "ajatellaan"),
+            ("valehdella", 67, b'F', "valehtelen", "valehteli", "valehdellaan"),
+            ("rangaista", 66, b'G', "rankaisen", "rankaisi", "rangaistaan"),
+            ("kävellä", 67, 0, "kävelen", "käveli", "kävellään"),
+        ] {
+            let fs = forms(&t, lemma, Spec { tn, av, flags: 0 });
+            let get = |tag| &fs.iter().find(|f| f.0 == tag).unwrap().1;
+            assert_eq!(get("pres.1sg"), pres);
+            assert_eq!(get("past.3sg"), past);
+            assert_eq!(get("pres.pass"), passive);
+        }
+    }
 }

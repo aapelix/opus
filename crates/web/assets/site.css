@@ -616,6 +616,174 @@ mark {
     text-align: right;
 }
 
+.write-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 32px;
+    align-items: start;
+}
+
+.write-editor {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-field);
+}
+
+.write-editor:focus-within {
+    border-color: var(--focus);
+}
+
+/* the marks lie behind the text, so both have to wrap alike */
+.write-editor textarea,
+.write-marks {
+    display: block;
+    width: 100%;
+    min-height: 320px;
+    margin: 0;
+    padding: 18px 20px;
+    border: 0;
+    font: inherit;
+    font-size: 18px;
+    line-height: 1.75;
+    letter-spacing: normal;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    overflow: hidden;
+}
+
+.write-editor textarea {
+    position: relative;
+    color: var(--text);
+    background: transparent;
+    outline: 0;
+    resize: none;
+}
+
+.write-editor textarea::placeholder {
+    color: var(--quiet);
+    opacity: 1;
+}
+
+.write-marks {
+    position: absolute;
+    inset: 0;
+    color: transparent;
+    pointer-events: none;
+}
+
+.write-marks mark {
+    color: transparent;
+    background: none;
+    border-radius: 3px;
+    text-decoration: underline 2px var(--quiet);
+    text-underline-offset: 5px;
+}
+
+.write-marks mark.idiom {
+    text-decoration-style: dotted;
+}
+
+.write-marks mark.current {
+    background: var(--surface-hover);
+}
+
+.write-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.write-bar button,
+.write-choices button {
+    padding: 7px 12px;
+    color: var(--text);
+    background: var(--surface-subtle);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+}
+
+.write-bar button:hover,
+.write-choices button:hover {
+    background: var(--surface-hover);
+}
+
+.write-panel {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+}
+
+.write-panel h2 {
+    margin: 0 0 4px;
+    font-size: 26px;
+    line-height: 1.2;
+}
+
+.write-panel h3 {
+    margin: 22px 0 6px;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.write-panel p {
+    margin: 0 0 8px;
+}
+
+.write-panel ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.write-panel li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.write-panel .write-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.write-panel .write-choices li {
+    padding: 0;
+    border: 0;
+}
+
+.write-panel small {
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+@media (max-width: 840px) {
+    .write-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+    }
+
+    .write-panel {
+        position: static;
+        max-height: none;
+    }
+
+    .write-editor textarea,
+    .write-marks {
+        min-height: 200px;
+    }
+}
+
 .parts {
     max-width: 760px;
     margin: 36px 0;
@@ -838,6 +1006,12 @@ thead th {
 
     .site-tools {
         grid-area: tools;
+        gap: 2px;
+    }
+
+    .about-link {
+        padding: 0 3px;
+        font-size: 13px;
     }
 
     .home-heading {

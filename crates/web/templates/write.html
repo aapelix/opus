@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Kirjoita – sana{% endblock %}
+{% block content %}
+{% include "_header.html" %}
+<section>
+  <h1 class="page-title">Kirjoita (KESKEN)</h1>
+  <div class="write-layout">
+    <div>
+      <div class="write-editor">
+        <div id="write-marks" class="write-marks" aria-hidden="true"></div>
+        <label class="sr-only" for="write-text">Teksti</label>
+        <textarea id="write-text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän..."></textarea>
+      </div>
+      <div class="write-bar">
+        <span id="write-status" class="muted" role="status"></span>
+        <button id="write-copy" type="button">Kopioi</button>
+      </div>
+    </div>
+    <aside id="write-panel" class="write-panel" aria-label="Ehdotukset" aria-live="polite"></aside>
+  </div>
+</section>
+<script>
+(() => {
+    const text = document.getElementById("write-text");
+    const back = document.getElementById("write-marks");
+    const panel = document.getElementById("write-panel");
+    const status = document.getElementById("write-status");
+    const copy = document.getElementById("write-copy");
+    const WORD = /\p{Alphabetic}(?:[\p{Alphabetic}-]*\p{Alphabetic})?/gu;
+    let marks = [], current = null, markTimer, pickTimer, markCtrl, wordCtrl;
+
+    const el = (tag, content, cls) => {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.append(...[content ?? ""].flat());
+        return e;
+    };
+    const link = (word) => {
+        const a = el("a", word);
+        a.href = "/w/" + encodeURIComponent(word);
+        a.target = "_blank";
+        return a;
+    };
+    const bold = (s) => s.split("**").map((part, i) => i % 2 ? el("b", part) : part);
+    const post = async (url, body, signal) => {
+        const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal,
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+    };
+
+    const help = () => panel.replaceChildren(
+        el("p", "Klikkaa tekstistä sanaa, niin näet millä sen voisi korvata.", "muted"),
+        el("p", "Viiva: sanalle on synonyymejä. Pisteet: samaa tarkoittava sanonta.", "muted"),
+    );
+    const draw = () => {
+        const out = [];
+        const all = [...marks];
+        if (current && !all.some((m) => m.start === current.start)) all.push(current);
+        all.sort((a, b) => a.start - b.start);
+        let at = 0;
+        for (const m of all) {
+            if (m.start < at) continue;
+            const e = el("mark", text.value.slice(m.start, m.end));
+            if (!m.synonyms && !m.idioms) e.style.textDecoration = "none";
+            else if (!m.synonyms) e.classList.add("idiom");
+            if (current && m.start === current.start) e.classList.add("current");
+            out.push(text.value.slice(at, m.start), e);
+            at = m.end;
+        }
+        out.push(text.value.slice(at) + "\n");
+        back.replaceChildren(...out);
+        text.style.height = "auto";
+        text.style.height = text.scrollHeight + "px";
+    };
+
+    const check = () => {
+        clearTimeout(markTimer);
+        markCtrl?.abort();
+        if (!text.value.trim()) {
+            status.textContent = "";
+            return;
+        }
+        markTimer = setTimeout(async () => {
+            const ctrl = markCtrl = new AbortController();
+            try {
+                marks = await post("/kirjoita/teksti", { text: text.value }, ctrl.signal);
+                status.textContent = marks.length ? "" : "Ei ehdotuksia.";
+                draw();
+            } catch (error) {
+                if (error.name === "AbortError") return;
+                status.textContent = "Ehdotuksia ei saatu.";
+                console.error("Could not check the text.", error);
+            }
+        }, 400);
+    };
+
+    const replace = (word) => {
+        if (!current) return;
+        const { start, end } = current;
+        text.focus();
+        text.setSelectionRange(start, end);
+        // unlike setRangeText this can be undone
+        if (!document.execCommand("insertText", false, word)) {
+            text.setRangeText(word, start, end, "end");
+            text.dispatchEvent(new Event("input"));
+        }
+    };
+    const list = (title, items) => items.length ? [el("h3", title), el("ul", items)] : [];
+    const idiom = (i) => el("li", [el("b", i.phrase), el("small", i.gloss)]);
+    const show = (word, s) => {
+        const out = [el("h2", word)];
+        for (const r of s.readings) {
+            out.push(el("p", [link(r.lemma), r.def ? " – " + r.def : ""], "muted"));
+            const buttons = r.synonyms.flatMap((x) => x.forms.map((form) => {
+                const b = el("button", x.register.length ? [form, el("small", x.register.join(", "))] : form);
+                b.type = "button";
+                b.title = x.lemma;
+                b.addEventListener("click", () => replace(form));
+                return el("li", b);
+            }));
+            if (buttons.length) out.push(el("ul", buttons, "write-choices"));
+        }
+        out.push(...list("Sama sanontana", s.idioms.map(idiom)));
+        out.push(...list("Sanontoja tästä sanasta", s.sayings.map(idiom)));
+        out.push(...list("Esimerkkejä", s.examples.map((x) => {
+            const src = el(x.url ? "a" : "span", x.source);
+            if (x.url && /^https?:/.test(x.url)) {
+                src.href = x.url;
+                src.target = "_blank";
+            }
+            return el("li", [...bold(x.text), el("small", src)]);
+        })));
+        if (out.length === 1) out.push(el("p", "Ei löytyny mitään", "muted"));
+        panel.replaceChildren(...out);
+        panel.scrollTop = 0;
+    };
+
+    const pick = async () => {
+        const at = text.selectionStart;
+        if (document.activeElement !== text || at !== text.selectionEnd) return;
+        let hit = null;
+        for (const m of text.value.matchAll(WORD)) {
+            if (m.index <= at && at <= m.index + m[0].length) hit = { start: m.index, end: m.index + m[0].length, word: m[0] };
+        }
+        if (hit && current && hit.start === current.start && hit.word === current.word) return;
+        wordCtrl?.abort();
+        if (!hit) return;
+        current = hit;
+        const mark = marks.find((m) => m.start === hit.start);
+        if (mark) Object.assign(current, { synonyms: mark.synonyms, idioms: mark.idioms });
+        draw();
+        const from = Math.max(...[".", "!", "?", "\n"].map((c) => hit.start ? text.value.lastIndexOf(c, hit.start - 1) : -1)) + 1;
+        const rest = text.value.slice(hit.end).search(/[.!?\n]/);
+        const sentence = text.value.slice(from, rest < 0 ? undefined : hit.end + rest);
+        const ctrl = wordCtrl = new AbortController();
+        try {
+            const found = await post("/kirjoita/sana", { sentence, word: hit.word }, ctrl.signal);
+            if (current === hit) show(hit.word, found);
+        } catch (error) {
+            if (error.name === "AbortError") return;
+            if (current === hit) {
+                current = null;
+                panel.replaceChildren(el("p", "Ehdotuksia ei saatu.", "muted"));
+            }
+            console.error("Could not load suggestions.", error);
+        }
+    };
+
+    text.addEventListener("input", () => {
+        // the places of the old marks are wrong now
+        marks = [];
+        current = null;
+        wordCtrl?.abort();
+        if (!text.value.trim()) help();
+        draw();
+        check();
+    });
+    for (const type of ["click", "keyup", "input"]) {
+        text.addEventListener(type, () => {
+            clearTimeout(pickTimer);
+            pickTimer = setTimeout(pick, type === "click" ? 0 : 300);
+        });
+    }
+    copy.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(text.value);
+            status.textContent = "Kopioitu.";
+        } catch (error) {
+            status.textContent = "Kopiointi ei onnistunut.";
+            console.error("Could not copy the text.", error);
+        }
+    });
+    addEventListener("resize", draw);
+    document.fonts?.ready.then(draw);
+    help();
+    draw();
+    check(); // the browser may have kept the text
+})();
+</script>
+{% endblock %}

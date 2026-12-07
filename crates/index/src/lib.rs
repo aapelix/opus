@@ -22,6 +22,7 @@ pub mod forms;
 pub mod harvest;
 pub mod old;
 pub mod parse;
+pub mod rewrite;
 pub mod senses;
 pub mod syllables;
 pub mod wsd;

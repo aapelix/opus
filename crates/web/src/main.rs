@@ -11,7 +11,7 @@ use axum::{
     },
     middleware::{self, Next},
     response::{Html, Redirect, Response},
-    routing::get,
+    routing::{get, post},
 };
 use sana_index::{
     Hit, Index,
@@ -19,6 +19,7 @@ use sana_index::{
     compound::Part,
     forms::Out,
     harvest::{CorpusEx, Examples},
+    rewrite::{Mark, Suggestions, Thesaurus},
     senses::{self, Senses},
     wsd,
 };
@@ -66,6 +67,12 @@ struct IndexPage {
 #[derive(Template, WebTemplate)]
 #[template(path = "about.html")]
 struct AboutPage {
+    q: &'static str,
+}
+
+#[derive(Template, WebTemplate)]
+#[template(path = "write.html")]
+struct WritePage {
     q: &'static str,
 }
 
@@ -404,6 +411,47 @@ async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Js
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))
 }
 
+/// Longest text to look at, in characters. Also in write.html.
+const MAX_TEXT: usize = 10_000;
+
+async fn write() -> WritePage {
+    WritePage { q: "" }
+}
+#[derive(Deserialize)]
+struct TextParams {
+    text: String,
+}
+async fn write_marks(
+    State(ix): State<Arc<AppState>>,
+    Json(p): Json<TextParams>,
+) -> Result<Json<Vec<Mark>>, StatusCode> {
+    if p.text.chars().count() > MAX_TEXT {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    tokio::task::spawn_blocking(move || Json(ix.thesaurus.marks(&ix.index, &ix.senses, &p.text)))
+        .await
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+#[derive(Deserialize)]
+struct WordParams {
+    sentence: String,
+    word: String,
+}
+async fn write_word(
+    State(ix): State<Arc<AppState>>,
+    Json(p): Json<WordParams>,
+) -> Result<Json<Suggestions>, StatusCode> {
+    if p.sentence.chars().count() > MAX_TEXT || p.word.chars().count() > 200 {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    tokio::task::spawn_blocking(move || {
+        let t = &ix.thesaurus;
+        Json(t.suggest(&ix.index, &ix.senses, &ix.examples, &p.sentence, &p.word))
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
 const PER_PAGE: usize = 50;
 const SORTS: [(Sort, &str, &str); 6] = [
     (Sort::Source, "lahde", "lähteen mukaan"),
@@ -592,6 +640,7 @@ struct AppState {
     index: Index,
     examples: Examples,
     browse: Browse,
+    thesaurus: Thesaurus,
 }
 
 #[tokio::main]
@@ -601,7 +650,9 @@ async fn main() -> anyhow::Result<()> {
     let senses = Senses::open(p)?;
     let examples = Examples::load(&p.join("examples.jsonl"))?;
     let browse = Browse::new(&lexicon, &senses, &examples);
+    let thesaurus = Thesaurus::new(&lexicon, &senses);
     let ix = Arc::new(AppState {
+        thesaurus,
         browse,
         index: lexicon,
         senses,
@@ -612,6 +663,12 @@ async fn main() -> anyhow::Result<()> {
         .route("/", get(index).layer(cache("no-cache")))
         .route("/tietoa", get(about))
         .route("/esimerkit", get(browse_page))
+        .route("/kirjoita", get(write))
+        .route(
+            "/kirjoita/teksti",
+            post(write_marks).layer(cache("no-store")),
+        )
+        .route("/kirjoita/sana", post(write_word).layer(cache("no-store")))
         .route("/s", get(search))
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))
