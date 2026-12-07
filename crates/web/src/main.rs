@@ -21,6 +21,7 @@ use sana_index::{
     funny::{Funny, Piece},
     harvest::{CorpusEx, Examples},
     rewrite::{Mark, Suggestions, Thesaurus},
+    rhymes::{Group, Rhymes},
     senses::{self, Senses},
     wsd,
 };
@@ -107,6 +108,7 @@ struct WordPage {
     parts: Vec<PartView>,
     /// sentences whose sense is not known
     corpus: Vec<CorpusEx>,
+    rhymes: Vec<Group>,
 }
 struct PartView {
     surface: String,
@@ -370,6 +372,12 @@ async fn word(
         .filter(|x| x.sense.as_ref().is_none_or(|k| !shown_senses.contains(k)))
         .cloned()
         .collect();
+    let rhymes = ix
+        .index
+        .by_lemma(&lemma)
+        .first()
+        .map(|&id| ix.rhymes.of(&ix.index, id))
+        .unwrap_or_default();
     // only a real form of this word
     let form = p
         .muoto
@@ -386,6 +394,7 @@ async fn word(
         entries,
         parts,
         corpus,
+        rhymes,
     })
 }
 
@@ -700,6 +709,7 @@ struct AppState {
     browse: Browse,
     thesaurus: Thesaurus,
     funny: Funny,
+    rhymes: Rhymes,
 }
 
 #[tokio::main]
@@ -711,7 +721,9 @@ async fn main() -> anyhow::Result<()> {
     let browse = Browse::new(&lexicon, &senses, &examples);
     let thesaurus = Thesaurus::new(&lexicon, &senses);
     let funny = Funny::new(&lexicon, &senses);
+    let rhymes = Rhymes::new(&lexicon, &examples);
     let ix = Arc::new(AppState {
+        rhymes,
         funny,
         thesaurus,
         browse,

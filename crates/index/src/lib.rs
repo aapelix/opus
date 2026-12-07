@@ -24,6 +24,7 @@ pub mod harvest;
 pub mod old;
 pub mod parse;
 pub mod rewrite;
+pub mod rhymes;
 pub mod senses;
 pub mod syllables;
 pub mod tell;

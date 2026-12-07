@@ -6,7 +6,7 @@
 {% include "_header.html" %}
 <h1 class="word-title">{{ lemma }}</h1>
 {% if !form.is_empty() %}<p class="muted">{{ form }} → {{ lemma }}</p>{% endif %}
-<p class="word-meta muted">{% if !syllables.is_empty() %}<span><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}<a href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a></p>
+<p class="word-meta muted">{% if !syllables.is_empty() %}<span><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}<a href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a>{% if !rhymes.is_empty() %}<a href="#riimit">Riimit</a>{% endif %}</p>
 {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
 {% for e in entries %}
 {% if e.wikt.is_empty() && parts.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}
@@ -63,12 +63,12 @@
 {% endfor %}
 {% if loop.last && !corpus.is_empty() %}
 <section class="senses">
-  <h2 class="pos-heading">Muita esimerkkejä</h2>
+  <h3 class="sub">Muita esimerkkejä</h3>
   {% call ex::list(corpus, 3usize) %}{% endcall %}
 </section>
 {% endif %}
 <section>
-    <h2 class="pos-heading">Taivutus</h2>
+    <h3 class="sub">Taivutus</h3>
     {% if e.tables.is_empty() %}<p class="note">Taivutustaulukkoa ei ole vielä.</p>{% endif %}
     {% for t in e.tables %}
     <div class="scroll" role="region" aria-label="Taivutusmuodot" tabindex="0"><table>
@@ -81,4 +81,18 @@
     {% endfor %}
 </section>
 {% endfor %}
+{% if !rhymes.is_empty() %}
+<section id="riimit" class="rhymes">
+  <h3 class="sub">Riimit</h3>
+  <dl class="rel">
+    {% for g in rhymes %}
+    <dt>{{ g.syllables }} {% if g.syllables == 1 %}tavu{% else %}tavua{% endif %}</dt>
+    <dd>
+      {% for x in g.words.iter().take(24) %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}
+      {% if g.words.len() > 24 %}<details class="more"><summary>Lisää riimejä ({{ g.words.len() - 24 }})</summary><div class="rhymes-more">{% for x in g.words.iter().skip(24) %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</div></details>{% endif %}
+    </dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
 {% endblock %}

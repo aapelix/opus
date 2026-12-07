@@ -2,7 +2,7 @@
 
 use crate::{Index, norm};
 
-fn vowel(c: char) -> bool {
+pub(crate) fn vowel(c: char) -> bool {
     matches!(
         c,
         'a' | 'e'
@@ -130,6 +130,11 @@ impl Index {
 
     /// Syllables of a dictionary word, as written; `None` when it is not made of letters.
     pub fn syllables(&self, id: u32) -> Option<Vec<String>> {
+        self.syllables_and_head(id).map(|(s, _)| s)
+    }
+
+    /// Syllables, and how many of them are in the last part of a compound.
+    pub(crate) fn syllables_and_head(&self, id: u32) -> Option<(Vec<String>, usize)> {
         let r = self.rec(id)?;
         let word = r.lemma.replace(['\u{2010}', '\u{2011}'], "-");
         if word
@@ -151,10 +156,13 @@ impl Index {
         cuts.sort_unstable();
         cuts.dedup();
         let mut out = Vec::new();
+        let mut head = 0;
         for c in cuts.windows(2) {
+            let before = out.len();
             simple(&word[c[0]..c[1]], &mut out);
+            head = out.len() - before;
         }
-        Some(out)
+        Some((out, head))
     }
 }
 

@@ -22,25 +22,6 @@ struct Sent {
     url: Option<String>,
 }
 
-const POLITICAL: &[&str] = &[
-    "hallitus",
-    "oppositio",
-    "puolue",
-    "ministeri",
-    "pääministeri",
-    "kansanedustaja",
-    "vaali",
-    "edustaja",
-    "puhemies",
-    "eduskunta",
-    "perussuomalaiset",
-    "kokoomus",
-    "demari",
-    "vihreät",
-    "vasemmisto",
-    "vasemmisto-oppositio",
-];
-
 /// The order examples are shown in, and so which ones survive when there are too many.
 const RANK: [&str; 5] = ["kivi", "sananlasku", "eduskunta", "finlex", "wikipedia"];
 fn rank(kind: &str) -> usize {
@@ -167,12 +148,6 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
         let mut score = 100 - (words - 11).abs() * 3;
         if s.chair {
             score -= 30;
-        }
-        if lemmas
-            .iter()
-            .any(|(l, ..)| POLITICAL.contains(&norm(l).as_str()))
-        {
-            score -= 25;
         }
         let id = kept.len();
         let rank = rank(&s.kind);

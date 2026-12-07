@@ -867,6 +867,22 @@ mark {
     line-height: 1.65;
 }
 
+.rhymes {
+    max-width: 760px;
+    margin-top: 36px;
+}
+
+.rhymes .more {
+    flex-basis: 100%;
+}
+
+.rhymes-more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-top: 8px;
+}
+
 .rel {
     display: grid;
     grid-template-columns: 140px minmax(0, 1fr);
@@ -930,6 +946,7 @@ mark {
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     overscroll-behavior-x: contain;
+    margin-bottom: 0.5rem;
 }
 
 table {
