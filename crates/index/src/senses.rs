@@ -1,3 +1,4 @@
+use crate::harvest::CorpusEx;
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -43,6 +44,9 @@ pub struct Sense {
     pub base: Option<String>,
     #[serde(default)]
     pub examples: Vec<Example>,
+    /// corpus sentences `wsd` put under this sense; filled in when a page is made
+    #[serde(skip)]
+    pub corpus: Vec<CorpusEx>,
 }
 
 #[derive(Serialize, Deserialize, Default, Clone)]

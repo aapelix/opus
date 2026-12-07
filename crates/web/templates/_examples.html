@@ -1,0 +1,8 @@
+{# xs: examples in display order; the first `open` are visible, the rest fold #}
+{% macro list(xs, open) %}
+{% for x in xs.iter() %}
+{% if loop.index0 == open %}<details class="more"><summary>Lisää esimerkkejä ({{ xs.len() - open }})</summary>{% endif %}
+<blockquote>{{ x.text|template_filters::hl }} <cite>{% if let Some(u) = x.url %}<a href="{{ u }}">{{ x.source }}</a>{% else %}{{ x.source }}{% endif %}{% if let Some(o) = x.original %}<span class="original">Alkuperäinen: {{ o }}</span>{% endif %}</cite></blockquote>
+{% if loop.last && loop.index0 >= open %}</details>{% endif %}
+{% endfor %}
+{% endmacro %}

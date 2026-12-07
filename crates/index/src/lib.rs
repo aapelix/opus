@@ -18,8 +18,10 @@ use crate::{
 
 pub mod forms;
 pub mod harvest;
+pub mod old;
 pub mod parse;
 pub mod senses;
+pub mod wsd;
 
 pub fn norm(s: &str) -> String {
     s.trim()

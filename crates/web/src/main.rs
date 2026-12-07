@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use askama::Template;
 use askama_web::WebTemplate;
@@ -16,8 +16,9 @@ use axum::{
 use sana_index::{
     Hit, Index,
     forms::Out,
-    harvest::{self, Examples},
+    harvest::{CorpusEx, Examples},
     senses::{self, Senses},
+    wsd,
 };
 use serde::Deserialize;
 use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
@@ -80,7 +81,8 @@ struct WordPage {
     q: String,
     lemma: String,
     entries: Vec<EntryView>,
-    corpus: Vec<harvest::CorpusEx>,
+    /// sentences whose sense is not known
+    corpus: Vec<CorpusEx>,
 }
 struct EntryView {
     pos: String,
@@ -235,6 +237,8 @@ async fn word(
 ) -> Result<WordPage, Redirect> {
     let mut entries = Vec::new();
     let mut shown = String::new();
+    let examples = ix.examples.get(&lemma);
+    let mut shown_senses = HashSet::new();
     for id in ix.index.by_lemma(&lemma) {
         let Some((r, forms)) = ix.index.paradigm(id) else {
             continue;
@@ -267,17 +271,28 @@ async fn word(
             })
             .collect::<Vec<_>>()
             .join(", ");
+        let mut wikt = ix.senses.get(id as usize);
+        for s in wikt.iter_mut().flat_map(|w| &mut w.senses).filter(|s| s.kind == "def") {
+            let key = wsd::key(&s.text);
+            let of = |x: &&CorpusEx| x.sense.as_deref() == Some(key.as_str());
+            s.corpus = examples.iter().filter(of).cloned().collect();
+            shown_senses.insert(key);
+        }
         entries.push(EntryView {
             pos: pos_names(r.pos),
             types,
             tables,
-            wikt: ix.senses.get(id as usize),
+            wikt,
         });
     }
     if entries.is_empty() {
         return Err(Redirect::to(&format!("/s?q={}", urlenc(&lemma))));
     }
-    let corpus = ix.examples.get(&lemma).iter().take(3).cloned().collect();
+    let corpus = examples
+        .iter()
+        .filter(|x| x.sense.as_ref().is_none_or(|k| !shown_senses.contains(k)))
+        .cloned()
+        .collect();
     Ok(WordPage {
         q: shown.clone(),
         lemma: shown,

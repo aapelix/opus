@@ -1,8 +1,15 @@
-use crate::{Index, Rec, norm};
+use crate::{
+    Index, Rec, norm, old,
+    senses::Senses,
+    wsd::{self, Lemmas, Space, tokens},
+};
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
-use std::{fs::File, path::Path};
+use std::{
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 #[derive(Deserialize)]
 struct Sent {
@@ -34,35 +41,76 @@ const POLITICAL: &[&str] = &[
     "vasemmisto-oppositio",
 ];
 
-const KEEP: usize = 4;
-const RECOGNISED: f32 = 0.7;
-
-fn tokens(s: &str) -> Vec<String> {
-    s.split(|c: char| !(c.is_alphabetic() || c == '-'))
-        .map(|w| w.trim_matches('-'))
-        .filter(|w| !w.is_empty())
-        .map(norm)
-        .collect()
+/// The order examples are shown in, and so which ones survive when there are too many.
+const RANK: [&str; 5] = ["kivi", "sananlasku", "eduskunta", "finlex", "wikipedia"];
+fn rank(kind: &str) -> usize {
+    RANK.iter().position(|k| *k == kind).unwrap_or(RANK.len())
 }
+fn is_old(kind: &str) -> bool {
+    matches!(kind, "kivi" | "sananlasku")
+}
+
+/// Examples kept per sense (and for the sentences whose sense stays unknown).
+const PER_SENSE: usize = 8;
+const PER_UNKNOWN: usize = 5;
+/// Sentences per word and source that get a sense; the best of them are kept.
+const POOL: usize = 40;
+const RECOGNISED: f32 = 0.7;
+const RECOGNISED_OLD: f32 = 0.5;
 
 pub struct Stats {
     pub sentences: usize,
     pub finnish: usize,
     pub lemmas: usize,
     pub weak_only: usize,
+    pub with_sense: usize,
+    pub without_sense: usize,
+    pub test: String,
 }
 
-pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
-    let mut kept: Vec<(String, String, Option<String>)> = Vec::new(); // (text, source, url)
-    let mut best: BTreeMap<String, Vec<(i32, usize, bool, String)>> = BTreeMap::new();
-    let (mut seen, mut finnish) = (0, 0);
+struct Kept {
+    text: String,
+    original: Option<String>,
+    source: String,
+    url: Option<String>,
+    rank: usize,
+    bag: Vec<u32>,
+}
+struct Cand {
+    score: i32,
+    id: usize,
+    weak: bool,
+    surface: String,
+    /// the entries this form can belong to: kuudella is the number kuusi, never the tree
+    ids: Vec<u32>,
+}
 
-    for line in BufReader::new(File::open(sentences)?).lines() {
-        let s: Sent = serde_json::from_str(&line?)?;
+pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyhow::Result<Stats> {
+    let mut kept: Vec<Kept> = Vec::new();
+    let mut best: BTreeMap<String, Vec<Vec<Cand>>> = BTreeMap::new(); // lemma -> source rank -> candidates
+    let mut lem = Lemmas::new(idx);
+    let mut seen = 0;
+
+    let mut lines = Vec::new();
+    for p in inputs {
+        lines.push(BufReader::new(File::open(p)?).lines());
+    }
+    for line in lines.into_iter().flatten() {
+        let mut s: Sent = serde_json::from_str(&line?)?;
         seen += 1;
+        let old = is_old(&s.kind);
+        let mut original = None;
+        if s.kind == "sananlasku" {
+            let modern = old::text(idx, &s.text);
+            // w -> v alone is not worth showing twice
+            if modern != s.text.replace('w', "v").replace('W', "V") {
+                original = Some(s.text);
+            }
+            s.text = modern;
+        }
         let toks = tokens(&s.text);
         let mut known = 0;
-        let mut lemmas: Vec<(String, bool, String)> = Vec::new();
+        let mut lemmas: Vec<(String, bool, String, Vec<u32>)> = Vec::new();
         for (pos, t) in toks.iter().enumerate() {
             let mut ids = idx.lookup(t);
             let mut weak = false;
@@ -75,6 +123,9 @@ pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
                 {
                     ids = found;
                 }
+            }
+            if ids.is_empty() && old {
+                ids = old::resolve(idx, &old::word(idx, t));
             }
             if ids.is_empty() {
                 match idx.split_compound(t) {
@@ -101,77 +152,149 @@ pub fn run(idx: &Index, sentences: &Path, out: &Path) -> anyhow::Result<Stats> {
                 .map(|r| r.lemma)
                 .collect();
             if set.len() == 1 {
-                lemmas.push((set.into_iter().next().unwrap().to_string(), weak, t.clone()));
+                let lemma = set.into_iter().next().unwrap().to_string();
+                lemmas.push((lemma, weak, t.clone(), ids));
             }
         }
-        if toks.is_empty() || (known as f32) / (toks.len() as f32) < RECOGNISED {
+        let least = if old { RECOGNISED_OLD } else { RECOGNISED };
+        if toks.is_empty() || (known as f32) / (toks.len() as f32) < least {
             continue;
         }
-        finnish += 1;
         lemmas.sort();
         lemmas.dedup_by(|a, b| a.0 == b.0);
 
         let words = s.text.split_whitespace().count() as i32;
         let mut score = 100 - (words - 11).abs() * 3;
-        score += match (s.kind.as_str(), s.chair) {
-            ("finlex", _) => 10,
-            ("eduskunta", false) => 15,
-            ("eduskunta", true) => -15,
-            ("wikipedia", _) => 0,
-            _ => -10,
-        };
+        if s.chair {
+            score -= 30;
+        }
         if lemmas
             .iter()
-            .any(|(l, _, _)| POLITICAL.contains(&norm(l).as_str()))
+            .any(|(l, ..)| POLITICAL.contains(&norm(l).as_str()))
         {
             score -= 25;
         }
         let id = kept.len();
-        kept.push((s.text, s.source, s.url));
-        for (l, weak, surface) in lemmas {
-            let v = best.entry(l).or_default();
-            v.push((score - if weak { 12 } else { 0 }, id, weak, surface));
-            v.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-            v.truncate(KEEP);
+        let rank = rank(&s.kind);
+        kept.push(Kept {
+            bag: lem.bag(&s.text),
+            text: s.text,
+            original,
+            source: s.source,
+            url: s.url,
+            rank,
+        });
+        for (l, weak, surface, ids) in lemmas {
+            let pools = best.entry(l).or_default();
+            pools.resize_with(RANK.len() + 1, Vec::new);
+            let v = &mut pools[rank];
+            let score = score - if weak { 12 } else { 0 };
+            if v.len() == POOL && v[POOL - 1].score >= score {
+                continue;
+            }
+            v.push(Cand { score, id, weak, surface, ids });
+            v.sort_by(|a, b| b.score.cmp(&a.score).then(a.id.cmp(&b.id)));
+            v.truncate(POOL);
         }
     }
 
-    let mut w = BufWriter::new(File::create(out)?);
-    let mut weak_only = 0;
-    for (lemma, v) in &best {
-        weak_only += v.iter().all(|e| e.2) as usize;
-        for (_, id, weak, surface) in v {
-            let (text, source, url) = &kept[*id];
-            let text = highlight(text, surface);
-            writeln!(
-                w,
-                "{}",
-                serde_json::json!({"lemma": lemma, "text": text, "source": source, "url": url, "weak": weak})
-            )?;
+    // The definitions are text about words too.
+    let mut bags: Vec<Vec<u32>> = kept.iter().map(|k| k.bag.clone()).collect();
+    for id in 0..idx.len() {
+        for w in senses.get(id) {
+            for s in w.senses.iter().filter(|s| s.kind == "def") {
+                bags.push(lem.bag(&format!("{} {}", w.word, s.text)));
+            }
         }
     }
+    let space = Space::train(idx.len(), &bags);
+    drop(bags);
+
+    let mut w = BufWriter::new(File::create(out)?);
+    let (mut weak_only, mut with_sense, mut without_sense) = (0, 0, 0);
+    for (lemma, pools) in &best {
+        let target = idx.by_lemma(lemma).first().copied().unwrap_or(u32::MAX);
+        let (defs, under) = wsd::definitions(idx, senses, lemma);
+        let bags = wsd::sense_bags(&space, &mut lem, target, &defs);
+        let mut count = vec![0; defs.len()];
+        let mut unknown = 0;
+        weak_only += pools.iter().flatten().all(|c| c.weak) as usize;
+        // Display order, so each sense fills up with its highest-ranked sources first; within one source
+        // the surest come first, then (always, when there is only one sense) the best-scored.
+        let mut placed: Vec<(&Cand, Option<usize>, f32)> = Vec::new();
+        for c in pools.iter().flatten() {
+            let k = &kept[c.id];
+            // dated and figurative senses are as likely as any in a 19th-century text
+            let modern = k.rank > rank("sananlasku");
+            let fits: Vec<usize> = (0..bags.len())
+                .filter(|&i| under[i].iter().any(|e| c.ids.contains(e)))
+                .collect();
+            let some: Vec<_> = fits.iter().map(|&i| &bags[i]).collect();
+            match wsd::choose(&space, &some, &k.bag, target, modern) {
+                Some((i, lead)) if wsd::sure(i, lead, modern) => placed.push((c, Some(fits[i]), lead)),
+                _ => placed.push((c, None, 0.0)),
+            }
+        }
+        placed.sort_by(|a, b| {
+            let r = |x: &Cand| kept[x.id].rank;
+            r(a.0).cmp(&r(b.0)).then(b.2.total_cmp(&a.2))
+        });
+        for (c, sense, _) in placed {
+            let k = &kept[c.id];
+            let (n, cap) = match sense {
+                Some(i) => (&mut count[i], PER_SENSE),
+                None => (&mut unknown, PER_UNKNOWN),
+            };
+            if *n >= cap {
+                continue;
+            }
+            *n += 1;
+            match sense {
+                Some(_) => with_sense += 1,
+                None => without_sense += 1,
+            }
+            let mut line = serde_json::json!({
+                "lemma": lemma,
+                "text": highlight(&k.text, &c.surface),
+                "original": k.original,
+                "source": k.source,
+                "url": k.url,
+                "sense": sense.map(|i| &bags[i].key),
+            });
+            line.as_object_mut().unwrap().retain(|_, v| !v.is_null());
+            writeln!(w, "{line}")?;
+        }
+    }
+    w.flush()?;
     Ok(Stats {
         sentences: seen,
-        finnish,
+        finnish: kept.len(),
         lemmas: best.len(),
         weak_only,
+        with_sense,
+        without_sense,
+        test: wsd::evaluate(idx, senses, &space, &mut lem),
     })
 }
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct CorpusEx {
     pub text: String,
+    /// the text as printed, when the spelling shown has been modernised
+    #[serde(default)]
+    pub original: Option<String>,
     pub source: String,
     #[serde(default)]
     pub url: Option<String>,
+    /// `wsd::key` of the sense it illustrates
+    #[serde(default)]
+    pub sense: Option<String>,
 }
 #[derive(Deserialize)]
 struct Line {
     lemma: String,
-    text: String,
-    source: String,
-    #[serde(default)]
-    url: Option<String>,
+    #[serde(flatten)]
+    example: CorpusEx,
 }
 
 #[derive(Default)]
@@ -203,10 +326,10 @@ fn highlight(text: &str, surface: &str) -> String {
     }
     text.to_string()
 }
-fn is_verb(r: &Rec) -> bool {
+pub(crate) fn is_verb(r: &Rec) -> bool {
     r.specs.iter().any(|s| (52..=78).contains(&s.tn))
 }
-fn possessive_stems(t: &str) -> Vec<String> {
+pub(crate) fn possessive_stems(t: &str) -> Vec<String> {
     let mut v = Vec::new();
     for suf in ["ni", "si", "mme", "nne"] {
         if let Some(s) = t.strip_suffix(suf) {
@@ -234,24 +357,8 @@ impl Examples {
         let mut m: std::collections::HashMap<String, Vec<CorpusEx>> = Default::default();
         for line in BufReader::new(File::open(path)?).lines() {
             let l: Line = serde_json::from_str(&line?)?;
-            m.entry(norm(&l.lemma)).or_default().push(CorpusEx {
-                text: l.text,
-                source: l.source,
-                url: l.url,
-            });
-        }
-        for examples in m.values_mut() {
-            examples.sort_by_key(|example| {
-                if example.source.starts_with("Finlex") {
-                    0
-                } else if example.source.starts_with("Eduskunnan") {
-                    1
-                } else if example.source.starts_with("Wikipedia") {
-                    2
-                } else {
-                    3
-                }
-            });
+            // the file is already in display order
+            m.entry(norm(&l.lemma)).or_default().push(l.example);
         }
         Ok(Examples(m))
     }
