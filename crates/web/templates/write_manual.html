@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Muokkaa käsin – sana{% endblock %}
+{% block title %}Tyhmennys käsin – sana{% endblock %}
 {% block content %}
 {% include "_header.html" %}
 <section>
-  <h1 class="page-title">Kirjoita (KESKEN)</h1>
+  <h1 class="page-title">Tyhmennys käsin</h1>
   <div class="write-layout">
     <div>
       <div class="write-editor">
@@ -88,7 +88,7 @@
         markTimer = setTimeout(async () => {
             const ctrl = markCtrl = new AbortController();
             try {
-                marks = await post("/kirjoita/teksti", { text: text.value }, ctrl.signal);
+                marks = await post("/tyhmennys/teksti", { text: text.value }, ctrl.signal);
                 status.textContent = marks.length ? "" : "Ei ehdotuksia.";
                 draw();
             } catch (error) {
@@ -159,7 +159,7 @@
         const sentence = text.value.slice(from, rest < 0 ? undefined : hit.end + rest);
         const ctrl = wordCtrl = new AbortController();
         try {
-            const found = await post("/kirjoita/sana", { sentence, word: hit.word }, ctrl.signal);
+            const found = await post("/tyhmennys/sana", { sentence, word: hit.word }, ctrl.signal);
             if (current === hit) show(hit.word, found);
         } catch (error) {
             if (error.name === "AbortError") return;

@@ -697,14 +697,14 @@ async fn main() -> anyhow::Result<()> {
         .route("/tyhmennys", get(write))
         .route("/tyhmennys/kasin", get(write_manual))
         .route(
-            "/kirjoita/muunna",
+            "/tyhmennys/muunna",
             post(write_funny).layer(cache("no-store")),
         )
         .route(
-            "/kirjoita/teksti",
+            "/tyhmennys/teksti",
             post(write_marks).layer(cache("no-store")),
         )
-        .route("/kirjoita/sana", post(write_word).layer(cache("no-store")))
+        .route("/tyhmennys/sana", post(write_word).layer(cache("no-store")))
         .route("/s", get(search))
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))

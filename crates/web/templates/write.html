@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Kirjoita – sana{% endblock %}
+{% block title %}Tyhmennys – sana{% endblock %}
 {% block content %}
 {% include "_header.html" %}
 <section>
@@ -10,7 +10,7 @@
         <label class="sr-only" for="funny-text">Teksti</label>
         <textarea id="funny-text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän..."></textarea>
       </div>
-      <div class="write-bar"><a class="muted" href="/kirjoita/kasin">Muokkaa käsin</a></div>
+      <div class="write-bar"><a class="muted" href="/tyhmennys/kasin">Muokkaa käsin</a></div>
     </div>
     <div>
       <div id="funny-out" class="write-output" lang="fi" role="region" aria-label="Uusi teksti"></div>
@@ -90,7 +90,7 @@
         timer = setTimeout(async () => {
             ctrl = new AbortController();
             try {
-                const res = await fetch("/kirjoita/muunna", {
+                const res = await fetch("/tyhmennys/muunna", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ text: text.value, seed: Math.floor(Math.random() * 2 ** 32) }),
