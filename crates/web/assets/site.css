@@ -457,6 +457,19 @@ a {
     font-style: normal;
 }
 
+.senses cite .original {
+    display: block;
+    font-style: italic;
+}
+
+.more summary {
+    width: max-content;
+    margin-top: 10px;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+}
+
 .senses mark,
 mark {
     color: inherit;

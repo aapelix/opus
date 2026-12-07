@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "_examples.html" as ex %}
 {% block title %}{{ lemma }} – sana{% endblock %}
 {% block content %}
 {% include "_header.html" %}
@@ -18,6 +19,7 @@
       {% for d in s.domain %}<span class="tag dom">{{ d }}</span>{% endfor %}
       {{ s.text }}
       {% for x in s.examples %}<blockquote>{{ x.text|template_filters::hl }}{% if !x.source.is_empty() %} <cite>{{ x.source }}</cite>{% endif %}</blockquote>{% endfor %}
+      {% call ex::list(s.corpus, 5usize) %}{% endcall %}
     </li>
     {% else if s.kind == "deriv" %}
     <li class="deriv">{{ s.tpl.as_deref().unwrap_or("") }}: <a href="/w/{{ s.base.as_deref().unwrap_or("")|urlencode }}">{{ s.base.as_deref().unwrap_or("") }}</a></li>
@@ -49,13 +51,12 @@
     (<a href="https://fi.wiktionary.org/w/index.php?title={{ w.word|urlencode }}&amp;action=history">tekijät</a>),
     <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>
   </p>
-  {% endfor %}
 </section>
-{% if !corpus.is_empty() %}
+{% endfor %}
+{% if loop.last && !corpus.is_empty() %}
 <section class="senses">
-  <h2 class="pos-heading">Esimerkkejä (ei mitenkään poliittisesti puolueellinen)</h2>
-  {% for x in corpus %}<blockquote>{{ x.text|template_filters::hl }} <cite>{% if let Some(u) = x.url %}<a href="{{ u }}">{{ x.source }}</a>{% else %}{{ x.source }}{% endif %}</cite></blockquote>{% endfor %}
-  <p class="muted src">Lähde: Finlex, Wikipedia ja Eduskunta, CC BY 4.0.</p>
+  <h2 class="pos-heading">Muita esimerkkejä</h2>
+  {% call ex::list(corpus, 3usize) %}{% endcall %}
 </section>
 {% endif %}
 <section>
