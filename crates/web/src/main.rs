@@ -98,6 +98,8 @@ struct SearchPage {
 struct WordPage {
     q: String,
     lemma: String,
+    /// the inflected form that was searched for, or empty
+    form: String,
     /// "ta·vu·tus", empty for a word of one syllable
     syllables: String,
     entries: Vec<EntryView>,
@@ -280,9 +282,16 @@ fn verb_tables(forms: &Out) -> Vec<VTable> {
     .collect()
 }
 
+#[derive(Deserialize)]
+struct WordQuery {
+    /// the inflected form that was searched for
+    muoto: Option<String>,
+}
+
 async fn word(
     State(ix): State<Arc<AppState>>,
     Path(lemma): Path<String>,
+    Query(p): Query<WordQuery>,
 ) -> Result<WordPage, Redirect> {
     let mut entries = Vec::new();
     let mut shown = String::new();
@@ -361,8 +370,17 @@ async fn word(
         .filter(|x| x.sense.as_ref().is_none_or(|k| !shown_senses.contains(k)))
         .cloned()
         .collect();
+    // only a real form of this word
+    let form = p
+        .muoto
+        .filter(|f| {
+            let hits = ix.index.exact(f);
+            hits.iter().any(|h| h.lemma == shown && h.form != h.lemma)
+        })
+        .unwrap_or_default();
     Ok(WordPage {
         q: shown.clone(),
+        form,
         lemma: shown,
         syllables,
         entries,
@@ -397,8 +415,20 @@ async fn index() -> IndexPage {
 async fn about() -> AboutPage {
     AboutPage { q: "" }
 }
-async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
+async fn search(
+    State(ix): State<Arc<AppState>>,
+    Query(p): Query<Params>,
+) -> Result<SearchPage, Redirect> {
     let q = p.q.unwrap_or_default().trim().to_string();
+    if let [hit] = &ix.index.exact(&q)[..]
+        && !ix.index.by_lemma(&hit.lemma).is_empty()
+    {
+        let mut to = format!("/w/{}", urlenc(&hit.lemma));
+        if hit.form != hit.lemma {
+            to += &format!("?muoto={}", urlenc(&hit.form));
+        }
+        return Err(Redirect::to(&to));
+    }
     let (hits, note) = ix.index.search(&q);
     let parts = part_views(&ix, ix.index.parts_of_unknown(&q));
     // the breakdown is a result
@@ -407,12 +437,12 @@ async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Sea
     } else {
         note
     };
-    SearchPage {
+    Ok(SearchPage {
         q,
         note,
         hits,
         parts,
-    }
+    })
 }
 async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))

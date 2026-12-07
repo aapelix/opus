@@ -13,7 +13,7 @@
                 console.error("Could not read the saved theme preference.", error);
             }
         </script>
-        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-10" />
+        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-11" />
     </head>
     <body class="{% block page %}inner{% endblock %}">
         <main class="container">{% block content %}{% endblock %}</main>
@@ -74,8 +74,8 @@
                 else input.removeAttribute("aria-activedescendant");
             };
             const go = (word) => {
-                input.value = word;
-                input.form.requestSubmit();
+                // suggestions are always lemmas
+                location.href = "/w/" + encodeURIComponent(word);
             };
             const render = () => {
                 list.replaceChildren(...items.map((word, i) => {

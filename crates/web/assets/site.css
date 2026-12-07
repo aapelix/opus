@@ -368,6 +368,10 @@ a {
     border-bottom: 1px solid var(--line);
 }
 
+.hit-form {
+    font-weight: 400;
+}
+
 .hits a {
     display: block;
     min-height: 54px;

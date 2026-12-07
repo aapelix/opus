@@ -223,7 +223,24 @@ pub struct Rec<'a> {
 pub struct Hit {
     pub id: u32,
     pub lemma: String,
+    /// the form that was found, the lemma itself if that explains the hit
     pub form: String,
+}
+
+/// Levenshtein distance in characters.
+fn distance(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let change = diagonal + usize::from(x != *y);
+            diagonal = row[j + 1];
+            row[j + 1] = change.min(diagonal + 1).min(row[j] + 1);
+        }
+    }
+    row[b.len()]
 }
 
 fn map(p: &Path) -> anyhow::Result<Mmap> {
@@ -306,7 +323,11 @@ impl Index {
                         out.push(Hit {
                             id,
                             lemma: r.lemma.to_string(),
-                            form: form.to_string(),
+                            form: if norm(r.lemma) == form {
+                                r.lemma.to_string()
+                            } else {
+                                form.to_string()
+                            },
                         });
                     }
                 }
@@ -314,16 +335,23 @@ impl Index {
         }
     }
 
-    pub fn search(&self, q: &str) -> (Vec<Hit>, &'static str) {
+    /// The words that `q` is a form of, one per lemma.
+    pub fn exact(&self, q: &str) -> Vec<Hit> {
         let key = norm(q);
         let mut hits = Vec::new();
-        if key.is_empty() {
-            return (hits, "");
-        }
         if let Some(v) = self.forms.get(key.as_bytes()) {
             self.push_hits(&key, v, &mut hits);
             hits.sort_by_key(|h| norm(&h.lemma) != key);
         }
+        hits
+    }
+
+    pub fn search(&self, q: &str) -> (Vec<Hit>, &'static str) {
+        let key = norm(q);
+        if key.is_empty() {
+            return (Vec::new(), "");
+        }
+        let mut hits = self.exact(&key);
         let mut s = self
             .forms
             .search(Str::new(&key).starts_with())
@@ -335,18 +363,33 @@ impl Index {
             self.push_hits(&String::from_utf8_lossy(k), v, &mut hits);
         }
         if !hits.is_empty() {
+            for h in &mut hits {
+                // the lemma begins with the search, no need for an inflected form
+                if norm(&h.lemma).starts_with(&key) {
+                    h.form.clone_from(&h.lemma);
+                }
+            }
             return (hits, "");
         }
         let chars = key.chars().count();
         if chars >= 3 {
             if let Ok(lev) = Levenshtein::new(&key, if chars >= 6 { 2 } else { 1 }) {
+                let mut found = Vec::new();
                 let mut s = self.forms.search(lev).into_stream();
                 while let Some((k, v)) = s.next() {
+                    let form = String::from_utf8_lossy(k).into_owned();
+                    let inflected = !self.lemmas.contains_key(k);
+                    found.push((distance(&key, &form), inflected, form, v));
+                }
+                // closest first, and lemmas before other forms
+                found.sort();
+                for (_, _, form, v) in found {
                     if hits.len() >= 20 {
                         break;
                     }
-                    self.push_hits(&String::from_utf8_lossy(k), v, &mut hits);
+                    self.push_hits(&form, v, &mut hits);
                 }
+                hits.truncate(20);
             }
             if !hits.is_empty() {
                 return (hits, "Meinaakko tätä?");
@@ -498,6 +541,18 @@ mod tests {
                 "missing {expected} in {lemmas:?}"
             );
         }
+        let exact = index.exact("Talo");
+        assert_eq!(exact.len(), 1);
+        assert_eq!(exact[0].form, "talo");
+
+        // one letter off talous, two off talo
+        let (hits, note) = index.search("talobs");
+        assert_eq!(note, "Meinaakko tätä?");
+        let lemmas: Vec<_> = hits.iter().map(|hit| hit.lemma.as_str()).collect();
+        assert_eq!(lemmas, ["talous", "talo"]);
+        assert_eq!(distance("käsi", "kasi"), 1);
+        assert_eq!(distance("talo", "talous"), 2);
+
         assert!(index.search("aatelis-").0.is_empty());
         assert!(index.suggest("aatelis", 10).is_empty());
         assert!(index.search("ala-").0.is_empty());

@@ -11,8 +11,7 @@
     <ul class="hits" aria-label="Hakutulokset">
     {% for h in hits %}
     <li>
-        <a href="/w/{{ h.lemma|urlencode }}">{{ h.lemma }}</a>
-        {% if h.form != h.lemma %}{% endif %}
+        <a href="/w/{{ h.lemma|urlencode }}">{% if h.form != h.lemma %}<span class="hit-form muted">{{ h.form }} → </span>{% endif %}{{ h.lemma }}</a>
     </li>
     {% endfor %}
     </ul>
