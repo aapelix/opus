@@ -5,7 +5,11 @@
 //! similarities come from the corpus itself: words that keep the same company get similar vectors
 //! (random indexing). When two senses come out too close, the answer is "don't know".
 
-use crate::{Index, norm, old::resolve, senses::{Sense, Senses}};
+use crate::{
+    Index, norm,
+    old::resolve,
+    senses::{Sense, Senses},
+};
 use std::collections::{HashMap, HashSet};
 
 const DIM: usize = 1024;
@@ -31,9 +35,9 @@ pub fn sure(sense: usize, lead: f32, modern: bool) -> bool {
 
 /// Stable name of a sense, so examples survive a rebuild of senses.bin.
 pub fn key(text: &str) -> String {
-    let h = text
-        .bytes()
-        .fold(0x811c9dc5u32, |h, b| (h ^ b as u32).wrapping_mul(0x01000193));
+    let h = text.bytes().fold(0x811c9dc5u32, |h, b| {
+        (h ^ b as u32).wrapping_mul(0x01000193)
+    });
     format!("{h:08x}")
 }
 
@@ -59,7 +63,11 @@ impl<'a> Lemmas<'a> {
             let l = norm(idx.rec(id).unwrap().lemma);
             first.push(*by.entry(l).or_insert(id));
         }
-        Lemmas { idx, first, cache: HashMap::new() }
+        Lemmas {
+            idx,
+            first,
+            cache: HashMap::new(),
+        }
     }
     pub fn of(&mut self, w: &str) -> &[u32] {
         if !self.cache.contains_key(w) {
@@ -81,7 +89,10 @@ impl<'a> Lemmas<'a> {
         &self.cache[w]
     }
     pub fn bag(&mut self, text: &str) -> Vec<u32> {
-        let mut out: Vec<u32> = tokens(text).iter().flat_map(|t| self.of(t).to_vec()).collect();
+        let mut out: Vec<u32> = tokens(text)
+            .iter()
+            .flat_map(|t| self.of(t).to_vec())
+            .collect();
         out.sort_unstable();
         out.dedup();
         out
@@ -101,7 +112,13 @@ impl Space {
         let total = (bags.len() as f32).ln();
         let idf: Vec<f32> = df
             .iter()
-            .map(|&d| if d == 0 { 0.0 } else { (total - (d as f32).ln() - 2.5).max(0.0) })
+            .map(|&d| {
+                if d == 0 {
+                    0.0
+                } else {
+                    (total - (d as f32).ln() - 2.5).max(0.0)
+                }
+            })
             .collect();
         let sig: Vec<[(usize, f32); NONZERO as usize]> = (0..n as u64)
             .map(|w| {
@@ -211,9 +228,17 @@ pub fn definitions(idx: &Index, senses: &Senses, lemma: &str) -> (Vec<Sense>, Ve
 }
 
 pub fn sense_bags(space: &Space, lem: &mut Lemmas, target: u32, defs: &[Sense]) -> Vec<SenseBag> {
-    defs.iter().map(|s| sense_bag(space, lem, target, s, None)).collect()
+    defs.iter()
+        .map(|s| sense_bag(space, lem, target, s, None))
+        .collect()
 }
-fn sense_bag(space: &Space, lem: &mut Lemmas, target: u32, s: &Sense, without: Option<usize>) -> SenseBag {
+fn sense_bag(
+    space: &Space,
+    lem: &mut Lemmas,
+    target: u32,
+    s: &Sense,
+    without: Option<usize>,
+) -> SenseBag {
     let bag = lem.bag(&sense_text(s, without));
     SenseBag {
         key: key(&s.text),
@@ -224,7 +249,13 @@ fn sense_bag(space: &Space, lem: &mut Lemmas, target: u32, s: &Sense, without: O
 }
 
 /// Best sense and its lead over the next one.
-pub fn choose(space: &Space, senses: &[&SenseBag], sent: &[u32], target: u32, modern: bool) -> Option<(usize, f32)> {
+pub fn choose(
+    space: &Space,
+    senses: &[&SenseBag],
+    sent: &[u32],
+    target: u32,
+    modern: bool,
+) -> Option<(usize, f32)> {
     if senses.len() < 2 {
         return (!senses.is_empty()).then_some((0, f32::INFINITY));
     }
@@ -277,7 +308,12 @@ pub fn evaluate(idx: &Index, senses: &Senses, space: &Space, lem: &mut Lemmas) -
                     bags.push(if j == i {
                         sense_bag(space, lem, target, d, Some(k))
                     } else {
-                        SenseBag { key: String::new(), bag: b.bag.clone(), vec: b.vec.clone(), marked: b.marked }
+                        SenseBag {
+                            key: String::new(),
+                            bag: b.bag.clone(),
+                            vec: b.vec.clone(),
+                            marked: b.marked,
+                        }
                     });
                 }
                 let sent = lem.bag(&x.text.replace("**", ""));

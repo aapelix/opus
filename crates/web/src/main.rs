@@ -272,7 +272,11 @@ async fn word(
             .collect::<Vec<_>>()
             .join(", ");
         let mut wikt = ix.senses.get(id as usize);
-        for s in wikt.iter_mut().flat_map(|w| &mut w.senses).filter(|s| s.kind == "def") {
+        for s in wikt
+            .iter_mut()
+            .flat_map(|w| &mut w.senses)
+            .filter(|s| s.kind == "def")
+        {
             let key = wsd::key(&s.text);
             let of = |x: &&CorpusEx| x.sense.as_deref() == Some(key.as_str());
             s.corpus = examples.iter().filter(of).cloned().collect();
@@ -325,18 +329,12 @@ async fn index() -> IndexPage {
     IndexPage { q: "" }
 }
 async fn about() -> AboutPage {
-    AboutPage {
-        q: "",
-    }
+    AboutPage { q: "" }
 }
 async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
     let q = p.q.unwrap_or_default().trim().to_string();
     let (hits, note) = ix.index.search(&q);
-    SearchPage {
-        q,
-        note,
-        hits,
-    }
+    SearchPage { q, note, hits }
 }
 async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))

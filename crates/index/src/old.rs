@@ -36,23 +36,25 @@ const FIXED: &[(&str, &str)] = &[
 
 /// The index has no regular comparatives: korkeammalle is known if korkea is an adjective.
 fn comparative(idx: &Index, w: &str) -> bool {
-    ["mpi", "mman", "mpaa", "mpää", "mma", "mmä", "mmi", "mpa", "mpä", "mpi"]
-        .iter()
-        .filter_map(|m| w.rfind(m).filter(|&i| i > 2 && w.len() - i <= m.len() + 5))
-        .any(|i| {
-            let stem = &w[..i];
-            let adj = |f: &str| {
-                idx.lookup(f)
-                    .iter()
-                    .any(|&id| idx.rec(id).is_some_and(|r| r.pos & crate::parse::ADJ != 0))
-            };
-            // korkea-mpi, and vanha -> vanhe-mpi; the genitive gives the stem of the rest (kalliin -> kallii-mpi)
-            adj(stem)
-                || adj(&format!("{stem}n"))
-                || stem
-                    .strip_suffix('e')
-                    .is_some_and(|s| adj(&format!("{s}a")) || adj(&format!("{s}ä")))
-        })
+    [
+        "mpi", "mman", "mpaa", "mpää", "mma", "mmä", "mmi", "mpa", "mpä", "mpi",
+    ]
+    .iter()
+    .filter_map(|m| w.rfind(m).filter(|&i| i > 2 && w.len() - i <= m.len() + 5))
+    .any(|i| {
+        let stem = &w[..i];
+        let adj = |f: &str| {
+            idx.lookup(f)
+                .iter()
+                .any(|&id| idx.rec(id).is_some_and(|r| r.pos & crate::parse::ADJ != 0))
+        };
+        // korkea-mpi, and vanha -> vanhe-mpi; the genitive gives the stem of the rest (kalliin -> kallii-mpi)
+        adj(stem)
+            || adj(&format!("{stem}n"))
+            || stem
+                .strip_suffix('e')
+                .is_some_and(|s| adj(&format!("{s}a")) || adj(&format!("{s}ä")))
+    })
 }
 
 fn vowel(c: char) -> bool {
@@ -117,16 +119,16 @@ fn variants(idx: &Index, w: &str) -> Vec<String> {
         }
     }
     for (from, to) in [
-        ("llen", "lle"),    // joillen -> joille
-        ("mma", "mme"),     // olemma -> olemme
+        ("llen", "lle"), // joillen -> joille
+        ("mma", "mme"),  // olemma -> olemme
         ("mmä", "mme"),
-        ("nunna", "nut"),   // kuolnunna -> kuollut
-        ("nynnä", "nyt"),   // särkenynnä -> särkenyt
-        ("tonna", "ton"),     // paidatonna -> paidaton
+        ("nunna", "nut"), // kuolnunna -> kuollut
+        ("nynnä", "nyt"), // särkenynnä -> särkenyt
+        ("tonna", "ton"), // paidatonna -> paidaton
         ("tönnä", "tön"),
-        ("hia", "ita"),     // viisahia -> viisaita
+        ("hia", "ita"), // viisahia -> viisaita
         ("hiä", "itä"),
-        ("hilla", "illa"),  // rikkahilla -> rikkailla
+        ("hilla", "illa"), // rikkahilla -> rikkailla
         ("hillä", "illä"),
     ] {
         if let Some(s) = w.strip_suffix(from) {
@@ -161,9 +163,9 @@ fn variants(idx: &Index, w: &str) -> Vec<String> {
         }
     };
     for (from, to) in [
-        ("ia", "ea"),   // sokia -> sokea, waikia -> vaikea
+        ("ia", "ea"), // sokia -> sokea, waikia -> vaikea
         ("iä", "eä"),
-        ("ia", "ija"),  // sia -> sija, tekiä -> tekijä
+        ("ia", "ija"), // sia -> sija, tekiä -> tekijä
         ("iä", "ijä"),
         ("iu", "eu"),
         ("ios", "ijos"),
@@ -176,8 +178,8 @@ fn variants(idx: &Index, w: &str) -> Vec<String> {
         ("äne", "äine"),
         ("ase", "aise"),
         ("äse", "äise"),
-        ("ua", "uva"),  // saua -> sauva
-        ("uo", "uvo"),  // neuo -> neuvo
+        ("ua", "uva"), // saua -> sauva
+        ("uo", "uvo"), // neuo -> neuvo
         ("yä", "yvä"),
         ("yö", "yvö"),
     ] {

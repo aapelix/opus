@@ -192,7 +192,13 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
             if v.len() == POOL && v[POOL - 1].score >= score {
                 continue;
             }
-            v.push(Cand { score, id, weak, surface, ids });
+            v.push(Cand {
+                score,
+                id,
+                weak,
+                surface,
+                ids,
+            });
             v.sort_by(|a, b| b.score.cmp(&a.score).then(a.id.cmp(&b.id)));
             v.truncate(POOL);
         }
@@ -231,7 +237,9 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
                 .collect();
             let some: Vec<_> = fits.iter().map(|&i| &bags[i]).collect();
             match wsd::choose(&space, &some, &k.bag, target, modern) {
-                Some((i, lead)) if wsd::sure(i, lead, modern) => placed.push((c, Some(fits[i]), lead)),
+                Some((i, lead)) if wsd::sure(i, lead, modern) => {
+                    placed.push((c, Some(fits[i]), lead))
+                }
                 _ => placed.push((c, None, 0.0)),
             }
         }
