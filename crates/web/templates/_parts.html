@@ -1,0 +1,13 @@
+{# a compound taken apart; each part links to its own page #}
+{% macro list(parts) %}
+<section class="parts">
+  <h2 class="pos-heading">Yhdyssana</h2>
+  <p class="parts-split">{% for p in parts.iter() %}{% if !loop.first %} <span class="muted">+</span> {% endif %}{{ p.surface }}{% endfor %}</p>
+  <dl>
+    {% for p in parts.iter() %}
+    <dt><a href="/w/{{ p.lemma|urlencode }}">{{ p.lemma }}</a></dt>
+    <dd>{% if let Some(d) = p.def %}{{ d }}{% else %}<span class="muted">ei vielä määritelmää</span>{% endif %}</dd>
+    {% endfor %}
+  </dl>
+</section>
+{% endmacro %}

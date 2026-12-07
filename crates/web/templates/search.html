@@ -1,9 +1,11 @@
 {% extends "base.html" %}
+{% import "_parts.html" as pt %}
 {% block title %}{{ q }} – sana{% endblock %}
 {% block content %}
 {% include "_header.html" %}
 <section class="search-results" aria-labelledby="results-title">
     <h1 id="results-title" class="page-title">{% if !q.is_empty() %}{{ q }}{% endif %}</h1>
+    {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
     {% if !note.is_empty() %}<p class="note" role="status">{{ note }}{% if hits.is_empty() %} Tarkista kirjoitusasu tai kokeile lyhyempää hakua.{% endif %}</p>{% endif %}
     {% if !hits.is_empty() %}
     <ul class="hits" aria-label="Hakutulokset">
@@ -16,7 +18,7 @@
     </ul>
     {% else if q.is_empty() %}
     <p class="empty">Haes ny jotai ees</p>
-    {% else if note.is_empty() %}
+    {% else if note.is_empty() && parts.is_empty() %}
     <p class="empty">Ei löytyny mitään</p>
     {% endif %}
 </section>

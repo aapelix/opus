@@ -16,6 +16,7 @@ use crate::{
     parse::{Entry, Spec, is_prefix, may_inflect, parse},
 };
 
+pub mod compound;
 pub mod forms;
 pub mod harvest;
 pub mod old;

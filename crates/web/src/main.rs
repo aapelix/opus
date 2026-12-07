@@ -15,6 +15,7 @@ use axum::{
 };
 use sana_index::{
     Hit, Index,
+    compound::Part,
     forms::Out,
     harvest::{CorpusEx, Examples},
     senses::{self, Senses},
@@ -73,6 +74,8 @@ struct SearchPage {
     q: String,
     note: &'static str,
     hits: Vec<Hit>,
+    /// the query taken apart, when it is a compound missing from the dictionary
+    parts: Vec<PartView>,
 }
 
 #[derive(Template, WebTemplate)]
@@ -81,8 +84,15 @@ struct WordPage {
     q: String,
     lemma: String,
     entries: Vec<EntryView>,
+    /// the word taken apart, when none of its entries has a definition
+    parts: Vec<PartView>,
     /// sentences whose sense is not known
     corpus: Vec<CorpusEx>,
+}
+struct PartView {
+    surface: String,
+    lemma: String,
+    def: Option<String>,
 }
 struct EntryView {
     pos: String,
@@ -98,6 +108,28 @@ struct VTable {
 struct VRow {
     label: &'static str,
     cells: Vec<String>,
+}
+
+fn part_views(ix: &AppState, parts: Option<Vec<Part>>) -> Vec<PartView> {
+    parts
+        .unwrap_or_default()
+        .into_iter()
+        .map(|p| {
+            let def = ix
+                .index
+                .by_lemma(&p.lemma)
+                .into_iter()
+                .flat_map(|id| ix.senses.get(id as usize))
+                .flat_map(|w| w.senses)
+                .find(|s| s.kind == "def" && !s.text.is_empty())
+                .map(|s| s.text);
+            PartView {
+                surface: p.surface,
+                lemma: p.lemma,
+                def,
+            }
+        })
+        .collect()
 }
 
 fn join(forms: &Out, tag: &str) -> String {
@@ -292,6 +324,13 @@ async fn word(
     if entries.is_empty() {
         return Err(Redirect::to(&format!("/s?q={}", urlenc(&lemma))));
     }
+    let parts = if entries.iter().all(|e| e.wikt.is_empty()) {
+        let ids = ix.index.by_lemma(&lemma);
+        let split = ids.into_iter().find_map(|id| ix.index.parts_of_entry(id));
+        part_views(&ix, split)
+    } else {
+        vec![]
+    };
     let corpus = examples
         .iter()
         .filter(|x| x.sense.as_ref().is_none_or(|k| !shown_senses.contains(k)))
@@ -301,6 +340,7 @@ async fn word(
         q: shown.clone(),
         lemma: shown,
         entries,
+        parts,
         corpus,
     })
 }
@@ -334,7 +374,19 @@ async fn about() -> AboutPage {
 async fn search(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> SearchPage {
     let q = p.q.unwrap_or_default().trim().to_string();
     let (hits, note) = ix.index.search(&q);
-    SearchPage { q, note, hits }
+    let parts = part_views(&ix, ix.index.parts_of_unknown(&q));
+    // the breakdown is a result
+    let note = if hits.is_empty() && !parts.is_empty() {
+        ""
+    } else {
+        note
+    };
+    SearchPage {
+        q,
+        note,
+        hits,
+        parts,
+    }
 }
 async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))

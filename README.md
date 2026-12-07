@@ -1,8 +1,6 @@
 todo:
-- word of the day
 - tavutus
 - see all idioms
-- wikipedia dump parsing
 
 rebuild example sentences (about 20 s, writes data/examples.jsonl):
 
