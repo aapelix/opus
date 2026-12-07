@@ -694,8 +694,8 @@ async fn main() -> anyhow::Result<()> {
         .route("/", get(index).layer(cache("no-cache")))
         .route("/tietoa", get(about))
         .route("/esimerkit", get(browse_page))
-        .route("/kirjoita", get(write))
-        .route("/kirjoita/kasin", get(write_manual))
+        .route("/tyhmennys", get(write))
+        .route("/tyhmennys/kasin", get(write_manual))
         .route(
             "/kirjoita/muunna",
             post(write_funny).layer(cache("no-store")),
