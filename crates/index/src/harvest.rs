@@ -23,7 +23,7 @@ struct Sent {
 }
 
 /// The order examples are shown in, and so which ones survive when there are too many.
-const RANK: [&str; 5] = ["kivi", "sananlasku", "eduskunta", "finlex", "wikipedia"];
+const RANK: [&str; 5] = ["kivi", "sananlasku", "eduskunta", "wikipedia", "finlex"];
 fn rank(kind: &str) -> usize {
     RANK.iter().position(|k| *k == kind).unwrap_or(RANK.len())
 }
