@@ -5,6 +5,7 @@
 {% block content %}
 {% include "_header.html" %}
 <h1 class="word-title">{{ lemma }}</h1>
+<p class="word-meta muted">{% if !syllables.is_empty() %}<span><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}<a href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a></p>
 {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
 {% for e in entries %}
 {% if e.wikt.is_empty() && parts.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}

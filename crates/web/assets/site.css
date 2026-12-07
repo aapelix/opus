@@ -495,6 +495,127 @@ mark {
     color: var(--muted);
 }
 
+.word-title:has(+ .word-meta) {
+    margin-bottom: 8px;
+}
+
+.word-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 0 0 24px;
+}
+
+.word-meta a,
+.browse-src {
+    color: var(--quiet);
+    font-size: 14px;
+}
+
+.browse {
+    max-width: 840px;
+}
+
+.browse-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.browse-form input[type="search"],
+.browse-form select {
+    height: 44px;
+    padding: 0 12px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    font: inherit;
+    font-size: 16px;
+}
+
+.browse-form input[type="search"] {
+    flex: 1 1 260px;
+    min-width: 0;
+}
+
+.browse-form .search-submit {
+    margin: 0;
+}
+
+.browse-help {
+    margin: 10px 0 20px;
+    font-size: 14px;
+}
+
+.browse-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.browse-tabs a {
+    padding: 7px 12px;
+    color: var(--muted);
+    background: var(--surface-subtle);
+    border-radius: 999px;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+.browse-tabs a span {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.browse-tabs a[aria-current] {
+    color: var(--accent-contrast);
+    background: var(--accent);
+}
+
+.browse-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.browse-list li {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.browse-list p {
+    margin: 0;
+}
+
+.browse-list .phrase {
+    font-size: 18px;
+    font-weight: 650;
+}
+
+.browse-list .phrase .hit {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.browse-list .browse-src {
+    margin-top: 4px;
+}
+
+.browse-pages {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 16px;
+    padding: 24px 0;
+}
+
+.browse-pages > :last-child {
+    text-align: right;
+}
+
 .parts {
     max-width: 760px;
     margin: 36px 0;

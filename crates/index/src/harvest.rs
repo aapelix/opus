@@ -306,7 +306,13 @@ struct Line {
 }
 
 #[derive(Default)]
-pub struct Examples(std::collections::HashMap<String, Vec<CorpusEx>>);
+pub struct Examples {
+    /// those of one lemma together
+    all: Vec<CorpusEx>,
+    /// where each lemma starts in `all`, and the lemma as written
+    lemmas: Vec<(u32, String)>,
+    by_lemma: std::collections::HashMap<String, std::ops::Range<usize>>,
+}
 
 fn highlight(text: &str, surface: &str) -> String {
     let mut start = None;
@@ -362,16 +368,35 @@ pub(crate) fn possessive_stems(t: &str) -> Vec<String> {
 
 impl Examples {
     pub fn load(path: &Path) -> anyhow::Result<Examples> {
-        let mut m: std::collections::HashMap<String, Vec<CorpusEx>> = Default::default();
+        let mut m: BTreeMap<String, (String, Vec<CorpusEx>)> = Default::default();
         for line in BufReader::new(File::open(path)?).lines() {
             let l: Line = serde_json::from_str(&line?)?;
             // the file is already in display order
-            m.entry(norm(&l.lemma)).or_default().push(l.example);
+            let e = m.entry(norm(&l.lemma)).or_insert((l.lemma, vec![]));
+            e.1.push(l.example);
         }
-        Ok(Examples(m))
+        let mut out = Examples::default();
+        for (key, (lemma, xs)) in m {
+            let from = out.all.len();
+            out.lemmas.push((from as u32, lemma));
+            out.all.extend(xs);
+            out.by_lemma.insert(key, from..out.all.len());
+        }
+        Ok(out)
     }
 
     pub fn get(&self, lemma: &str) -> &[CorpusEx] {
-        self.0.get(&norm(lemma)).map(Vec::as_slice).unwrap_or(&[])
+        self.by_lemma
+            .get(&norm(lemma))
+            .map_or(&[], |r| &self.all[r.clone()])
+    }
+
+    /// The `i`th example of all, and the word it belongs to.
+    pub fn at(&self, i: usize) -> (&str, &CorpusEx) {
+        let l = self.lemmas.partition_point(|x| x.0 as usize <= i) - 1;
+        (&self.lemmas[l].1, &self.all[i])
+    }
+    pub fn iter(&self) -> impl Iterator<Item = (&str, &CorpusEx)> {
+        (0..self.all.len()).map(|i| self.at(i))
     }
 }

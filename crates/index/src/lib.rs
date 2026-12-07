@@ -16,12 +16,14 @@ use crate::{
     parse::{Entry, Spec, is_prefix, may_inflect, parse},
 };
 
+pub mod browse;
 pub mod compound;
 pub mod forms;
 pub mod harvest;
 pub mod old;
 pub mod parse;
 pub mod senses;
+pub mod syllables;
 pub mod wsd;
 
 pub fn norm(s: &str) -> String {

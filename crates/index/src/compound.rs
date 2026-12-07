@@ -18,6 +18,8 @@ const GUESS: usize = 4;
 /// Shortest parts accepted when the split was stored by `build`.
 const STORED: (usize, usize) = (2, 3);
 const MAX_PARTS: usize = 4;
+/// Words that are nearly always a derivational ending when a guess finds them at the end.
+const ENDINGS: [&str; 5] = ["ismi", "isti", "nisti", "otus", "into"];
 
 impl Index {
     /// Parts of a word that is in the dictionary.
@@ -59,7 +61,9 @@ impl Index {
         if w.contains(char::is_whitespace) {
             return None;
         }
-        w.char_indices().skip(1).find_map(|(i, _)| {
+        let seams = w.char_indices().skip(1);
+        let mut seams = seams.filter(|(i, _)| !ENDINGS.contains(&&w[*i..]));
+        seams.find_map(|(i, _)| {
             self.join_parts(&w[..i], &w[i..], (GUESS, GUESS), pos, base_form, max)
         })
     }
@@ -138,7 +142,12 @@ impl Index {
         }
         if let Some(stem) = w.strip_suffix('s') {
             let nen = format!("{stem}nen");
-            let ids = self.by_lemma(&nen).into_iter().chain(self.lookup(&nen));
+            let infinitive = |&id: &u32| {
+                self.paradigm(id)
+                    .is_some_and(|(_, f)| f.iter().any(|(t, f)| *t == "inf4" && norm(f) == nen))
+            };
+            let verbs = self.lookup(&nen).into_iter().filter(infinitive);
+            let ids = self.by_lemma(&nen).into_iter().chain(verbs);
             if let Some(l) = self.pick(ids) {
                 return Some(l);
             }

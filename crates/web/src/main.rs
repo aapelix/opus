@@ -6,15 +6,16 @@ use axum::{
     Json, Router,
     extract::{Path, Query, Request, State},
     http::{
-        HeaderValue,
+        HeaderValue, StatusCode,
         header::{self, CACHE_CONTROL},
     },
     middleware::{self, Next},
-    response::{Redirect, Response},
+    response::{Html, Redirect, Response},
     routing::get,
 };
 use sana_index::{
     Hit, Index,
+    browse::{Browse, Found, Kind, Sort},
     compound::Part,
     forms::Out,
     harvest::{CorpusEx, Examples},
@@ -83,6 +84,8 @@ struct SearchPage {
 struct WordPage {
     q: String,
     lemma: String,
+    /// "ta·vu·tus", empty for a word of one syllable
+    syllables: String,
     entries: Vec<EntryView>,
     /// the word taken apart, when none of its entries has a definition
     parts: Vec<PartView>,
@@ -331,6 +334,14 @@ async fn word(
     } else {
         vec![]
     };
+    let syllables = ix
+        .index
+        .by_lemma(&lemma)
+        .first()
+        .and_then(|&id| ix.index.syllables(id))
+        .filter(|s| s.len() > 1)
+        .map(|s| s.join("·").replace("-·", "-").replace(" ·", " "))
+        .unwrap_or_default();
     let corpus = examples
         .iter()
         .filter(|x| x.sense.as_ref().is_none_or(|k| !shown_senses.contains(k)))
@@ -339,6 +350,7 @@ async fn word(
     Ok(WordPage {
         q: shown.clone(),
         lemma: shown,
+        syllables,
         entries,
         parts,
         corpus,
@@ -392,6 +404,145 @@ async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Js
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))
 }
 
+const PER_PAGE: usize = 50;
+const SORTS: [(Sort, &str, &str); 6] = [
+    (Sort::Source, "lahde", "lähteen mukaan"),
+    (Sort::Alphabet, "aakkoset", "aakkosjärjestys"),
+    (Sort::Shortest, "lyhyin", "lyhyin ensin"),
+    (Sort::Longest, "pisin", "pisin ensin"),
+    (Sort::Newest, "uusin", "uusin ensin"),
+    (Sort::Oldest, "vanhin", "vanhin ensin"),
+];
+/// Name in the address, name on the page.
+fn kind_names(k: Kind) -> (&'static str, &'static str) {
+    match k {
+        Kind::Idiom => ("sanonnat", "Sanonnat"),
+        Kind::Kivi => ("kivi", "Kivi"),
+        Kind::Proverb => ("sananlaskut", "Sananlaskut"),
+        Kind::Wiktionary => ("wikisanakirja", "Wikisanakirja"),
+        Kind::Parliament => ("eduskunta", "Eduskunta"),
+        Kind::Law => ("finlex", "Finlex"),
+        Kind::Wikipedia => ("wikipedia", "Wikipedia"),
+    }
+}
+
+#[derive(Template)]
+#[template(path = "browse.html")]
+struct BrowsePage<'a> {
+    q: &'static str,
+    query: String,
+    /// "" for all of them
+    kind: &'static str,
+    sort: &'static str,
+    tabs: Vec<Tab>,
+    items: Vec<Found<'a>>,
+    total: String,
+    page: usize,
+    pages: usize,
+    prev: Option<String>,
+    next: Option<String>,
+}
+struct Tab {
+    label: &'static str,
+    href: String,
+    count: String,
+    current: bool,
+}
+#[derive(Deserialize)]
+struct BrowseParams {
+    q: Option<String>,
+    lahde: Option<String>,
+    jarj: Option<String>,
+    sivu: Option<String>,
+}
+
+/// 12345 as "12 345".
+fn thousands(n: usize) -> String {
+    let d = n.to_string();
+    let mut out = String::new();
+    for (i, c) in d.chars().enumerate() {
+        if i > 0 && (d.len() - i) % 3 == 0 {
+            out.push('\u{a0}');
+        }
+        out.push(c);
+    }
+    out
+}
+
+async fn browse_page(
+    State(ix): State<Arc<AppState>>,
+    Query(p): Query<BrowseParams>,
+) -> Result<Html<String>, StatusCode> {
+    let query: String = p.q.unwrap_or_default().trim().chars().take(200).collect();
+    let kind = p
+        .lahde
+        .and_then(|l| Kind::ALL.into_iter().find(|k| kind_names(*k).0 == l));
+    let (sort, sort_name, _) = p
+        .jarj
+        .and_then(|j| SORTS.into_iter().find(|s| s.1 == j))
+        .unwrap_or(SORTS[0]);
+    let page = p
+        .sivu
+        .and_then(|s| s.parse::<usize>().ok())
+        .unwrap_or(1)
+        .clamp(1, 1_000_000);
+    let found = ix.browse.page(
+        &ix.index,
+        &ix.examples,
+        &query,
+        kind,
+        sort,
+        (page - 1) * PER_PAGE,
+        PER_PAGE,
+    );
+    let kind_name = kind.map_or("", |k| kind_names(k).0);
+    let href = |kind: &str, page: usize| {
+        let mut args = Vec::new();
+        if !query.is_empty() {
+            args.push(format!("q={}", urlenc(&query)));
+        }
+        if !kind.is_empty() {
+            args.push(format!("lahde={kind}"));
+        }
+        if sort != Sort::Source {
+            args.push(format!("jarj={sort_name}"));
+        }
+        if page > 1 {
+            args.push(format!("sivu={page}"));
+        }
+        format!("/esimerkit?{}", args.join("&"))
+    };
+    let mut tabs = vec![Tab {
+        label: "Kaikki",
+        href: href("", 1),
+        count: thousands(found.counts.iter().sum()),
+        current: kind.is_none(),
+    }];
+    tabs.extend(Kind::ALL.into_iter().zip(found.counts).map(|(k, n)| Tab {
+        label: kind_names(k).1,
+        href: href(kind_names(k).0, 1),
+        count: thousands(n),
+        current: kind == Some(k),
+    }));
+    let pages = found.total.div_ceil(PER_PAGE).max(1);
+    let html = BrowsePage {
+        q: "",
+        kind: kind_name,
+        sort: sort_name,
+        tabs,
+        items: found.items,
+        total: thousands(found.total),
+        page,
+        pages,
+        prev: (page > 1).then(|| href(kind_name, (page - 1).min(pages))),
+        next: (page < pages).then(|| href(kind_name, page + 1)),
+        query,
+    }
+    .render()
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Html(html))
+}
+
 fn pos_names(pos: u16) -> String {
     use sana_index::parse::*;
     let all = [
@@ -440,6 +591,7 @@ struct AppState {
     senses: Senses,
     index: Index,
     examples: Examples,
+    browse: Browse,
 }
 
 #[tokio::main]
@@ -448,7 +600,9 @@ async fn main() -> anyhow::Result<()> {
     let lexicon = Index::open(p)?;
     let senses = Senses::open(p)?;
     let examples = Examples::load(&p.join("examples.jsonl"))?;
+    let browse = Browse::new(&lexicon, &senses, &examples);
     let ix = Arc::new(AppState {
+        browse,
         index: lexicon,
         senses,
         examples,
@@ -457,6 +611,7 @@ async fn main() -> anyhow::Result<()> {
     let pages = Router::new()
         .route("/", get(index).layer(cache("no-cache")))
         .route("/tietoa", get(about))
+        .route("/esimerkit", get(browse_page))
         .route("/s", get(search))
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))
