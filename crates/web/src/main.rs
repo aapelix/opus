@@ -18,6 +18,7 @@ use sana_index::{
     browse::{Browse, Found, Kind, Sort},
     compound::Part,
     forms::Out,
+    funny::{Funny, Piece},
     harvest::{CorpusEx, Examples},
     rewrite::{Mark, Suggestions, Thesaurus},
     senses::{self, Senses},
@@ -73,6 +74,12 @@ struct AboutPage {
 #[derive(Template, WebTemplate)]
 #[template(path = "write.html")]
 struct WritePage {
+    q: &'static str,
+}
+
+#[derive(Template, WebTemplate)]
+#[template(path = "write_manual.html")]
+struct WriteManualPage {
     q: &'static str,
 }
 
@@ -411,7 +418,7 @@ async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Js
     Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))
 }
 
-/// Longest text to look at, in characters. Also in write.html.
+/// Longest text to look at, in characters. Also in the templates.
 const MAX_TEXT: usize = 10_000;
 
 async fn write() -> WritePage {
@@ -420,6 +427,27 @@ async fn write() -> WritePage {
 #[derive(Deserialize)]
 struct TextParams {
     text: String,
+    /// a new one for a new version of a funny text
+    #[serde(default)]
+    seed: u32,
+}
+async fn write_manual() -> WriteManualPage {
+    WriteManualPage { q: "" }
+}
+async fn write_funny(
+    State(ix): State<Arc<AppState>>,
+    Json(p): Json<TextParams>,
+) -> Result<Json<Vec<Piece>>, StatusCode> {
+    if p.text.chars().count() > MAX_TEXT {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    tokio::task::spawn_blocking(move || {
+        let f = &ix.funny;
+        let seed = p.seed.into();
+        Json(f.rewrite(&ix.thesaurus, &ix.index, &ix.examples, &p.text, seed))
+    })
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 async fn write_marks(
     State(ix): State<Arc<AppState>>,
@@ -641,6 +669,7 @@ struct AppState {
     examples: Examples,
     browse: Browse,
     thesaurus: Thesaurus,
+    funny: Funny,
 }
 
 #[tokio::main]
@@ -651,7 +680,9 @@ async fn main() -> anyhow::Result<()> {
     let examples = Examples::load(&p.join("examples.jsonl"))?;
     let browse = Browse::new(&lexicon, &senses, &examples);
     let thesaurus = Thesaurus::new(&lexicon, &senses);
+    let funny = Funny::new(&lexicon, &senses);
     let ix = Arc::new(AppState {
+        funny,
         thesaurus,
         browse,
         index: lexicon,
@@ -664,6 +695,11 @@ async fn main() -> anyhow::Result<()> {
         .route("/tietoa", get(about))
         .route("/esimerkit", get(browse_page))
         .route("/kirjoita", get(write))
+        .route("/kirjoita/kasin", get(write_manual))
+        .route(
+            "/kirjoita/muunna",
+            post(write_funny).layer(cache("no-store")),
+        )
         .route(
             "/kirjoita/teksti",
             post(write_marks).layer(cache("no-store")),

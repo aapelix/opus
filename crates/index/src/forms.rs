@@ -115,10 +115,12 @@ impl Tr {
     }
 
     pub fn apply(&self, lemma: &str, av: u8, back: bool) -> String {
+        let kept = lemma.chars().count().saturating_sub(self.strip);
         let mut base = match self.g {
             G::Keep => lemma.to_string(),
             G::Weak => weaken(lemma, av),
-            G::Strong => strengthen(lemma, av),
+            // the stem only: the last t of "startata" is not the one to double
+            G::Strong => strengthen(&lemma.chars().take(kept).collect::<String>(), av),
         };
         if self.simp {
             for (f, t) in [("uo", "o"), ("yö", "ö"), ("ie", "e")] {
@@ -129,7 +131,9 @@ impl Tr {
             }
         }
         let mut b: Vec<char> = base.chars().collect();
-        b.truncate(b.len().saturating_sub(self.strip));
+        if self.g != G::Strong {
+            b.truncate(b.len().saturating_sub(self.strip));
+        }
         for c in self.add.chars() {
             match c {
                 'A' => b.push(if back { 'a' } else { 'ä' }),
@@ -447,12 +451,12 @@ fn past_passive_grade(w: &str) -> u8 {
 /// Inflected participles and verbal nouns of a verb, as (form of the verb, case, word).
 pub fn participles(t: &Tables, verb: &Out) -> Vec<(&'static str, &'static str, String)> {
     const KINDS: [(&str, u8, Option<u8>); 6] = [
-        ("pcp.pres.act", 10, Some(0)),   // sanova
-        ("pcp.pres.pass", 10, Some(0)),  // sanottava
-        ("pcp.past.act", 47, Some(0)),   // sanonut
-        ("pcp.past.pass", 1, None),      // sanottu
-        ("pcp.neg", 34, Some(b'C')),     // sanomaton
-        ("inf4", 38, Some(0)),           // sanominen
+        ("pcp.pres.act", 10, Some(0)),  // sanova
+        ("pcp.pres.pass", 10, Some(0)), // sanottava
+        ("pcp.past.act", 47, Some(0)),  // sanonut
+        ("pcp.past.pass", 1, None),     // sanottu
+        ("pcp.neg", 34, Some(b'C')),    // sanomaton
+        ("inf4", 38, Some(0)),          // sanominen
     ];
     let mut out = Vec::new();
     for (tag, tn, av) in KINDS {
@@ -642,8 +646,23 @@ mod tests {
         let t = Tables::new();
         for (lemma, tn, av, pres, past, passive) in [
             ("ajatella", 67, b'C', "ajattelen", "ajatteli", "ajatellaan"),
-            ("valehdella", 67, b'F', "valehtelen", "valehteli", "valehdellaan"),
-            ("rangaista", 66, b'G', "rankaisen", "rankaisi", "rangaistaan"),
+            (
+                "valehdella",
+                67,
+                b'F',
+                "valehtelen",
+                "valehteli",
+                "valehdellaan",
+            ),
+            (
+                "rangaista",
+                66,
+                b'G',
+                "rankaisen",
+                "rankaisi",
+                "rangaistaan",
+            ),
+            ("startata", 73, b'C', "starttaan", "starttasi", "startataan"),
             ("kävellä", 67, 0, "kävelen", "käveli", "kävellään"),
         ] {
             let fs = forms(&t, lemma, Spec { tn, av, flags: 0 });

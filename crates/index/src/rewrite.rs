@@ -16,8 +16,8 @@ use crate::{
 };
 
 /// A form of a word: "ine.sg" of a noun, "past.3sg" of a verb, or a participle and the case it is in.
-type Tag = (&'static str, &'static str);
-type Forms = Vec<(Tag, String)>;
+pub(crate) type Tag = (&'static str, &'static str);
+pub(crate) type Forms = Vec<(Tag, String)>;
 
 const MAX_SYNONYMS: usize = 12;
 const MAX_IDIOMS: usize = 5;
@@ -25,8 +25,8 @@ const MAX_EXAMPLES: usize = 3;
 /// Longest explanation, in meaningful words, that is taken to be a way to say the idiom plainly.
 const MAX_CLAUSE: usize = 4;
 
-struct Saying {
-    phrase: String,
+pub(crate) struct Saying {
+    pub phrase: String,
     gloss: String,
     lemma: String,
     /// alternative explanations, each a list of words, each word the lemmas it can be of
@@ -42,12 +42,12 @@ struct Clause {
 
 pub struct Thesaurus {
     /// both ways round: a word's own list first, then the words that list it
-    synonyms: HashMap<u32, Vec<String>>,
-    sayings: Vec<Saying>,
+    pub(crate) synonyms: HashMap<u32, Vec<String>>,
+    pub(crate) sayings: Vec<Saying>,
     /// lemma -> (saying, clause) explained with it
     meaning: HashMap<String, Vec<(usize, usize)>>,
     /// lemma -> sayings on its page
-    of_word: HashMap<String, Vec<usize>>,
+    pub(crate) of_word: HashMap<String, Vec<usize>>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -96,18 +96,19 @@ pub struct Mark {
 
 /// Endings a form carries on top of its case or person.
 #[derive(Clone, Copy, Default, PartialEq)]
-struct Endings {
-    possessive: Option<&'static str>,
-    clitic: Option<&'static str>,
+pub(crate) struct Endings {
+    pub possessive: Option<&'static str>,
+    pub clitic: Option<&'static str>,
 }
 
-struct Analysis {
-    id: u32,
-    tags: Vec<Tag>,
-    endings: Endings,
+#[derive(Clone)]
+pub(crate) struct Analysis {
+    pub id: u32,
+    pub tags: Vec<Tag>,
+    pub endings: Endings,
 }
 
-fn all_forms(idx: &Index, id: u32) -> Forms {
+pub(crate) fn all_forms(idx: &Index, id: u32) -> Forms {
     let Some((r, out)) = idx.paradigm(id) else {
         return vec![];
     };
@@ -181,7 +182,7 @@ fn with_possessive(all: &Forms, tag: Tag, form: &str, suffix: &str) -> Option<St
     })
 }
 /// Every way to write a form with these endings.
-fn spell(all: &Forms, tag: Tag, form: &str, e: Endings) -> Option<String> {
+pub(crate) fn spell(all: &Forms, tag: Tag, form: &str, e: Endings) -> Option<String> {
     let mut out = match e.possessive {
         Some(p) => with_possessive(all, tag, form, p)?,
         None => form.to_string(),
@@ -225,6 +226,15 @@ fn analyse_bare(idx: &Index, w: &str, clitic: Option<&'static str>) -> Vec<Analy
     if !out.is_empty() {
         return out;
     }
+    analyse_possessive(idx, w, clitic)
+}
+/// Only as a form with a possessive suffix, even if it can be something else.
+pub(crate) fn analyse_possessive(
+    idx: &Index,
+    w: &str,
+    clitic: Option<&'static str>,
+) -> Vec<Analysis> {
+    let mut out = Vec::new();
     let Some(suffix) = possessive_of(w) else {
         return out;
     };
@@ -278,7 +288,7 @@ fn long_third(short: &str, w: &str) -> bool {
     stem.is_some_and(|s| !s.is_empty() && drop_chars(short, 2) == s)
 }
 
-fn analyse(idx: &Index, word: &str) -> Vec<Analysis> {
+pub(crate) fn analyse(idx: &Index, word: &str) -> Vec<Analysis> {
     let w = norm(word);
     let found = analyse_bare(idx, &w, None);
     if !found.is_empty() {
@@ -298,7 +308,7 @@ fn analyse(idx: &Index, word: &str) -> Vec<Analysis> {
 }
 
 /// Words that mean nothing much alone.
-fn is_empty_word(idx: &Index, id: u32) -> bool {
+pub(crate) fn is_empty_word(idx: &Index, id: u32) -> bool {
     idx.rec(id).is_none_or(|r| {
         r.pos & (PRON | CONJ | NEG | PREP | POSTP) != 0
             || matches!(r.lemma, "olla" | "jokin" | "joku")
@@ -359,7 +369,7 @@ fn clauses(idx: &Index, gloss: &str) -> Vec<Clause> {
 }
 
 /// Byte ranges of the words.
-fn words(text: &str) -> Vec<(usize, usize)> {
+pub(crate) fn words(text: &str) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = None;
     for (i, c) in text.char_indices().chain([(text.len(), ' ')]) {
@@ -375,7 +385,7 @@ fn words(text: &str) -> Vec<(usize, usize)> {
     out
 }
 
-fn match_case(original: &str, new: &str) -> String {
+pub(crate) fn match_case(original: &str, new: &str) -> String {
     let caps = original.chars().filter(|c| c.is_alphabetic()).count() > 1
         && original.chars().all(|c| !c.is_lowercase());
     if caps {
@@ -442,7 +452,13 @@ impl Thesaurus {
     }
 
     /// The forms of `synonym` that can stand where a word of part of speech `pos` was.
-    fn inflect(&self, idx: &Index, synonym: &str, pos: u16, a: &Analysis) -> Vec<String> {
+    pub(crate) fn inflect(
+        &self,
+        idx: &Index,
+        synonym: &str,
+        pos: u16,
+        a: &Analysis,
+    ) -> Vec<String> {
         // a compound the dictionary lacks inflects like its last part
         let (pre, ids) = match idx.by_lemma(synonym) {
             ids if !ids.is_empty() => (String::new(), ids),

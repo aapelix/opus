@@ -19,12 +19,14 @@ use crate::{
 pub mod browse;
 pub mod compound;
 pub mod forms;
+pub mod funny;
 pub mod harvest;
 pub mod old;
 pub mod parse;
 pub mod rewrite;
 pub mod senses;
 pub mod syllables;
+pub mod tell;
 pub mod wsd;
 
 pub fn norm(s: &str) -> String {

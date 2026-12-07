@@ -1,0 +1,329 @@
+# Idioms for everyday words, on top of Wiktionary's.
+# "word | idiom": inflects like the word. More words on the left have to follow it as they are.
+# "~ juosta jolkottaa": the second verb inflects. "= as written | as written"; EI is en, et, ei...
+
+~ juosta jolkottaa
+~ juosta kirmata
+~ kävellä löntystää
+~ kävellä tallustaa
+~ kävellä köpöttää
+~ kulkea köpötellä
+~ kulkea talsia
+~ mennä viipottaa
+~ mennä porhaltaa
+~ tulla tupsahtaa
+~ tulla tömistää
+~ tulla paukahtaa
+~ lähteä viilettää
+~ ajaa köröttää
+~ ajaa päräyttää
+~ ajaa huristaa
+~ istua kököttää
+~ istua nököttää
+~ seistä töröttää
+~ seistä toljottaa
+~ maata köllöttää
+~ nukkua kuorsata
+~ syödä mussuttaa
+~ syödä popsia
+~ syödä ahmia
+~ juoda lipittää
+~ juoda ryystää
+~ puhua pälpättää
+~ puhua höpöttää
+~ puhua pälättää
+~ sanoa täräyttää
+~ sanoa töksäyttää
+~ sanoa tokaista
+~ kertoa höpistä
+~ kysyä tokaista
+~ vastata murahtaa
+~ vastata tokaista
+~ huutaa hoilata
+~ huutaa mylviä
+~ laulaa hoilottaa
+~ laulaa luikauttaa
+~ nauraa hohottaa
+~ nauraa hekottaa
+~ nauraa räkättää
+~ itkeä pillittää
+~ itkeä vollottaa
+~ itkeä tihuuttaa
+~ katsoa toljottaa
+~ katsoa tuijottaa
+~ katsoa tihrustaa
+~ lukea tavata
+~ lukea tihrustaa
+~ kirjoittaa raapustaa
+~ kirjoittaa tuhertaa
+~ soittaa pirauttaa
+~ soittaa rämpyttää
+~ tanssia jytkyttää
+~ kaatua rämähtää
+~ kaatua mätkähtää
+~ pudota mätkähtää
+~ pudota tipahtaa
+~ työskennellä puurtaa
+~ työskennellä raataa
+~ opiskella päntätä
+~ matkustaa huristella
+~ siivota huhkia
+~ leipoa pyöräyttää
+~ ostaa hamstrata
+~ etsiä penkoa
+~ odottaa kökkiä
+~ asua kököttää
+~ sataa ropista
+~ heittää nakata
+~ rakentaa kyhätä
+~ tehdä väkertää
+~ tehdä pyöräyttää
+~ ottaa kahmaista
+~ viedä kiikuttaa
+~ tuoda kiikuttaa
+~ antaa tyrkyttää
+~ panna pistää
+~ herätä pompata
+~ suuttua kimmastua
+~ ihmetellä kummastella
+~ miettiä tuumia
+~ ajatella tuumailla
+~ pelätä vapista
+~ valittaa marista
+~ riidellä nahistella
+
+nukkua | vetää sikeitä
+nukkua | vedellä hirsiä
+nukkua | nukkua kuin tukki
+nukkua | olla höyhensaarilla
+syödä | syödä kuin hevonen
+juoda | juoda kuin sieni
+odottaa | odottaa kuin kuuta nousevaa
+kestää | kestää kuin nälkävuosi
+muistaa | muistaa kuin eilisen päivän
+tuntea | tuntea kuin omat taskunsa
+itkeä | vuodattaa krokotiilinkyyneliä
+nauraa | nauraa vatsa kippurassa
+nauraa | nauraa kippurassa
+juosta | juosta minkä kintuista pääsee
+juosta | juosta kieli vyön alla
+juosta | juosta kuin päätön kana
+kävellä | käyttää apostolinkyytiä
+lähteä | ottaa jalat alleen
+lähteä | nostaa kytkintä
+poistua | nostaa kytkintä
+pelätä | pelätä housut tutisten
+pelästyä | säikähtää pahanpäiväisesti
+suuttua | menettää malttinsa
+suuttua | nähdä punaista
+suuttua | heittäytyä hankalaksi
+luovuttaa | heittää pyyhkeen kehään
+luovuttaa | heittää kirveen kaivoon
+epäonnistua | mennä penkin alle
+epäonnistua | vetää vesiperän
+onnistua | onnistua kuin ihmeen kaupalla
+onnistua | osua naulan kantaan
+hävitä | saada köniinsä
+hävitä | saada selkäänsä
+laiskotella | maata kuin ruhtinas
+laiskotella | syljeskellä kattoon
+levätä | levätä laakereillaan
+työskennellä | painaa duunia niska limassa
+työskennellä | raataa otsa hiessä
+väsyä | väsyä kuin vanha hevonen
+hermostua | menettää hermonsa
+kiirehtiä | juosta kieli vyön alla
+ihmetellä | ihmetellä suu auki
+ihmetellä | ihmetellä silmät lautasina
+katsoa | katsoa kuin lehmä uutta konttia
+tuijottaa | tuijottaa kuin lehmä uutta konttia
+unohtaa | unohtaa kuin viimevuotiset lumet
+ymmärtää | ymmärtää yskän
+tajuta | tajuta yskän
+yrittää | yrittää kieli keskellä suuta
+auttaa | auttaa kädestä pitäen
+kuunnella | kuunnella korvat höröllä
+riidellä | tapella kuin kissa ja koira
+tapella | tapella kuin kissa ja koira
+sopia | sopia kuin nenä päähän
+sataa | sataa kuin saavista kaataen
+sataa | sataa kissoja ja koiria
+kadota | kadota kuin tuhka tuuleen
+kadota | hävitä kuin pieru Saharaan
+hävitä | hävitä kuin pieru Saharaan
+myydä | myydä kuin kuumia kiviä
+kasvaa | kasvaa kohisten
+kuolla | potkaista tyhjää
+kuolla | heittää lusikka nurkkaan
+kuolla | oikaista koipensa
+rakastua | rakastua korviaan myöten
+rakastua | menettää päänsä ja rakastua
+rakastaa | rakastaa kuin hullu puuroa
+haluta | haluta kuin hullu puuroa
+inhota | inhota kuin ruttoa
+vihata | vihata kuin ruttoa
+välttää | karttaa kuin ruttoa
+vältellä | karttaa kuin ruttoa
+tarvita | tarvita kuin kala vettä
+maksaa | maksaa maltaita
+olla väsynyt | olla poikki kuin halko
+olla väsynyt | olla ihan puhki
+olla väsynyt | olla kuin nukkuneen rukous
+olla kipeä | olla huonossa hapessa
+olla sairas | olla heikossa hapessa
+olla sairas | olla vuoteen omana
+olla iloinen | olla iloinen kuin peipponen
+olla onnellinen | olla seitsemännessä taivaassa
+olla onnellinen | olla kuin Naantalin aurinko
+olla surullinen | olla maansa myynyt
+olla vihainen | olla kuin karhu perseeseen ammuttuna
+olla vihainen | olla kuin myrkyn niellyt
+olla humalassa | olla päissään kuin käki
+olla köyhä | olla köyhä kuin kirkonrotta
+olla kiire | olla tuli hännän alla
+olla kylmä | olla kylmä kuin ulkohuussissa tammikuussa
+olla kuuma | olla kuuma kuin pätsissä
+olla tylsää | olla tylsää kuin pitkänäperjantaina
+olla helppoa | olla helppoa kuin heinänteko
+olla helppo | olla lasten leikkiä
+olla vaikeaa | olla yhtä tuskaa ja tervanjuontia
+olla vaikea | olla kova pala purtavaksi
+olla selvää | olla selvää kuin pläkki
+olla varma | olla varma kuin kuolema ja verot
+olla hiljaista | olla hiljaista kuin huopatossutehtaassa
+olla tärkeää | olla tärkeää kuin sauna lauantaina
+olla kallista | olla hunajaisen hintaista
+olla myöhässä | olla myöhässä kuin VR
+
+köyhä | köyhä kuin kirkonrotta
+vahva | vahva kuin karhu
+hidas | hidas kuin etana
+nopea | nopea kuin rasvattu salama
+kaunis | kaunis kuin karamelli
+vihainen | vihainen kuin ampiainen
+terve | terve kuin pukki
+iloinen | iloinen kuin peipponen
+märkä | märkä kuin uitettu koira
+ovela | ovela kuin kettu
+viisas | viisas kuin pöllö
+itsepäinen | itsepäinen kuin muuli
+tyhmä | tyhmä kuin saapas
+laiha | laiha kuin luuviulu
+hiljainen | hiljainen kuin hiiri kirkossa
+kuuma | kuuma kuin pätsi
+kylmä | kylmä kuin kalan maha
+musta | musta kuin noki
+valkoinen | valkoinen kuin lakana
+punainen | punainen kuin keitetty rapu
+ahkera | ahkera kuin muurahainen
+tarkka | tarkka kuin porkkana
+helppo | helppo kuin heinänteko
+vaikea | vaikea kuin heprea
+vanha | vanha kuin taivas
+varma | varma kuin kuolema
+nälkäinen | nälkäinen kuin susi
+pitkä | pitkä kuin nälkävuosi
+iso | iso kuin ladonovi
+suuri | suuri kuin ladonovi
+pieni | pieni kuin kirpun polvi
+hyvä | hyvä kuin mummon pulla
+huono | huono kuin kesäkeli jouluna
+rikas | rikas kuin kroisos
+sairas | sairas kuin koira
+väsynyt | väsynyt kuin vanha työhevonen
+rohkea | rohkea kuin leijona
+laiska | laiska kuin sika pellossa
+onnellinen | onnellinen kuin sika pellossa
+tylsä | tylsä kuin rautakangen pää
+kallis | kallis kuin sahrami
+uusi | uusi kuin vasta pesty lantti
+surullinen | surullinen kuin maansa myynyt
+ystävällinen | ystävällinen kuin mummo kahvipöydässä
+kiireinen | kiireinen kuin kananpoika kuumalla hellalla
+
+= hyvin paljon | kuin Vilkkilässä kissoja
+= paljon | vaikka muille jakaa
+= paljon | yltä kyllin
+= vähän | hitusen verran
+= vähän | kissan kyynelen verran
+= hitaasti | kuin täi tervassa
+= hitaasti | kuin etana mäessä
+= nopeasti | kuin rasvattu salama
+= nopeasti | häntä suorana
+= kaukana | Jumalan selän takana
+= kaukana | hevonkuusessa
+= usein | vähän väliä
+= usein | harva se päivä
+= aina | aamusta iltaan ja illasta aamuun
+= aina | maailman tappiin
+= heti | siltä istumalta
+= heti | saman tien
+= nyt | juuri tällä siunaamalla
+= nyt | tätä nykyä
+= pian | tuota pikaa
+= pian | ennen kuin ehtii kissaa sanoa
+= yhdessä | yhtenä miehenä
+= yksin | yksin kuin orpo piru
+= tänään | tänä siunattuna päivänä
+= eilen | eilispäivänä
+= eilen | eilen, muistan sen hyvin,
+= eilen | eilen, jos ei päivä petä,
+= huomenna | huomispäivänä
+= huomenna | huomenna, jos luoja suo,
+= liian | aivan liian
+= aamulla | aamulla kukonlaulun aikaan
+= illalla | illalla lampaiden laskun aikaan
+= yöllä | yöllä susien aikaan
+= koskaan | kuuna kullan valkeana
+= koska | kun nääs
+= koska | siitä syystä kun
+= mutta | mutta minkäs teet,
+= kuitenkin | kaikesta huolimatta
+= todella | jumalattoman
+= hyvin | hyvin kuin herran kukkarossa
+= huonosti | päin prinkkalaa
+= huonosti | päin mäntyä
+= väärin | päin seiniä
+= turhaan | aivan suotta ja joutavan päiten
+= ehkä | kenties, jos luoja suo,
+= varmasti | varmasti kuin aamen kirkossa
+= onneksi | onneksi, kopautetaan puuta,
+= valitettavasti | ikävä kyllä, itku pitkästä ilosta,
+= lopulta | viimein, kun kello jo kolmeatoista löi,
+= sitten | sitten siinä hötäkässä
+= ihan | ihan pirun
+= kotiin | kotikonnuille
+= kotiin | kotikolon suojiin
+= kotona | kotikonnuilla
+= ulkona | taivasalla
+= kaikkialla | joka niemessä, notkossa ja saarelmassa
+= kaikki | joka iikka
+= kukaan | ristin sielu
+= kiitos | kiitos ja kumarrus
+= anteeksi | anteeksi niin että polvet notkuvat
+= EI tiedä | EI tiedä hölkäsen pöläystä
+= EI tiedä | EI tiedä tuon taivaallista
+= EI ymmärrä | EI ymmärrä hevonhumppaa
+= EI ymmärrä | EI ymmärrä hölkäsen pöläystä
+= EI osaa | EI osaa kissan vertaa
+= EI välitä | EI välitä tippaakaan
+= EI kiinnosta | EI kiinnosta kuin kilo paskaa
+= EI jaksa | EI jaksa enää kissan häntää nostaa
+= rahaa ei ole | kukkarossa asuu hämähäkki
+= ei ole rahaa | on kukkarossa pelkkiä hämähäkkejä
+
+käynnistää | panna käyntiin
+käynnistää | polkaista käyntiin
+käynnistää | hurauttaa käyntiin
+~ käynnistää päräyttää
+= mutta | vaan
+= mutta | mutta kas kun
+= mutta | mutta voi
+= kaikki | joka sorkka
+= kaikki | koko konkkaronkka
+= yhdessä | porukalla
+= yhdessä | yksissä tuumin
+= kuitenkin | kumminkin
+= ulkona | pihalla
+= todella | tosiaan
+= hyvin | mainiosti
