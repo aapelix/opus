@@ -39,6 +39,10 @@
     {% endfor %}
   </ul>
   {% endif %}
+  {% if !w.quotes.is_empty() %}
+  <h3 class="sub">Lainauksia</h3>
+  {% for x in w.quotes %}<blockquote>{{ x.text|template_filters::hl }}{% if let Some(src) = x.source %} <cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
+  {% endif %}
   {% if !w.related.is_empty() %}
   <h3 class="sub">Samaan aihepiiriin</h3>
   <dl class="rel">

@@ -6,6 +6,7 @@
   wikt.py page    <page.wiki> [title]          parse one saved page and print it (for testing)
 """
 import bz2
+import html
 import json
 import re
 import sys
@@ -22,7 +23,11 @@ RELATED = {
     "Liittyvät sanat": "related", "Johdokset": "derived", "Yhdyssanat": "compounds", "Yläkäsitteet": "hypernyms",
     "Alakäsitteet": "hyponyms", "Vieruskäsitteet": "coordinate", "Vastakohdat": "antonyms",
     "Synonyymit": "synonyms", "Sanaliitot": "collocations",
+    "Vastakohta": "antonyms", "Synonyymi": "synonyms", "Lähikäsitteet": "coordinate", "Osakäsitteet": "hyponyms",
+    "Yhdyssanat ja sanaliitot": "compounds", "Johdannaiset": "derived",
 }
+# sub-headings that list phrases with an explanation
+PHRASES = {"Idiomit", "Idiomi", "Idiomeja", "Sanonnat", "Sanonta", "Sananlaskut", "Fraasit"}
 
 HEAD = re.compile(r"^(={2,6})\s*(.+?)\s*\1\s*$")
 TPL = re.compile(r"\{\{[^{}]*\}\}")
@@ -34,8 +39,16 @@ LEAD_PAREN = re.compile(r"\s*\(''([^']+)''\)")
 
 FORM_PREFIX = ("taivm", "fi-v-taivm", "v-taivm", "indpron-taivm", "ind.")
 FORM_EXACT = {"taivutusmuoto", "rinnakkaismuoto"}
+# forms that are dictionary words of their own: shown as a link to the word they come from
+FORM_OF = {
+    "rinnakkaismuoto": "rinnakkaismuoto sanasta", "vaiht-kirj": "toinen kirjoitusasu sanasta",
+    "taivm-komp": "komparatiivi sanasta", "taivm-superl": "superlatiivi sanasta",
+    "taivm-akt-pprees": "partisiippi verbistä", "taivm-akt-pperf": "partisiippi verbistä",
+    "taivm-pass-pprees": "partisiippi verbistä", "taivm-pass-pperf": "partisiippi verbistä",
+    "taivm-agpart": "partisiippi verbistä", "taivm-agpart-kielt": "kielteinen partisiippi verbistä",
+}
 NAME_LABELS = {"sukunimi", "etunimi", "lempinimi"}
-FIGURATIVE = {"kuva", "kuvaannollinen", "kuvaannollisesti"}
+FIGURATIVE = {"kuva", "kuvaannollinen", "kuvaannollisesti", "myös kuva", "kuvaannollinen merkitys"}
 SCOPE = {"yleisesti", "erityisesti", "lähinnä monikossa"}
 REGISTER = {
     "arkikieltä": "arkikieli", "arkikieli": "arkikieli", "arkinen": "arkikieli",
@@ -43,8 +56,27 @@ REGISTER = {
     "slangia": "slangi", "slangi": "slangi",
     "vanhentunut": "vanhentunut", "vanhahtava": "vanhentunut",
     "murre": "murre", "murteellinen": "murre",
+    "arkikielinen": "arkikieli", "puhekielinen": "arkikieli", "epämuodollinen": "arkikieli", "kansanomainen": "arkikieli",
+    "alatyyliä": "alatyyli", "alatyyli": "alatyyli", "alatyylinen": "alatyyli",
+    "ylätyyliä": "ylätyyli", "ylätyyli": "ylätyyli", "ylätyylinen": "ylätyyli", "runollinen": "ylätyyli",
+    "armeijaslangia": "slangi", "armeijaslangi": "slangi", "nettislangia": "slangi", "nettislangi": "slangi",
+    "huumeslangia": "slangi", "huumeslangi": "slangi", "sotilasslangia": "slangi",
+    "vanha": "vanhentunut", "vanh.": "vanhentunut", "yleiskielessä vanhahtava": "vanhentunut",
+    "yleiskielessä vanhentunut": "vanhentunut", "murretta": "murre", "länsimurretta": "murre",
+    "usein halventava": "halventava", "yleensä halventava": "halventava", "joskus halventava": "halventava",
+    "leikillinen": "leikkimielinen", "humoristinen": "leikkimielinen",
     "halventava": "halventava", "leikkimielinen": "leikkimielinen", "harvinainen": "harvinainen",
 }
+# templates that are part of the definition's text, not a label before it
+TEXT_TPL = {"takso", "l", "termi", "anatn"}
+# grammar and housekeeping templates that say nothing to a reader
+NO_LABEL = {
+    "+luokka", "rak", "ref", "ref-BL", "kard", "järj", "perpron", "indpron", "dempron", "refpron", "rinnkonj", "aliskonj",
+    "predadv", "ym.", "tarkistettava", "esim?",
+}
+TERMI = re.compile(r"\{\{(?:termi\|[^|{}]*|anatn)\|([^|{}]*)[^{}]*\}\}")
+EXTLINK = re.compile(r"\[https?://\S+\s*([^\]]*)\]")
+REF = re.compile(r"<ref[^>/]*>(.*?)</ref>")
 TAKSO = re.compile(r"\{\{takso\|([^|{}]*)(?:\|([^|{}]*))?[^{}]*\}\}")
 LTPL = re.compile(r"\{\{l\|[^|{}]*\|([^|{}]*)[^{}]*\}\}")
 
@@ -56,13 +88,18 @@ stats_samples = defaultdict(list)
 def clean(s: str, keep_bold=False) -> str:
     s = TAKSO.sub(lambda m: m.group(1) + (" " + m.group(2) if m.group(2) and m.group(2) != "*" else ""), s)
     s = LTPL.sub(r"\1", s)
+    s = TERMI.sub(r"\1", s)
+    s = re.sub(r"<br\s*/?>", " ", s)
     while TPL.search(s):
         s = TPL.sub("", s)
     s = LINK.sub(r"\1", s)
     s = BOLD.sub(r"**\1**" if keep_bold else r"\1", s)
     s = s.replace("''", "")
     s = re.sub(r"<ref[^>]*>.*?</ref>|<[^>]+>", "", s)
+    s = EXTLINK.sub(r"\1", s)
+    s = html.unescape(s).replace("\u00ad", "")
     s = re.sub(r"\(\s*\)", "", s)
+    s = re.sub(r"\s+([,;])(?=\s|$)", r"\1", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -92,13 +129,74 @@ FORM_PREFIX = ("taivm", "fi-v-taivm", "v-taivm", "indpron-taivm", "ind.")
 FORM_EXACT = {"taivutusmuoto", "rinnakkaismuoto"}
 
 
+def whole_lines(sec: str):
+    """Lines, with templates and references that run over several lines joined into one by NUL."""
+    out, buf = [], ""
+    for line in re.sub(r"<!--.*?-->", "", sec, flags=re.S).splitlines():
+        # an unclosed template must not swallow the next definition
+        if buf and (line.startswith("#") or HEAD.match(line) or buf.count("\0") > 60):
+            out.append(buf)
+            buf = ""
+        buf = buf + "\0" + line if buf else line
+        refs = len(re.findall(r"<ref(?![^>]*/>)[ >]", buf)) - buf.count("</ref>")
+        if buf.count("{{") <= buf.count("}}") and refs <= 0:
+            out.append(buf)
+            buf = ""
+    return out + ([buf] if buf else [])
+
+
+def take_source(raw: str):
+    """(source, rest) of an example line: a reference, or a trailing parenthesis with a year."""
+    src = None
+    m = REF.search(raw)
+    if m:
+        tpl = re.match(r"\s*\{\{\s*(Kirjaviite|Lehtiviite|Verkkoviite)\s*\|(.*)\}\}", m.group(1), re.I)
+        if tpl:
+            f = {}
+            for p in LINK.sub(r"\1", tpl.group(2)).split("|"):
+                k, _, v = p.partition("=")
+                f[k.strip().lower()] = clean(v)
+            who, year = f.get("tekijä"), f.get("vuosi") or f.get("ajankohta")
+            work = f.get("nimeke") or f.get("otsikko")
+            src = ", ".join(x for x in (who, work, f.get("julkaisu"), year) if x) or None
+        else:
+            t = clean(m.group(1))
+            src = t.rstrip(".") if 0 < len(t) <= 120 else None
+    raw = REF.sub("", raw)
+    m = SOURCE.search(raw)
+    if m:
+        src, raw = clean(m.group(1)), raw[: m.start()]
+    return src, raw
+
+
+SEP = re.compile(r"\s+[-‒–—―=]+\s+|(?<='')\s*[‒–—―=:]\s*")
+
+
+def split_phrase(body: str):
+    """(phrase, gloss) of an idiom line: bold phrase, dash, gloss; with any dash or none."""
+    body = html.unescape(body)
+    m = SEP.search(body)
+    if m and clean(body[: m.start()]):
+        phrase, gloss = body[: m.start()], body[m.end():]
+    else:
+        m = re.match(r"^('{2,5})(.+?)\1(?!')[,.]?\s+(\[{0,2}\w.*)$", body)
+        # bold, "tai", bold is two phrases, and markup around one word is not a phrase
+        if m and "''" not in m.group(3) and " " in m.group(2) and not re.match(r"(tai|eli|t\.)\s", m.group(3)):
+            phrase, gloss = m.group(2), m.group(3)
+        else:
+            phrase, gloss = body, ""
+    return clean(phrase).rstrip(" .,:"), clean(gloss)
+
+
 def split_labels(raw: str):
     labels, targs = [], {}
     while True:
         m = LEAD_TPL.match(raw)
         if m:
             parts = m.group(1).split("|")
-            if parts[0] == "yhteys":
+            if parts[0] in TEXT_TPL:
+                return labels, raw, targs
+            if parts[0] in ("yhteys", "taivm") and len(parts) > 1:
                 labels += [p for p in parts[1:] if p and "=" not in p]
             else:
                 labels.append(parts[0])
@@ -119,6 +217,9 @@ def make_sense(raw: str, nested: bool):
         stats_labels[l] += 1
         if len(stats_samples[l]) < 4:
             stats_samples[l].append(raw[:140])
+    form = next((l for l in labels if l in FORM_OF), None)
+    if form and not text and len(targs.get(form, [])) > 1:
+        return {"kind": "deriv", "text": "", "sub": nested, "examples": [], "tpl": FORM_OF[form], "base": targs[form][1]}
     if any(l.startswith(FORM_PREFIX) or l in FORM_EXACT for l in labels):
         kind = "form"
     elif any(l in NAME_LABELS for l in labels):
@@ -139,7 +240,8 @@ def make_sense(raw: str, nested: bool):
         scope = next((l for l in labels if l in SCOPE), None)
         if scope:
             sense["scope"] = scope
-        dom = [l for l in labels if l not in REGISTER and l not in SCOPE and l not in FIGURATIVE]
+        dom = [l for l in labels if l not in REGISTER and l not in SCOPE and l not in FIGURATIVE
+               and l not in NO_LABEL]
         if dom:
             sense["domain"] = dom
         note = " ".join(targs.get("kuva", []))
@@ -150,6 +252,10 @@ def make_sense(raw: str, nested: bool):
         sense["tpl"] = name
         if args and 2 <= len(args[0]) <= 3 and len(args) > 1:
             sense["base"] = args[1]
+        # a derivation with nothing to link to says nothing
+        if kind == "deriv" and not sense.get("base"):
+            stats_dropped[raw[:40]] += 1
+            return None
     return sense
 
 RELATED_FI = [("synonyms", "Synonyymit", 40), ("antonyms", "Vastakohdat", 40), ("hypernyms", "Yläkäsitteet", 40),
@@ -168,8 +274,8 @@ def parse_page(title: str, text: str):
     sec = finnish_section(text)
     if sec is None:
         return []
-    entries, cur, sub, kohta = [], None, None, None
-    for line in sec.splitlines():
+    entries, cur, sub, kohta, quote = [], None, None, None, None
+    for line in whole_lines(sec):
         h = HEAD.match(line)
         if h:
             level, name = len(h.group(1)), h.group(2)
@@ -178,7 +284,7 @@ def parse_page(title: str, text: str):
                     cur = None
                     continue
                 cur = {"word": title, "pos": POS.get(name, name.lower()), "type": None, "senses": [],
-                       "related": {}, "idioms": [], "en": {}}
+                       "related": {}, "idioms": [], "quotes": [], "en": {}}
                 entries.append(cur)
                 sub = None
             else:
@@ -192,7 +298,8 @@ def parse_page(title: str, text: str):
 
         if sub is None:
             if s.startswith("{{fi-") and cur["type"] is None:
-                cur["type"] = kotus_type(s)
+                cur["type"] = kotus_type(s.split("\0")[0])
+            s = s.replace("\0", " ")
             m = re.match(r"^(#+)([:*]?)\s*(.*)$", s)
             if not m or m.group(1) not in ("#", "##"):
                 continue
@@ -202,16 +309,28 @@ def parse_page(title: str, text: str):
                 if sense:
                     cur["senses"].append(sense)
             elif cur["senses"]:
-                src = None
-                ms = SOURCE.search(raw)
-                if ms:
-                    src, raw = ms.group(1).strip(), raw[: ms.start()]
+                src, raw = take_source(raw)
                 ex = clean(raw, keep_bold=True)
                 if ex:
                     cur["senses"][-1]["examples"].append({"text": ex, "source": src, "quote": kind == "*"})
             continue
 
-        if sub == "Käännökset":
+        s = s.replace("\0", " ")
+        if sub == "Lainaukset":
+            m = re.match(r"\{\{lainaus\|(.*)\}\}", s)
+            if m:
+                args = [clean(x) for x in LINK.sub(r"\1", m.group(1)).split("|")]
+                args = [x for x in args if x and "=" not in x]
+                year, work = args[0] if args else "", args[1].rstrip(".") if len(args) > 1 else ""
+                quote = {"text": "", "source": work if year in work else f"{work}, {year}".strip(", ")}
+            elif s.startswith("{{lainaus-päättyy"):
+                if quote and 0 < len(quote["text"]) <= 600:
+                    cur["quotes"].append(quote)
+                quote = None
+            elif quote is not None:
+                t = clean(re.sub(r"^[#*:]+|\[\d+\]", "", s), keep_bold=True)
+                quote["text"] = f"{quote['text']} {t}".strip()
+        elif sub == "Käännökset":
             m = re.match(r"\{\{kohta\|(\d+)\|", s)
             if m:
                 kohta = int(m.group(1))
@@ -224,22 +343,23 @@ def parse_page(title: str, text: str):
             m = re.match(r"\{\{johdokset\|[^|]*\|[^|]*\|(.*)\}\}", s)
             if m:
                 ws = [w for w in m.group(1).split("|") if w]
+            m = re.match(r"\*?\s*\{\{yhdyssanat\s*\|[^|{}]*\|([^{}]*)\}\}", s)
+            if m:
+                ws = [w for w in LINK.sub(r"\1", m.group(1)).split("|") if w.strip() and "=" not in w]
+            if not ws:
+                ws = LTPL.findall(s)
             cur["related"].setdefault(RELATED[sub], []).extend(ws)
-        elif sub == "Idiomit" and s[0] in "*#:":
+        elif sub in PHRASES and s[0] in "*#:":
             mm = re.match(r"^([*#:]+)\s*(.*)$", s)
             marks, body = mm.group(1), mm.group(2)
             if marks == "*":
-                phrase, _, gloss = body.partition("''' - ") if "''' - " in body else body.partition("'' - ")
-                phrase = clean(phrase)
+                phrase, gloss = split_phrase(REF.sub("", body))
                 if phrase:
-                    cur["idioms"].append({"phrase": phrase, "gloss": clean(gloss), "examples": []})
+                    cur["idioms"].append({"phrase": phrase, "gloss": gloss, "examples": []})
             elif cur["idioms"]:
                 last = cur["idioms"][-1]
                 if ":" in marks:
-                    src = None
-                    ms = SOURCE.search(body)
-                    if ms:
-                        src, body = ms.group(1).strip(), body[: ms.start()]
+                    src, body = take_source(body)
                     ex = clean(body, keep_bold=True)
                     if ex:
                         last["examples"].append({"text": ex, "source": src})

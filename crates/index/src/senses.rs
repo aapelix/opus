@@ -1,4 +1,5 @@
-use crate::harvest::CorpusEx;
+use crate::{Index, harvest::CorpusEx};
+use anyhow::Context;
 use memmap2::Mmap;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -52,6 +53,9 @@ pub struct Sense {
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Wikt {
     pub word: String,
+    /// part of speech, for matching only: pages show the Kotus one
+    #[serde(default, skip_serializing)]
+    pub pos: String,
     #[serde(default)]
     pub r#type: Option<u32>,
     pub senses: Vec<Sense>,
@@ -59,6 +63,17 @@ pub struct Wikt {
     pub related: Vec<(String, Vec<String>)>,
     #[serde(default)]
     pub idioms: Vec<Idiom>,
+    /// dated quotations, mostly old literary Finnish
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub quotes: Vec<IdiomEx>,
+}
+/// What `build` attached.
+#[derive(Default)]
+pub struct Built {
+    pub by_type: usize,
+    pub by_word: usize,
+    pub dropped: usize,
+    pub sayings: usize,
 }
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Idiom {
@@ -75,34 +90,164 @@ pub struct IdiomEx {
     pub source: Option<String>,
 }
 
-pub fn build(
-    jsonl: &Path,
-    lemmas_and_types: &[(String, u32)],
-    dir: &Path,
-) -> anyhow::Result<usize> {
-    let mut by_key: HashMap<(String, u32), Vec<usize>> = HashMap::new();
-    let mut by_lemma: HashMap<&str, Vec<usize>> = HashMap::new();
-    for (id, (l, t)) in lemmas_and_types.iter().enumerate() {
-        by_key.entry((l.to_lowercase(), *t)).or_default().push(id);
-        by_lemma.entry(l.as_str()).or_default().push(id);
+/// Whether a Wiktionary part of speech can be the Kotus one.
+fn same_pos(wikt: &str, kotus: u16) -> bool {
+    use crate::parse::*;
+    kotus
+        & match wikt {
+            "subst" => SUBST,
+            "adj" => ADJ,
+            "verb" => VERB | NEG,
+            "adv" | "part" => ADV,
+            "pron" => PRON,
+            "num" => NUM,
+            "interj" => INTERJ,
+            "prep" | "postp" => PREP | POSTP,
+            "conj" => CONJ,
+            "abbr" => ABBR,
+            _ => 0,
+        }
+        != 0
+}
+
+/// Entry for a record whose inflection type is missing or not the one Kotus gives.
+/// `ids` are the entries spelled like it, in homonym order.
+fn best_entry(idx: &Index, w: &Wikt, ids: &[usize], slot: &[Vec<Wikt>]) -> Option<usize> {
+    if let [only] = ids {
+        // a different inflection of another part of speech is another word: "omata" is also
+        // a sumo throw
+        let kotus = idx.rec(*only as u32)?.pos;
+        let noun = |p: &str| {
+            same_pos("subst", kotus) && p == "adj" || same_pos("adj", kotus) && p == "subst"
+        };
+        let fits = w.r#type.is_none() || kotus == 0 || same_pos(&w.pos, kotus) || noun(&w.pos);
+        return fits.then_some(*only);
     }
-    let mut slot: Vec<Vec<Wikt>> = (0..lemmas_and_types.len()).map(|_| vec![]).collect();
-    let mut hit = 0;
+    let fits: Vec<usize> = ids
+        .iter()
+        .copied()
+        .filter(|&id| idx.rec(id as u32).is_some_and(|r| same_pos(&w.pos, r.pos)))
+        .collect();
+    // homonyms alike in everything: rather one that has no definition yet
+    let empty = fits.iter().find(|&&id| slot[id].is_empty());
+    empty.or(fits.first()).copied()
+}
+
+/// A multi-word page that is a saying rather than a term ("musta porvari") or a name.
+fn is_saying(w: &Wikt) -> bool {
+    const LABELS: [&str; 4] = ["idiomi", "sanonta", "fraasi", "idiomaattinen"];
+    matches!(
+        w.pos.as_str(),
+        "verb" | "interj" | "fraasi" | "idiomi" | "sanonta"
+    ) || w
+        .senses
+        .iter()
+        .any(|s| s.figurative || s.domain.iter().any(|d| LABELS.contains(&d.as_str())))
+}
+
+fn as_idiom(w: &Wikt) -> Option<Idiom> {
+    let defs = || w.senses.iter().filter(|s| s.kind == "def");
+    let gloss: Vec<&str> = defs().take(2).map(|s| s.text.as_str()).collect();
+    (!gloss.is_empty()).then(|| Idiom {
+        phrase: w.word.clone(),
+        gloss: gloss.join("; "),
+        examples: defs()
+            .flat_map(|s| &s.examples)
+            .take(2)
+            .map(|x| IdiomEx {
+                text: x.text.clone(),
+                source: Some(x.source.clone()).filter(|s| !s.is_empty()),
+            })
+            .collect(),
+    })
+}
+
+/// The words a saying is listed under: those with one reading that carry meaning.
+fn saying_lemmas(idx: &Index, phrase: &str) -> Vec<String> {
+    use crate::parse::{CONJ, NEG, PRON};
+    let mut out: Vec<String> = Vec::new();
+    for t in crate::wsd::tokens(phrase) {
+        let mut found: Vec<String> = Vec::new();
+        let mut empty = false;
+        for r in idx.lookup(&t).into_iter().filter_map(|id| idx.rec(id)) {
+            empty |= r.pos & (CONJ | NEG | PRON) != 0 || r.lemma == "olla";
+            if !found.iter().any(|f| f == r.lemma) {
+                found.push(r.lemma.to_string());
+            }
+        }
+        if let ([one], false) = (&found[..], empty) {
+            if !out.contains(one) {
+                out.push(one.clone());
+            }
+        }
+    }
+    out
+}
+
+pub fn build(jsonl: &Path, idx: &Index, dir: &Path) -> anyhow::Result<Built> {
+    let mut by_key: HashMap<(String, u32), Vec<usize>> = HashMap::new();
+    let mut by_lemma: HashMap<String, Vec<usize>> = HashMap::new();
+    for id in 0..idx.len() {
+        let r = idx.rec(id as u32).context("broken entry")?;
+        let key = (r.lemma.to_lowercase(), u32::from(r.specs[0].tn));
+        by_key.entry(key).or_default().push(id);
+        by_lemma.entry(r.lemma.to_string()).or_default().push(id);
+    }
+    let mut slot: Vec<Vec<Wikt>> = vec![vec![]; idx.len()];
+    let mut built = Built::default();
+    let (mut rest, mut sayings) = (Vec::new(), Vec::new());
     for line in BufReader::new(File::open(jsonl)?).lines() {
         let w: Wikt = serde_json::from_str(&line?)?;
-        let ids: Vec<usize> = match w.r#type {
-            Some(t) => by_key
-                .get(&(w.word.to_lowercase(), t))
-                .cloned()
-                .unwrap_or_default(),
-            None => match by_lemma.get(w.word.as_str()) {
-                Some(v) if v.len() == 1 => v.clone(),
-                _ => vec![],
-            },
-        };
-        for id in ids {
-            slot[id].push(w.clone());
-            hit += 1;
+        let typed = w
+            .r#type
+            .and_then(|t| by_key.get(&(w.word.to_lowercase(), t)));
+        if let Some(ids) = typed {
+            for &id in ids {
+                slot[id].push(w.clone());
+                built.by_type += 1;
+            }
+        } else if by_lemma.contains_key(&w.word) {
+            rest.push(w);
+        } else if w.word.contains(' ') && is_saying(&w) {
+            sayings.push(w);
+        }
+    }
+    // after the exact matches, so that it is known which homonyms are still empty
+    for w in rest {
+        match best_entry(idx, &w, &by_lemma[&w.word], &slot) {
+            Some(id) => {
+                slot[id].push(w);
+                built.by_word += 1;
+            }
+            None => built.dropped += 1,
+        }
+    }
+    // idioms listed without an explanation may have a page of their own
+    let pages: HashMap<String, Idiom> = sayings
+        .iter()
+        .filter_map(|w| Some((w.word.to_lowercase(), as_idiom(w)?)))
+        .collect();
+    for i in slot.iter_mut().flatten().flat_map(|w| &mut w.idioms) {
+        if i.gloss.is_empty() {
+            if let Some(p) = pages.get(&i.phrase.to_lowercase()) {
+                i.gloss = p.gloss.clone();
+            }
+        }
+    }
+    for w in &sayings {
+        let Some(idiom) = as_idiom(w) else { continue };
+        for l in saying_lemmas(idx, &w.word) {
+            let ids = by_lemma.get(&l).map_or(&[][..], |v| v);
+            let known = ids
+                .iter()
+                .flat_map(|&id| &slot[id])
+                .flat_map(|w| &w.idioms)
+                .any(|i| i.phrase.eq_ignore_ascii_case(&idiom.phrase));
+            let home = ids.iter().copied().find(|&id| !slot[id].is_empty());
+            if let (false, Some(id)) = (known, home) {
+                slot[id][0].idioms.push(idiom.clone());
+                built.sayings += 1;
+            }
         }
     }
     let n = slot.len();
@@ -121,7 +266,7 @@ pub fn build(
         w.write_all(&(base + o).to_le_bytes())?;
     }
     w.write_all(&blob)?;
-    Ok(hit)
+    Ok(built)
 }
 
 pub struct Senses {
@@ -153,5 +298,63 @@ impl Senses {
             return vec![];
         }
         serde_json::from_slice(&self.m[a..b]).unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn attaches_to_the_right_homonym() {
+        let dir = std::env::temp_dir().join(format!("sana-index-senses-{}", std::process::id()));
+        crate::build(
+            "aina\t1\tadverbi\t99\n\
+             aina\t2\tsubstantiivi\t9\n\
+             kävely\t\tsubstantiivi\t2\n\
+             omata\t\tverbi\t73\n\
+             viedä\t\tverbi\t64\n",
+            &dir,
+        )
+        .unwrap();
+        let idx = Index::open(&dir).unwrap();
+        let rec = |word: &str, pos: &str, ty: &str, text: &str| {
+            format!(
+                r#"{{"word":"{word}","pos":"{pos}","type":{ty},"senses":[{{"kind":"def","text":"{text}"}}]}}"#
+            )
+        };
+        let jsonl = dir.join("wikt.jsonl");
+        let lines = [
+            rec("aina", "adv", "null", "ikuisesti"),
+            rec("aina", "subst", "9", "paula"),
+            rec("kävely", "subst", "1", "lenkki"),
+            rec("omata", "subst", "9", "sumopainin heitto"),
+            rec("viedä", "verb", "64", "kuljettaa"),
+            rec("viedä kävely", "verb", "null", "sanonta"),
+        ];
+        std::fs::write(&jsonl, lines.join("\n")).unwrap();
+        build(&jsonl, &idx, &dir).unwrap();
+
+        let senses = Senses::open(&dir).unwrap();
+        let defs = |word: &str| -> Vec<String> {
+            idx.by_lemma(word)
+                .into_iter()
+                .map(|id| {
+                    let w = senses.get(id as usize);
+                    let t: Vec<_> = w
+                        .iter()
+                        .flat_map(|w| &w.senses)
+                        .map(|s| s.text.as_str())
+                        .collect();
+                    t.join("|")
+                })
+                .collect()
+        };
+        assert_eq!(defs("aina"), ["ikuisesti", "paula"]);
+        assert_eq!(defs("kävely"), ["lenkki"]);
+        assert_eq!(defs("omata"), [""]);
+        let idioms = &senses.get(idx.by_lemma("viedä")[0] as usize)[0].idioms;
+        assert_eq!(idioms[0].phrase, "viedä kävely");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

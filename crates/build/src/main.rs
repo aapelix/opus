@@ -19,16 +19,11 @@ fn main() -> anyhow::Result<()> {
         "build-senses" => {
             let (jsonl, dir) = (Path::new(&args[2]), Path::new(&args[3]));
             let idx = sana_index::Index::open(dir)?;
-            let lt: Vec<(String, u32)> = (0..idx.len())
-                .map(|id| {
-                    let r = idx.rec(id as u32).unwrap();
-                    (r.lemma.to_string(), r.specs[0].tn as u32)
-                })
-                .collect();
-            let hit = sana_index::senses::build(jsonl, &lt, dir)?;
+            let b = sana_index::senses::build(jsonl, &idx, dir)?;
             println!(
-                "{hit} Wiktionary entries attached to {} Kotus entries",
-                lt.len()
+                "{} Wiktionary entries attached by inflection type, {} by word, {} left out; \
+                 {} sayings added to words",
+                b.by_type, b.by_word, b.dropped, b.sayings
             );
         }
         // harvest <data dir> <sentences.jsonl>... <out.jsonl>
