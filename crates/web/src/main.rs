@@ -17,9 +17,11 @@ use sana_index::{
     Hit, Index,
     browse::{Browse, Found, Kind, Sort},
     compound::Part,
-    forms::Out,
+    forms::{Out, Tables},
     funny::{Funny, Piece},
     harvest::{CorpusEx, Examples},
+    inflect::{self, Comparison, Mood},
+    parse,
     rewrite::{Mark, Suggestions, Thesaurus},
     rhymes::{Group, Rhymes},
     senses::{self, Senses},
@@ -119,6 +121,8 @@ struct EntryView {
     pos: String,
     types: String,
     tables: Vec<VTable>,
+    /// folded away under a title
+    more: Vec<(&'static str, Vec<VTable>)>,
     wikt: Vec<senses::Wikt>,
 }
 struct VTable {
@@ -153,15 +157,6 @@ fn part_views(ix: &AppState, parts: Option<Vec<Part>>) -> Vec<PartView> {
         .collect()
 }
 
-fn join(forms: &Out, tag: &str) -> String {
-    let mut v: Vec<&str> = forms
-        .iter()
-        .filter(|(t, _)| *t == tag)
-        .map(|(_, f)| f.as_str())
-        .collect();
-    v.dedup();
-    v.join(", ")
-}
 fn urlenc(s: &str) -> String {
     s.bytes()
         .map(|b| {
@@ -174,114 +169,183 @@ fn urlenc(s: &str) -> String {
         .collect()
 }
 
-fn noun_tables(forms: &Out) -> Vec<VTable> {
-    let get = |tag: &str| join(forms, tag);
-    let mut rows: Vec<VRow> = CASES
-        .iter()
-        .map(|(c, name)| VRow {
-            label: name,
-            cells: vec![get(&format!("{c}.sg")), get(&format!("{c}.pl"))],
-        })
-        .collect();
-    rows.push(VRow {
-        label: "instruktiivi",
-        cells: vec![String::new(), get("ins.pl")],
+fn table(
+    title: &'static str,
+    cols: &[&'static str],
+    rows: impl IntoIterator<Item = (&'static str, Vec<Vec<String>>)>,
+) -> VTable {
+    let rows = rows.into_iter().map(|(label, cells)| VRow {
+        label,
+        cells: cells.iter().map(|c| c.join(", ")).collect(),
     });
-    rows.push(VRow {
-        label: "akkusatiivi",
-        cells: vec![get("acc.sg"), get("acc.pl")],
-    });
-    rows.retain(|r| r.cells.iter().any(|c| !c.is_empty()));
-    if rows.is_empty() {
-        return vec![];
-    }
-    vec![VTable {
-        title: "",
-        cols: vec!["yksikkö", "monikko"],
-        rows,
-    }]
-}
-fn verb_tables(forms: &Out) -> Vec<VTable> {
-    use sana_index::forms::{COND, IMP, PAST, POT, PRES};
-    let get = |tag: &str| join(forms, tag);
-    let persons = ["minä", "sinä", "hän", "me", "te", "he", "passiivi"];
-    let pair = |title, cols: [&'static str; 2], sets: [&[&str; 7]; 2]| VTable {
+    VTable {
         title,
         cols: cols.to_vec(),
-        rows: (0..7)
-            .map(|i| VRow {
-                label: persons[i],
-                cells: sets.iter().map(|s| get(s[i])).collect(),
-            })
-            .collect(),
-    };
-    let list = |title, col, rows: &[(&'static str, &str)]| VTable {
-        title,
-        cols: vec![col],
         rows: rows
-            .iter()
-            .map(|(label, tag)| VRow {
-                label,
-                cells: vec![get(tag)],
-            })
+            .filter(|r| r.cells.iter().any(|c| !c.is_empty()))
             .collect(),
+    }
+}
+fn not_empty(tables: Vec<VTable>) -> Vec<VTable> {
+    tables.into_iter().filter(|t| !t.rows.is_empty()).collect()
+}
+fn all(forms: &Out, tag: &str) -> Vec<String> {
+    let mut v: Vec<String> = Vec::new();
+    for (_, f) in forms.iter().filter(|(t, _)| *t == tag) {
+        if !v.contains(f) {
+            v.push(f.clone());
+        }
+    }
+    v
+}
+
+fn noun_tables(forms: &Out) -> Vec<VTable> {
+    let get = |tag: &str| all(forms, tag);
+    let mut rows: Vec<_> = CASES
+        .iter()
+        .map(|(sg, pl, name)| (*name, vec![get(sg), get(pl)]))
+        .collect();
+    rows.push(("instruktiivi", vec![vec![], get("ins.pl")]));
+    if !get("ess.pl").is_empty() && get("acc.sg").is_empty() {
+        let com = inflect::possessive(forms, "com.pl", "nsa");
+        rows.push(("komitatiivi", vec![vec![], com]));
+    }
+    rows.push(("akkusatiivi", vec![get("acc.sg"), get("acc.pl")]));
+    not_empty(vec![table("", &["yksikkö", "monikko"], rows)])
+}
+fn comparison_table(lemma: &str, c: &Comparison) -> VTable {
+    table(
+        "Vertailu",
+        &["positiivi", "komparatiivi", "superlatiivi"],
+        [
+            (
+                "adjektiivi",
+                vec![
+                    vec![lemma.to_string()],
+                    c.comparative.clone(),
+                    c.superlative.clone(),
+                ],
+            ),
+            (
+                "adverbi",
+                vec![
+                    c.adverb.clone(),
+                    c.adverb_comparative.clone(),
+                    c.adverb_superlative.clone(),
+                ],
+            ),
+        ],
+    )
+}
+/// taloni, talosi...
+fn possessive_tables(forms: &Out) -> Vec<VTable> {
+    let cols = ["minun", "sinun", "hänen, heidän", "meidän", "teidän"];
+    let of = |tag| {
+        inflect::OWNERS
+            .iter()
+            .map(|o| inflect::possessive(forms, tag, o))
+            .collect::<Vec<_>>()
     };
-    vec![
-        pair("Indikatiivi", ["preesens", "imperfekti"], [&PRES, &PAST]),
-        pair(
-            "Konditionaali ja potentiaali",
-            ["konditionaali", "potentiaali"],
-            [&COND, &POT],
-        ),
-        list(
+    let sg = CASES.iter().map(|(sg, _, name)| (*name, of(*sg)));
+    let pl = CASES.iter().map(|(_, pl, name)| (*name, of(*pl)));
+    not_empty(vec![
+        table("Yksikkö", &cols, sg),
+        table("Monikko", &cols, pl.chain([("komitatiivi", of("com.pl"))])),
+    ])
+}
+const PERSONS: [&str; 7] = ["minä", "sinä", "hän", "me", "te", "he", "passiivi"];
+const COMMANDED: [&str; 6] = ["sinä", "hän", "me", "te", "he", "passiivi"];
+const TENSES: [&str; 4] = ["preesens", "imperfekti", "perfekti", "pluskvamperfekti"];
+
+fn negative_tables(forms: &Out) -> Vec<VTable> {
+    let no = |m, p| inflect::negative(forms, m, p);
+    let no_perfect = |m, p| inflect::negative_perfect(forms, m, p);
+    let mood = |title, m| {
+        let rows = (0..7).map(|p| (PERSONS[p], vec![no(m, p), no_perfect(m, p)]));
+        table(title, &["preesens", "perfekti"], rows)
+    };
+    let indicative = (0..7).map(|p| {
+        let cells = vec![
+            no(Mood::Present, p),
+            no(Mood::Past, p),
+            no_perfect(Mood::Present, p),
+            no_perfect(Mood::Past, p),
+        ];
+        (PERSONS[p], cells)
+    });
+    not_empty(vec![
+        table("Indikatiivi", &TENSES, indicative),
+        mood("Konditionaali", Mood::Conditional),
+        mood("Potentiaali", Mood::Potential),
+        table(
             "Imperatiivi",
-            "",
-            &[
-                ("sinä", IMP[0]),
-                ("hän", IMP[1]),
-                ("me", IMP[2]),
-                ("te", IMP[3]),
-                ("he", IMP[4]),
-                ("passiivi", IMP[5]),
-            ],
+            &[""],
+            (0..6).map(|p| (COMMANDED[p], vec![inflect::negative_imperative(forms, p)])),
         ),
-        list(
+    ])
+}
+fn verb_tables(tables: &Tables, forms: &Out) -> Vec<VTable> {
+    use sana_index::forms::{COND, IMP, PAST, POT, PRES};
+    let get = |tag: &str| all(forms, tag);
+    let perfect = |m, p| inflect::perfect(tables, forms, m, p);
+    let mood = |title, tags: [&'static str; 7], m| {
+        let rows = (0..7).map(|p| (PERSONS[p], vec![get(tags[p]), perfect(m, p)]));
+        table(title, &["preesens", "perfekti"], rows)
+    };
+    let indicative = (0..7).map(|p| {
+        let cells = vec![
+            get(PRES[p]),
+            get(PAST[p]),
+            perfect(Mood::Present, p),
+            perfect(Mood::Past, p),
+        ];
+        (PERSONS[p], cells)
+    });
+    let one = |title, rows: &[(&'static str, Vec<String>)]| {
+        table(
+            title,
+            &[""],
+            rows.iter().map(|(l, c)| (*l, vec![c.clone()])),
+        )
+    };
+    not_empty(vec![
+        table("Indikatiivi", &TENSES, indicative),
+        mood("Konditionaali", COND, Mood::Conditional),
+        mood("Potentiaali", POT, Mood::Potential),
+        one(
+            "Imperatiivi",
+            &std::array::from_fn::<_, 6, _>(|p| (COMMANDED[p], get(IMP[p]))),
+        ),
+        one(
             "Infinitiivit",
-            "",
             &[
-                ("1. infinitiivi", "inf1"),
-                ("2. inessiivi", "inf2.ine"),
-                ("2. instruktiivi", "inf2.ins"),
-                ("2. passiivi", "inf2.pass"),
-                ("3. inessiivi", "inf3.ine"),
-                ("3. elatiivi", "inf3.ela"),
-                ("3. illatiivi", "inf3.ill"),
-                ("3. adessiivi", "inf3.ade"),
-                ("3. abessiivi", "inf3.abe"),
-                ("3. instruktiivi", "inf3.ins"),
-                ("4. infinitiivi", "inf4"),
+                ("1. infinitiivi", get("inf1")),
+                ("1. pitkä muoto (hän)", inflect::long_infinitive(forms)),
+                ("2. inessiivi", get("inf2.ine")),
+                ("2. instruktiivi", get("inf2.ins")),
+                ("2. passiivi", get("inf2.pass")),
+                ("3. inessiivi", get("inf3.ine")),
+                ("3. elatiivi", get("inf3.ela")),
+                ("3. illatiivi", get("inf3.ill")),
+                ("3. adessiivi", get("inf3.ade")),
+                ("3. abessiivi", get("inf3.abe")),
+                ("3. instruktiivi", get("inf3.ins")),
+                ("4. infinitiivi", get("inf4")),
+                ("5. infinitiivi (hän)", inflect::fifth_infinitive(forms)),
             ],
         ),
-        list(
+        one(
             "Partisiipit",
-            "",
             &[
-                ("nykyisyys, aktiivi", "pcp.pres.act"),
-                ("nykyisyys, passiivi", "pcp.pres.pass"),
-                ("menneisyys, aktiivi", "pcp.past.act"),
-                ("menneisyys, passiivi", "pcp.past.pass"),
-                ("agenttipartisiippi", "pcp.agent"),
-                ("kielteinen partisiippi", "pcp.neg"),
+                ("nykyisyys, aktiivi", get("pcp.pres.act")),
+                ("nykyisyys, passiivi", get("pcp.pres.pass")),
+                ("menneisyys, aktiivi", get("pcp.past.act")),
+                ("menneisyys, passiivi", get("pcp.past.pass")),
+                ("agenttipartisiippi", get("pcp.agent")),
+                ("kielteinen partisiippi", get("pcp.neg")),
             ],
         ),
-    ]
-    .into_iter()
-    .map(|mut t| {
-        t.rows.retain(|r| r.cells.iter().any(|c| !c.is_empty()));
-        t
-    })
-    .filter(|t| !t.rows.is_empty())
-    .collect()
+    ])
 }
 
 #[derive(Deserialize)]
@@ -307,13 +371,25 @@ async fn word(
             shown = r.lemma.to_string();
         }
         let is_verb = r.specs.iter().any(|s| (52..=78).contains(&s.tn));
+        let mut more = Vec::new();
         let tables = if forms.len() <= 1 {
             vec![]
         } else if is_verb {
-            verb_tables(&forms)
+            more.push(("Kielteiset muodot", negative_tables(&forms)));
+            verb_tables(&ix.index.tables, &forms)
         } else {
-            noun_tables(&forms)
+            let mut tables = noun_tables(&forms);
+            if r.pos & parse::ADJ != 0
+                && let Some(c) = inflect::comparison(&forms, r.lemma, r.cut, &r.specs)
+            {
+                tables.push(comparison_table(r.lemma, &c));
+            }
+            if r.pos == 0 || r.pos & parse::SUBST != 0 {
+                more.push(("Omistusmuodot", possessive_tables(&forms)));
+            }
+            tables
         };
+        more.retain(|(_, t)| !t.is_empty());
         let types = r
             .specs
             .iter()
@@ -346,6 +422,7 @@ async fn word(
             pos: pos_names(r.pos),
             types,
             tables,
+            more,
             wikt,
         });
     }
@@ -398,19 +475,20 @@ async fn word(
     })
 }
 
-const CASES: [(&str, &str); 12] = [
-    ("nom", "nominatiivi"),
-    ("gen", "genetiivi"),
-    ("par", "partitiivi"),
-    ("ess", "essiivi"),
-    ("tra", "translatiivi"),
-    ("ine", "inessiivi"),
-    ("ela", "elatiivi"),
-    ("ill", "illatiivi"),
-    ("ade", "adessiivi"),
-    ("abl", "ablatiivi"),
-    ("all", "allatiivi"),
-    ("abe", "abessiivi"),
+/// Of the singular, of the plural, name.
+const CASES: [(&str, &str, &str); 12] = [
+    ("nom.sg", "nom.pl", "nominatiivi"),
+    ("gen.sg", "gen.pl", "genetiivi"),
+    ("par.sg", "par.pl", "partitiivi"),
+    ("ess.sg", "ess.pl", "essiivi"),
+    ("tra.sg", "tra.pl", "translatiivi"),
+    ("ine.sg", "ine.pl", "inessiivi"),
+    ("ela.sg", "ela.pl", "elatiivi"),
+    ("ill.sg", "ill.pl", "illatiivi"),
+    ("ade.sg", "ade.pl", "adessiivi"),
+    ("abl.sg", "abl.pl", "ablatiivi"),
+    ("all.sg", "all.pl", "allatiivi"),
+    ("abe.sg", "abe.pl", "abessiivi"),
 ];
 
 #[derive(Deserialize)]

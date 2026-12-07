@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     fs::File,
     io::{BufWriter, Write},
     path::Path,
@@ -12,8 +12,8 @@ use fst::{
 use memmap2::Mmap;
 
 use crate::{
-    forms::{Out, Tables, forms},
-    parse::{Entry, Spec, is_prefix, may_inflect, parse},
+    forms::{Out, STEM, Tables, forms},
+    parse::{ADJ, Entry, Spec, is_prefix, may_inflect, parse},
 };
 
 pub mod browse;
@@ -21,6 +21,7 @@ pub mod compound;
 pub mod forms;
 pub mod funny;
 pub mod harvest;
+pub mod inflect;
 pub mod old;
 pub mod parse;
 pub mod rewrite;
@@ -117,6 +118,7 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
         }
     }
 
+    let lemmas: HashSet<String> = entries.iter().map(|e| norm(e.lemma)).collect();
     let mut pairs: Vec<(String, u32)> = Vec::with_capacity(entries.len() * 20);
     for (id, e) in entries.iter().enumerate() {
         if is_prefix(e.lemma) {
@@ -124,8 +126,20 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
         }
         pairs.push((norm(e.lemma), id as u32));
         let (cut, specs, front) = &rows[id];
-        for (_, f) in entry_forms(&tables, e.lemma, *cut, specs, *front) {
-            pairs.push((norm(&f), id as u32));
+        let fs = entry_forms(&tables, e.lemma, *cut, specs, *front);
+        if e.pos & ADJ != 0
+            && let Some(c) = inflect::comparison(&fs, e.lemma, *cut, specs)
+        {
+            // vanhempi and aikaisemmin are words of their own
+            let own = |f: &str| lemmas.contains(&norm(f));
+            for f in c.all_forms(&tables, own) {
+                pairs.push((norm(&f), id as u32));
+            }
+        }
+        for (tag, f) in fs {
+            if tag != STEM {
+                pairs.push((norm(&f), id as u32));
+            }
         }
     }
     pairs.sort_unstable();
@@ -343,6 +357,19 @@ impl Index {
         if let Some(v) = self.forms.get(key.as_bytes()) {
             self.push_hits(&key, v, &mut hits);
             hits.sort_by_key(|h| norm(&h.lemma) != key);
+            return hits;
+        }
+        // talossani, talossakin
+        for a in rewrite::analyse(self, &key) {
+            if let Some(r) = self.rec(a.id)
+                && hits.iter().all(|h: &Hit| h.lemma != r.lemma)
+            {
+                hits.push(Hit {
+                    id: a.id,
+                    lemma: r.lemma.to_string(),
+                    form: key.clone(),
+                });
+            }
         }
         hits
     }

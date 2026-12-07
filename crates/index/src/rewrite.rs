@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet};
 use serde::Serialize;
 
 use crate::{
-    Index, Rec,
-    forms::{forms, is_back, participles},
+    Index,
+    forms::{STEM, forms, is_back, participles},
     harvest::{Examples, is_verb, possessive_stems},
     norm,
     parse::*,
@@ -131,14 +131,6 @@ pub(crate) fn all_forms(idx: &Index, id: u32) -> Forms {
     all
 }
 
-/// Words whose k is missing from the dictionary form, like "hylätä": "hylkään". `forms` cannot put it
-/// back, so they are not to be offered.
-fn loses_k(r: &Rec) -> bool {
-    r.specs.iter().any(|s| {
-        s.av == b'D' && matches!(s.tn, 32..=35 | 41 | 43 | 44 | 48 | 49 | 66 | 67 | 72..=75)
-    })
-}
-
 fn drop_chars(s: &str, n: usize) -> &str {
     s.char_indices()
         .rev()
@@ -154,14 +146,14 @@ fn harmony(word: &str, back: &str) -> String {
 }
 
 /// "talossa" -> "talossani". `all` has the word's other forms: some endings go on another stem.
-fn with_possessive(all: &Forms, tag: Tag, form: &str, suffix: &str) -> Option<String> {
+pub(crate) fn with_possessive(all: &Forms, tag: Tag, form: &str, suffix: &str) -> Option<String> {
     let case = tag.0.split_once('.').filter(|_| tag.1.is_empty())?.0;
     let stem = match tag.0 {
         // katu, kadun, kadut -> katuni
-        "nom.sg" | "gen.sg" | "nom.pl" => {
-            let ess = &all.iter().find(|(t, _)| t.0 == "ess.sg")?.1;
-            drop_chars(ess, 2).to_string()
-        }
+        "nom.sg" | "gen.sg" | "nom.pl" => match all.iter().find(|(t, _)| t.0 == "ess.sg") {
+            Some((_, ess)) => drop_chars(ess, 2).to_string(),
+            None => all.iter().find(|(t, _)| t.0 == STEM)?.1.clone(),
+        },
         _ => match case {
             "ill" | "gen" => form.strip_suffix('n')?.to_string(),
             "tra" => format!("{}e", form.strip_suffix('i')?),
@@ -476,9 +468,6 @@ impl Thesaurus {
         for id in ids {
             let Some(r) = idx.rec(id) else { continue };
             if r.pos != 0 && pos != 0 && r.pos & pos == 0 {
-                continue;
-            }
-            if loses_k(&r) {
                 continue;
             }
             let all = all_forms(idx, id);

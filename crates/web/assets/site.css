@@ -956,6 +956,10 @@ table {
     text-align: left;
 }
 
+.forms summary {
+    margin: 14px 0;
+}
+
 caption {
     padding: 12px 14px;
     color: var(--muted);

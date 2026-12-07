@@ -842,7 +842,9 @@ mod tests {
                 "laskettelet auton"
             ]
         );
-        assert!(got.iter().all(|p| p.1.len() < 2)); // no insults
+        // no insults
+        let mut all = got.iter().flat_map(|p| &p.1);
+        assert!(all.all(|o| !norm(&o.text).contains("rotisko")));
     }
 
     #[test]

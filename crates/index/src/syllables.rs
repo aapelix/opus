@@ -81,6 +81,13 @@ fn simple(word: &str, out: &mut Vec<String>) {
     );
 }
 
+/// How many syllables a word that is not a compound has.
+pub(crate) fn count(word: &str) -> usize {
+    let mut out = Vec::new();
+    simple(word, &mut out);
+    out.len()
+}
+
 impl Index {
     /// Byte offsets where a new part of a compound starts.
     fn seams(&self, word: &str, id: Option<u32>, depth: usize) -> Vec<usize> {

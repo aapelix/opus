@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "_examples.html" as ex %}
 {% import "_parts.html" as pt %}
+{% import "_table.html" as tb %}
 {% block title %}{{ lemma }} – sana{% endblock %}
 {% block content %}
 {% include "_header.html" %}
@@ -70,14 +71,11 @@
 <section>
     <h3 class="sub">Taivutus</h3>
     {% if e.tables.is_empty() %}<p class="note">Taivutustaulukkoa ei ole vielä.</p>{% endif %}
-    {% for t in e.tables %}
-    <div class="scroll" role="region" aria-label="Taivutusmuodot" tabindex="0"><table>
-        {% if !t.title.is_empty() %}<caption>{{ t.title }}</caption>{% endif %}
-        <thead><tr><th scope="col">Muoto</th>{% for c in t.cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
-        <tbody>
-        {% for r in t.rows %}<tr><th scope="row">{{ r.label }}</th>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
-        </tbody>
-    </table></div>
+    {% for t in e.tables %}{% call tb::one(t) %}{% endcall %}{% endfor %}
+    {% for m in e.more %}
+    <details class="more forms"><summary>{{ m.0 }}</summary>
+    {% for t in m.1 %}{% call tb::one(t) %}{% endcall %}{% endfor %}
+    </details>
     {% endfor %}
 </section>
 {% endfor %}
