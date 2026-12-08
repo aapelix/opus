@@ -53,8 +53,8 @@ pub struct Sense {
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct Wikt {
     pub word: String,
-    /// part of speech, for matching only: pages show the Kotus one
-    #[serde(default, skip_serializing)]
+    /// part of speech, for matching and telling senses apart: pages show the Kotus one
+    #[serde(default)]
     pub pos: String,
     #[serde(default)]
     pub r#type: Option<u32>,
@@ -90,24 +90,26 @@ pub struct IdiomEx {
     pub source: Option<String>,
 }
 
+/// A Wiktionary part of speech as Kotus ones.
+pub(crate) fn kotus_pos(wikt: &str) -> u16 {
+    use crate::parse::*;
+    match wikt {
+        "subst" => SUBST,
+        "adj" => ADJ,
+        "verb" => VERB | NEG,
+        "adv" | "part" => ADV,
+        "pron" => PRON,
+        "num" => NUM,
+        "interj" => INTERJ,
+        "prep" | "postp" => PREP | POSTP,
+        "conj" => CONJ,
+        "abbr" => ABBR,
+        _ => 0,
+    }
+}
 /// Whether a Wiktionary part of speech can be the Kotus one.
 fn same_pos(wikt: &str, kotus: u16) -> bool {
-    use crate::parse::*;
-    kotus
-        & match wikt {
-            "subst" => SUBST,
-            "adj" => ADJ,
-            "verb" => VERB | NEG,
-            "adv" | "part" => ADV,
-            "pron" => PRON,
-            "num" => NUM,
-            "interj" => INTERJ,
-            "prep" | "postp" => PREP | POSTP,
-            "conj" => CONJ,
-            "abbr" => ABBR,
-            _ => 0,
-        }
-        != 0
+    kotus & kotus_pos(wikt) != 0
 }
 
 /// Entry for a record whose inflection type is missing or not the one Kotus gives.

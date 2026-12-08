@@ -20,6 +20,7 @@ pub mod browse;
 pub mod compound;
 pub mod forms;
 pub mod funny;
+pub mod grammar;
 pub mod harvest;
 pub mod inflect;
 pub mod old;

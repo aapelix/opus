@@ -1,10 +1,12 @@
 use crate::{
-    Index, Rec, norm, old,
+    Index, Rec,
+    grammar::{self, Grammar},
+    norm, old,
     senses::Senses,
-    wsd::{self, Lemmas, Space, tokens},
+    wsd::{self, Context, Def, Lemmas, Space, tokens},
 };
 use serde::Deserialize;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::{
     fs::File,
@@ -33,9 +35,15 @@ fn is_old(kind: &str) -> bool {
 
 /// Examples kept per sense (and for the sentences whose sense stays unknown).
 const PER_SENSE: usize = 8;
-const PER_UNKNOWN: usize = 5;
+const PER_UNKNOWN: usize = 12;
+/// The same for words that have no definitions at all.
+const PER_UNDEFINED: usize = 5;
 /// Sentences per word and source that get a sense; the best of them are kept.
 const POOL: usize = 40;
+/// One sentence in this many teaches the grammar.
+const LESSON: usize = 8;
+/// Sentences it takes to know what an article is about.
+const ARTICLE: usize = 4;
 const RECOGNISED: f32 = 0.7;
 const RECOGNISED_OLD: f32 = 0.5;
 
@@ -70,6 +78,7 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
     let mut kept: Vec<Kept> = Vec::new();
     let mut best: BTreeMap<String, Vec<Vec<Cand>>> = BTreeMap::new(); // lemma -> source rank -> candidates
     let mut lem = Lemmas::new(idx);
+    let mut grammar = Grammar::default();
     let mut seen = 0;
 
     let mut lines = Vec::new();
@@ -150,6 +159,9 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
             score -= 30;
         }
         let id = kept.len();
+        if id % LESSON == 0 {
+            grammar.read(idx, &s.text);
+        }
         let rank = rank(&s.kind);
         kept.push(Kept {
             bag: lem.bag(&s.text),
@@ -190,12 +202,19 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
     }
     let space = Space::train(idx.len(), &bags);
     drop(bags);
+    let (model, test) = wsd::learn(idx, senses, &space, &mut lem);
+    let mut articles: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (i, k) in kept.iter().enumerate() {
+        if k.rank == rank("wikipedia") {
+            articles.entry(&k.source).or_default().push(i);
+        }
+    }
 
     let mut w = BufWriter::new(File::create(out)?);
     let (mut weak_only, mut with_sense, mut without_sense) = (0, 0, 0);
     for (lemma, pools) in &best {
         let target = idx.by_lemma(lemma).first().copied().unwrap_or(u32::MAX);
-        let (defs, under) = wsd::definitions(idx, senses, lemma);
+        let defs = wsd::definitions(idx, senses, lemma);
         let bags = wsd::sense_bags(&space, &mut lem, target, &defs);
         let mut count = vec![0; defs.len()];
         let mut unknown = 0;
@@ -203,20 +222,54 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
         // Display order, so each sense fills up with its highest-ranked sources first; within one source
         // the surest come first, then (always, when there is only one sense) the best-scored.
         let mut placed: Vec<(&Cand, Option<usize>, f32)> = Vec::new();
+        let sayings: Vec<Vec<u32>> = idx
+            .by_lemma(lemma)
+            .iter()
+            .flat_map(|&id| senses.get(id as usize))
+            .flat_map(|w| w.idioms)
+            .map(|i| {
+                let mut b = lem.bag(&i.phrase);
+                b.retain(|&w| w != target && space.tells(w));
+                b
+            })
+            .filter(|b| !b.is_empty())
+            .collect();
         for c in pools.iter().flatten() {
             let k = &kept[c.id];
-            // dated and figurative senses are as likely as any in a 19th-century text
-            let modern = k.rank > rank("sananlasku");
-            let fits: Vec<usize> = (0..bags.len())
-                .filter(|&i| under[i].iter().any(|e| c.ids.contains(e)))
-                .collect();
-            let some: Vec<_> = fits.iter().map(|&i| &bags[i]).collect();
-            match wsd::choose(&space, &some, &k.bag, target, modern) {
-                Some((i, lead)) if wsd::sure(i, lead, modern) => {
-                    placed.push((c, Some(fits[i]), lead))
-                }
-                _ => placed.push((c, None, 0.0)),
+            let mut fits = candidates(idx, &mut grammar, &defs, c, &k.text);
+            // a saying means what it means, whatever its words do
+            let said = |s: &Vec<u32>| s.iter().all(|w| k.bag.binary_search(w).is_ok());
+            if is_name(lemma, &c.surface, &k.text) || defs.len() > 1 && sayings.iter().any(said) {
+                fits.clear();
             }
+            let chosen = match fits.len() {
+                0 => None,
+                1 => Some((0, f32::INFINITY)),
+                _ => {
+                    let article = articles
+                        .get(k.source.as_str())
+                        .filter(|a| a.len() >= ARTICLE);
+                    let article = article.map(|a| {
+                        let mut bag: Vec<u32> = a
+                            .iter()
+                            .flat_map(|&i| kept[i].bag.iter().copied())
+                            .collect();
+                        bag.extend(lem.bag(&k.source));
+                        bag.sort_unstable();
+                        bag.dedup();
+                        Context::of_bag(&space, target, bag)
+                    });
+                    let context = Context::new(&space, &mut lem, target, &k.text);
+                    let some: Vec<_> = fits.iter().map(|&i| &bags[i]).collect();
+                    // dated and figurative senses are as likely as any in a 19th-century text
+                    let modern = k.rank > rank("sananlasku");
+                    model.choose(&space, &some, &context, article.as_ref(), target, modern)
+                }
+            };
+            placed.push(match chosen {
+                Some((i, p)) => (c, Some(fits[i]), p),
+                None => (c, None, 0.0),
+            });
         }
         placed.sort_by(|a, b| {
             let r = |x: &Cand| kept[x.id].rank;
@@ -226,6 +279,7 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
             let k = &kept[c.id];
             let (n, cap) = match sense {
                 Some(i) => (&mut count[i], PER_SENSE),
+                None if defs.is_empty() => (&mut unknown, PER_UNDEFINED),
                 None => (&mut unknown, PER_UNKNOWN),
             };
             if *n >= cap {
@@ -256,8 +310,69 @@ pub fn run(idx: &Index, senses: &Senses, inputs: &[PathBuf], out: &Path) -> anyh
         weak_only,
         with_sense,
         without_sense,
-        test: wsd::evaluate(idx, senses, &space, &mut lem),
+        test,
     })
+}
+
+/// The definitions a sentence can illustrate, going by the form of the word and the grammar around it.
+fn candidates(idx: &Index, g: &mut Grammar, defs: &[Def], c: &Cand, text: &str) -> Vec<usize> {
+    let under = |d: &Def| d.under.iter().any(|e| c.ids.contains(e));
+    let mut fits: Vec<usize> = (0..defs.len()).filter(|&i| under(&defs[i])).collect();
+    let defined = |id: u32| defs.iter().any(|d| d.under.contains(&id));
+    // the parts of speech of each entry: those it has definitions for, if any
+    let entries: Vec<(u32, u8)> = c
+        .ids
+        .iter()
+        .map(|&id| {
+            let own = defs.iter().filter(|d| d.under.contains(&id));
+            match own.fold(0, |all, d| all | d.classes) {
+                0 => (id, grammar::classes(idx.rec(id).map_or(0, |r| r.pos))),
+                all => (id, all),
+            }
+        })
+        .collect();
+    let mut all: Vec<u8> = entries.iter().map(|e| e.1).collect();
+    all.extend(fits.iter().map(|&i| defs[i].classes));
+    let mut class = u8::MAX;
+    if all.iter().any(|x| *x != all[0]) && !all.contains(&0) {
+        match g.class(idx, text, &c.surface, &entries) {
+            Some(x) => class = x,
+            None => return vec![],
+        }
+        let entry = |id: &u32| entries.iter().any(|e| e.0 == *id && e.1 & class != 0);
+        fits.retain(|&i| defs[i].classes & class != 0 && defs[i].under.iter().any(entry));
+    }
+    // "erityisesti metsäkuusi": the wider sense just before it is right too
+    let narrows = |i: usize| {
+        let t = defs[i].sense.text.trim_start_matches('(').to_lowercase();
+        ["erityisesti ", "etenkin ", "varsinkin "]
+            .iter()
+            .any(|w| t.starts_with(w))
+    };
+    let all = fits.clone();
+    fits.retain(|&i| i == 0 || !narrows(i) || !all.contains(&(i - 1)));
+    // it may as well be the homonym that has no definition
+    let blank = |e: &(u32, u8)| !defined(e.0) && (class == u8::MAX || e.1 & class != 0);
+    if entries.iter().any(blank) {
+        fits.clear();
+    }
+    fits
+}
+
+/// Kuusi in the middle of a sentence is someone's name.
+fn is_name(lemma: &str, surface: &str, text: &str) -> bool {
+    if lemma.starts_with(char::is_uppercase) {
+        return false;
+    }
+    let Some(at) = text
+        .split(|c: char| !(c.is_alphabetic() || c == '-'))
+        .find(|w| norm(w.trim_matches('-')) == surface)
+    else {
+        return false;
+    };
+    let before = text[..at.as_ptr() as usize - text.as_ptr() as usize].trim_end();
+    at.trim_matches('-').starts_with(char::is_uppercase)
+        && before.ends_with(|c: char| c.is_alphanumeric() || ",;)".contains(c))
 }
 
 #[derive(Deserialize, Clone, Debug)]
@@ -373,5 +488,19 @@ impl Examples {
     }
     pub fn iter(&self) -> impl Iterator<Item = (&str, &CorpusEx)> {
         (0..self.all.len()).map(|i| self.at(i))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert!(is_name("kuusi", "kuusi", "Sen kirjoitti Matti Kuusi."));
+        assert!(!is_name("kuusi", "kuusi", "Kuusi humisi."));
+        assert!(!is_name("kuusi", "kuusi", "Hän sanoi: \"Kuusi humisi.\""));
+        assert!(!is_name("kuusi", "kuusi", "Siellä humisi kuusi."));
+        assert!(!is_name("Suomi", "suomi", "Se on Suomi."));
     }
 }
