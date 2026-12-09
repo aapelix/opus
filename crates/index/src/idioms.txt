@@ -1,6 +1,6 @@
 # Idioms for everyday words, on top of Wiktionary's.
 # "word | idiom": inflects like the word. More words on the left have to follow it as they are.
-# "~ juosta jolkottaa": the second verb inflects. "= as written | as written"; EI is en, et, ei...
+# "~ juosta jolkottaa": the second verb inflects. "= as written | as written"; EI is en, et, ei...; EI3 is only "ei"
 
 ~ juosta jolkottaa
 ~ juosta kirmata
@@ -307,7 +307,7 @@ kiireinen | kiireinen kuin kananpoika kuumalla hellalla
 = EI ymmärrä | EI ymmärrä hölkäsen pöläystä
 = EI osaa | EI osaa kissan vertaa
 = EI välitä | EI välitä tippaakaan
-= EI kiinnosta | EI kiinnosta kuin kilo paskaa
+= EI3 kiinnosta | EI3 kiinnosta kuin kilo paskaa
 = EI jaksa | EI jaksa enää kissan häntää nostaa
 = rahaa ei ole | kukkarossa asuu hämähäkki
 = ei ole rahaa | on kukkarossa pelkkiä hämähäkkejä
@@ -3096,15 +3096,15 @@ tuli | punainen kukko
 = EI välitä | EI välitä pätkän vertaa
 = EI välitä | EI välitä hevon kukkua
 = EI välitä | EI välitä pennin vertaa
-= EI kiinnosta | EI kiinnosta tippaakaan
-= EI kiinnosta | EI kiinnosta pätkääkään
-= EI kiinnosta | EI kiinnosta pennin vertaa
-= EI kiinnosta | EI kiinnosta kuin kilo kiviä
+= EI3 kiinnosta | EI3 kiinnosta tippaakaan
+= EI3 kiinnosta | EI3 kiinnosta pätkääkään
+= EI3 kiinnosta | EI3 kiinnosta pennin vertaa
+= EI3 kiinnosta | EI3 kiinnosta kuin kilo kiviä
 = EI jaksa | EI jaksa enää sormeakaan nostaa
 = EI jaksa | EI jaksa pahaista askeltakaan
 = EI jaksa | EI jaksa millään
 = EI jaksa | EI jaksa edes ajatella
-= EI usko | EI usko ennen kuin näkee
+= EI3 usko | EI3 usko ennen kuin näkee
 = EI usko | EI usko pätkääkään
 = EI usko | EI usko vaikka vannottaisiin
 = EI pidä | EI pidä tippaakaan
@@ -3122,8 +3122,8 @@ tuli | punainen kukko
 = EI toimi | EI toimi sitten millään
 = EI toimi | EI toimi enempää kuin rikkinäinen kello
 = EI toimi | EI toimi alkuunkaan
-= EI auta | EI auta itku markkinoilla
-= EI auta | EI auta edes rukous
+= EI3 auta | EI3 auta itku markkinoilla
+= EI3 auta | EI3 auta edes rukous
 = EI auta | EI auta pätkääkään
 = EI onnistu | EI onnistu kirveelläkään
 = EI onnistu | EI onnistu sitten millään

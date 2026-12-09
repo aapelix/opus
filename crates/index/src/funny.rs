@@ -101,6 +101,27 @@ const SLOTS: &[&str] = &[
     "joku", "jokin", "jku", "jkin", "jk", "jnk", "jnkn", "jtk", "jstk", "jkn", "tms", "esim",
 ];
 
+/// The verb of negation, which the tables do not inflect.
+const NOT: &[&str] = &[
+    "en",
+    "et",
+    "ei",
+    "emme",
+    "ette",
+    "eivät",
+    "enkä",
+    "etkä",
+    "eikä",
+    "emmekä",
+    "ettekä",
+    "eivätkä",
+    "älä",
+    "älkää",
+    "älköön",
+    "älkäämme",
+    "älkööt",
+];
+
 /// Verbs whose nominative is not an object.
 const INTRANSITIVE: &[&str] = &[
     "olla",
@@ -365,18 +386,39 @@ impl Funny {
             return false;
         };
         if let Some(left) = left.strip_prefix("= ") {
-            let persons = ["en", "et", "ei", "emme", "ette", "eivät"];
-            let persons = if left.contains("EI") {
+            // the negation of each person, and the possessive suffix that goes with it
+            let persons = [
+                ("en", Some("ni")),
+                ("et", Some("si")),
+                ("ei", None),
+                ("emme", Some("mme")),
+                ("ette", Some("nne")),
+                ("eivät", None),
+            ];
+            let persons = if left.contains("EI3") {
+                &persons[2..3]
+            } else if left.contains("EI") {
                 &persons[..]
             } else {
-                &[""]
+                &[("", None)]
             };
-            for ei in persons {
-                let left = left.replace("EI", ei);
+            for (ei, own) in persons {
+                let left = left.replace("EI3", ei).replace("EI", ei);
                 let mut words = left.split_whitespace().map(str::to_string);
                 let first = words.next().unwrap_or_default();
-                let way = (words.collect(), right.replace("EI", ei));
-                self.fixed.entry(first).or_default().push(way);
+                let mut right = right.replace("EI3", ei).replace("EI", ei);
+                // "en näe nenääni pidemmälle"
+                if let Some(own) = own {
+                    let said: Vec<String> = right
+                        .split(' ')
+                        .map(|w| in_person(idx, w, own).unwrap_or_else(|| w.to_string()))
+                        .collect();
+                    right = said.join(" ");
+                }
+                self.fixed
+                    .entry(first)
+                    .or_default()
+                    .push((words.collect(), right));
             }
             return true;
         }
@@ -396,11 +438,20 @@ impl Funny {
         word: &str,
         about: &str,
         a: &Analysis,
+        not: Option<&str>,
     ) -> Option<String> {
         let mut p = i.phrase.clone();
         match i.way {
             Way::Fixed => {}
-            Way::Double => p[1] = t.inflect(idx, &p[1], VERB, a).into_iter().next()?,
+            Way::Double => {
+                let second = t.inflect(idx, &p[1], VERB, a).into_iter().next()?;
+                // "istua nökötti", but not "istua nököttämään" or "istua nököttänyt"
+                if personal(a.tags[0].0) {
+                    p[1] = second;
+                } else {
+                    p = vec![second];
+                }
+            }
             Way::Simile => p[0] = norm(word),
             Way::Verb => {
                 let verb = p[0].clone();
@@ -414,25 +465,50 @@ impl Funny {
                         _ => f,
                     }
                 };
-                // "heittää lusikka nurkkaan", but "heitti lusikan nurkkaan"
-                if takes_genitive(a.tags[0].0) && !INTRANSITIVE.contains(&verb.as_str()) {
-                    let gen_sg = Analysis {
-                        id: a.id,
-                        tags: vec![("gen.sg", "")],
-                        endings: Endings::default(),
+                // "heitti lusikan nurkkaan", "heitä lusikka nurkkaan", "ei heittänyt lusikkaa"
+                if !INTRANSITIVE.contains(&verb.as_str()) {
+                    let case = object_case(a.tags[0].0, not.is_some());
+                    let nominal = |w: &String| {
+                        analyse(idx, w).iter().any(|x| {
+                            x.tags.iter().any(|t| t.0.starts_with("pcp"))
+                                || idx.rec(x.id).is_some_and(|r| r.pos & (SUBST | ADJ) != 0)
+                        })
                     };
-                    for w in &mut p[1..] {
-                        let pos = pos_of(idx, w);
-                        if pos & (SUBST | ADJ) == 0 || pos & (ADV | PREP | POSTP) != 0 {
+                    // the object up to its noun, all in the new case, or none of it
+                    let mut new = Vec::new();
+                    for k in 1..p.len() {
+                        let Some((f, noun, genitive)) = as_object(idx, &p[k], case) else {
                             break;
-                        }
-                        *w = t.inflect(idx, w, pos, &gen_sg).into_iter().next()?;
-                        if pos & ADJ == 0 {
+                        };
+                        new.push(f);
+                        if noun {
+                            // "patologin pöydälle" is no object, but a genitive before a noun
+                            if genitive && p.get(k + 1).is_some_and(nominal) {
+                                new.clear();
+                            }
                             break;
                         }
                     }
+                    for (k, f) in new.into_iter().enumerate() {
+                        p[k + 1] = f;
+                    }
                 }
-                let person = a.tags[0].0.rsplit('.').next().unwrap_or("");
+                // "menettää päänsä ja rakastua": both verbs take the form
+                for k in 2..p.len() {
+                    if p[k - 1] == "ja" && pos_of(idx, &p[k]) & VERB != 0 {
+                        p[k] = t.inflect(idx, &p[k], VERB, a).into_iter().next()?;
+                    }
+                }
+                // "en auta" is of the first person, though "auta" alone is of the second
+                // ("enkä" is "en" and "kä")
+                let person = match not.map(|w| w.trim_end_matches("kä")) {
+                    Some("en") => "1sg",
+                    Some("et" | "älä") => "2sg",
+                    Some("emme" | "älkäämme") => "1pl",
+                    Some("ette" | "älkää") => "2pl",
+                    Some(_) => "3",
+                    None => a.tags[0].0.rsplit('.').next().unwrap_or(""),
+                };
                 let own = match person {
                     "1sg" => Some("ni"),
                     "2sg" => Some("si"),
@@ -456,9 +532,11 @@ impl Funny {
                     tags: a.tags.clone(),
                     endings: Endings::default(),
                 };
-                for w in &mut p[..n] {
-                    if pos_of(idx, w) & ADJ != 0 {
-                        *w = t.inflect(idx, w, ADJ, &bare).into_iter().next()?;
+                // from the noun leftwards, while they agree: "seitsemän päivän urakan"
+                for w in p[..n].iter_mut().rev() {
+                    match agree(t, idx, w, &bare) {
+                        Some(f) => *w = f,
+                        None => break,
                     }
                 }
             }
@@ -569,18 +647,44 @@ impl Funny {
                 continue;
             };
             let clause = clause_around(text, &spans, k);
-            let finite = clause.filter(|&j| j != k).any(|j| {
-                cache[&text[spans[j].0..spans[j].1]].iter().any(|x| {
+            let at = |j: usize| &cache[&text[spans[j].0..spans[j].1]];
+            let finite = clause.clone().filter(|&j| j != k).any(|j| {
+                at(j).iter().any(|x| {
                     idx.rec(x.id).is_some_and(|r| r.pos & NEG != 0)
                         || x.tags.iter().all(|t| {
                             t.1.is_empty()
-                                && ["pres.", "past.", "cond.", "pot."]
+                                && ["pres.", "past.", "cond.", "pot.", "imp."]
                                     .iter()
                                     .any(|p| t.0.starts_with(p))
                         })
                 })
             });
-            let readings: Vec<Analysis> = readings.into_iter().map(|r| settle(r, finite)).collect();
+            // "merkitä vasat ja erottaa": the same form as the verb it is joined to
+            let joined = k > clause.start
+                && matches!(
+                    norm(&text[spans[k - 1].0..spans[k - 1].1]).as_str(),
+                    "ja" | "tai" | "sekä"
+                )
+                && (clause.start..k - 1).rev().find_map(|j| {
+                    let verbs: Vec<_> = at(j)
+                        .iter()
+                        .filter(|x| idx.rec(x.id).is_some_and(|r| is_verb(&r)))
+                        .collect();
+                    (!verbs.is_empty()).then(|| verbs.iter().all(|x| x.tags == [("inf1", "")]))
+                }) == Some(true);
+            // "ei heittänyt": its object is in the partitive
+            let not = (clause.start..k).rev().find_map(|j| {
+                let w = norm(&text[spans[j].0..spans[j].1]);
+                let neg = NOT.contains(&w.as_str())
+                    || at(j)
+                        .iter()
+                        .any(|x| idx.rec(x.id).is_some_and(|r| r.pos & NEG != 0));
+                neg.then_some(w)
+            });
+            let readings: Vec<Analysis> = readings
+                .into_iter()
+                .map(|r| settle(r, finite || joined))
+                .collect();
 
             let predicate = spans.get(k + 1).is_none_or(|s| {
                 let gap = &text[b..s.0];
@@ -599,7 +703,7 @@ impl Funny {
                     continue;
                 };
                 for r in &readings {
-                    if let Some(s) = self.say(t, idx, i, word, &lemma, r) {
+                    if let Some(s) = self.say(t, idx, i, word, &lemma, r, not.as_deref()) {
                         // more of the text explained is a better match
                         if to > end {
                             options.clear();
@@ -727,6 +831,21 @@ fn add(options: &mut Vec<Choice>, text: String, weight: u32) {
 
 /// "päästään" -> "päästäni"
 fn in_person(idx: &Index, w: &str, possessive: &'static str) -> Option<String> {
+    // "nauroi katketakseen" -> "nauroin katketakseni"
+    if let Some(verb) = w.strip_suffix("kseen")
+        && analyse(idx, verb)
+            .iter()
+            .any(|a| a.tags.contains(&("inf1", "")))
+    {
+        return Some(format!("{verb}kse{possessive}"));
+    }
+    // "seinään" is into a wall, not his wall
+    if analyse(idx, w)
+        .iter()
+        .any(|a| a.endings.possessive.is_none())
+    {
+        return None;
+    }
     let a = analyse_possessive(idx, w, None)
         .into_iter()
         .find(|a| a.endings.possessive == Some("nsa"))?;
@@ -739,11 +858,133 @@ fn in_person(idx: &Index, w: &str, possessive: &'static str) -> Option<String> {
     spell(&all, *tag, form, endings)
 }
 
-fn takes_genitive(tag: &str) -> bool {
-    let personal = ["pres.", "past.", "cond.", "pot."]
+/// "heikompi" or "siunattu" in front of a noun, in the noun's form. None if it does not agree
+/// with the noun: "Suomen kesä".
+fn agree(t: &Thesaurus, idx: &Index, w: &str, a: &Analysis) -> Option<String> {
+    let case = a.tags.first()?.0;
+    let pos = pos_of(idx, w);
+    if pos & (ADJ | PRON) != 0 {
+        return t.inflect(idx, w, pos & (ADJ | PRON), a).into_iter().next();
+    }
+    if pos != 0 {
+        return None;
+    }
+    let found = analyse(idx, w);
+    // heikompi: the dictionary has it as a form of "heikko"
+    if w.ends_with("mpi") && found.is_empty() && !idx.lookup(w).is_empty() {
+        let spec = Spec {
+            tn: 16,
+            av: b'H',
+            flags: 0,
+        };
+        let all = crate::forms::forms(&idx.tables, w, spec);
+        return all.into_iter().find(|x| x.0 == case).map(|x| x.1);
+    }
+    // a participle: siunattu, siunatun
+    for x in found {
+        if let Some(pcp) = x
+            .tags
+            .iter()
+            .find(|t| t.0.starts_with("pcp") && t.1 == "nom.sg")
+        {
+            let all = all_forms(idx, x.id);
+            if let Some((_, f)) = all.iter().find(|(t, _)| t.0 == pcp.0 && t.1 == case) {
+                return Some(f.clone());
+            }
+        }
+    }
+    None
+}
+
+/// A form of a person, in the active: "puhuin", "puhuisitte".
+fn personal(tag: &str) -> bool {
+    let finite = ["pres.", "past.", "cond.", "pot."]
         .iter()
         .any(|m| tag.starts_with(m));
-    personal && !tag.ends_with("pass") || tag == "pcp.past.act"
+    finite && !tag.ends_with("pass")
+}
+
+/// The case of a whole object after this form of a verb.
+fn object_case(tag: &str, negated: bool) -> &'static str {
+    // "kylmää pierua päästämätön", "kuvettaan kaivamatta"
+    if negated || tag == "pcp.neg" || tag == "inf3.abe" {
+        "par"
+    } else if tag.contains("pass") || matches!(tag, "imp.2sg" | "imp.1pl" | "imp.2pl") {
+        "nom"
+    } else {
+        "gen"
+    }
+}
+
+const CASES: [&str; 6] = ["nom.sg", "gen.sg", "par.sg", "nom.pl", "gen.pl", "par.pl"];
+
+/// A word of an idiom's object in `case`: "pitkä korsi", "pitkän korren" or "pitkää kortta". Also
+/// whether it is the noun, after which the object ends, and whether it was only a genitive. None
+/// if it is no part of an object.
+fn as_object(idx: &Index, w: &str, case: &str) -> Option<(String, bool, bool)> {
+    // a plural object is the same in the genitive: "ottaa jalat alleen", "otti jalat alleen"
+    let to = |number: &str| {
+        let c = if case == "gen" && number == "pl" {
+            "nom"
+        } else {
+            case
+        };
+        CASES.into_iter().find(|t| *t == format!("{c}.{number}"))
+    };
+    // heikompi, heikomman: the tables do not have the comparatives
+    for end in ["mpi", "mman", "mmän"] {
+        if let Some(stem) = w.strip_suffix(end)
+            && analyse(idx, w).is_empty()
+            && !idx.lookup(w).is_empty()
+        {
+            let spec = Spec {
+                tn: 16,
+                av: b'H',
+                flags: 0,
+            };
+            let all = crate::forms::forms(&idx.tables, &format!("{stem}mpi"), spec);
+            let f = all.into_iter().find(|x| Some(x.0) == to("sg"))?;
+            return Some((f.1, false, end != "mpi"));
+        }
+    }
+    let found = analyse(idx, w);
+    // "läpi sormien": not a hole
+    if found.iter().any(|r| {
+        idx.rec(r.id)
+            .is_some_and(|r| r.pos & (ADV | PREP | POSTP) != 0)
+    }) {
+        return None;
+    }
+    // "kätensä" is as much a nominative as a genitive
+    let tags = || {
+        found
+            .iter()
+            .flat_map(|r| &r.tags)
+            .map(|t| if t.1.is_empty() { t.0 } else { t.1 })
+    };
+    let genitive = tags().any(|t| t == "gen.sg") && !tags().any(|t| t.starts_with("nom."));
+    for r in found {
+        let Some(rec) = idx.rec(r.id) else { continue };
+        for tag in &r.tags {
+            let pcp = tag.0.starts_with("pcp");
+            let form = if pcp { tag.1 } else { tag.0 };
+            if !pcp && rec.pos & (SUBST | ADJ) == 0
+                || !["nom.sg", "gen.sg", "nom.pl"].contains(&form)
+            {
+                continue;
+            }
+            let Some(new) = to(&form[4..]) else { continue };
+            let new_tag = if pcp { (tag.0, new) } else { (new, "") };
+            let all = all_forms(idx, r.id);
+            let Some((_, f)) = all.iter().find(|(t, _)| *t == new_tag) else {
+                continue;
+            };
+            let f = spell(&all, new_tag, f, r.endings)?;
+            let noun = !pcp && rec.pos & ADJ == 0;
+            return Some((f, noun, genitive));
+        }
+    }
+    None
 }
 
 /// The words between the commas.
@@ -763,6 +1004,8 @@ fn clause_around(text: &str, spans: &[(usize, usize)], k: usize) -> Range<usize>
 /// "antaa" is "gives" unless the clause has its verb already: then it is "to give".
 fn settle(a: Analysis, has_finite: bool) -> Analysis {
     let mut tags = a.tags.clone();
+    // "kävellen" is the potential only in old books
+    tags.sort_by_key(|t| t.0.starts_with("pot."));
     if tags.contains(&("inf1", "")) && tags.contains(&("pres.3sg", "")) {
         tags.sort_by_key(|t| (t.0 == "inf1") != has_finite);
     }
@@ -778,9 +1021,23 @@ fn likeliest(
     if found.iter().any(|a| is_empty_word(idx, a.id)) {
         return None;
     }
+    // "nuorin" is not "nuorin silmin", "menestynein" not "menestynein askelin"
+    // and "kävellen" not "kävellen (lienen kävellyt)": the potential is rare too
+    let rare = |a: &Analysis| {
+        a.tags
+            .iter()
+            .all(|t| t.0 == "ins.pl" || t.1 == "ins.pl" || t.0.starts_with("pot."))
+    };
+    let common: Vec<Analysis> = found.iter().filter(|a| !rare(a)).cloned().collect();
+    if common.is_empty() {
+        // more likely a superlative the tables do not have: "nuorin"
+        return None;
+    }
+    let found = &common[..];
     let mut by: Vec<(usize, String)> = Vec::new();
     for r in found.iter().filter_map(|a| idx.rec(a.id)) {
-        let l = norm(r.lemma);
+        // "seisoi" is of "seisoa" and of "seistä", which are one verb
+        let l = norm(r.lemma).replace("seistä", "seisoa");
         if by.iter().all(|x| x.1 != l) {
             by.push((examples.get(&l).len(), l));
         }
@@ -790,7 +1047,10 @@ fn likeliest(
         return None;
     }
     let lemma = by.into_iter().next()?.1;
-    let of = |a: &&Analysis| idx.rec(a.id).is_some_and(|r| norm(r.lemma) == lemma);
+    let of = |a: &&Analysis| {
+        idx.rec(a.id)
+            .is_some_and(|r| norm(r.lemma).replace("seistä", "seisoa") == lemma)
+    };
     let mut readings: Vec<Analysis> = found.iter().filter(of).cloned().collect();
     readings.sort_by_key(|a| idx.rec(a.id).is_some_and(|r| !is_verb(&r)));
     Some((lemma, readings))
@@ -806,12 +1066,18 @@ mod tests {
         crate::build(
             "auto\t\tsubstantiivi\t1\n\
              hävetä\t\tverbi\t75*E\n\
+             jolkottaa\t\tverbi\t53*C\n\
+             juosta\t\tverbi\t70\n\
              kaara\t\tsubstantiivi\t9\n\
+             korsi\t\tsubstantiivi\t28*K\n\
              lasketella\t\tverbi\t67*C\n\
              luikuri\t\tsubstantiivi\t6\n\
+             onnistua\t\tverbi\t52\n\
              paljon\t\tadverbi\t99\n\
+             pitkä\t\tadjektiivi\t10\n\
              rotisko\t\tsubstantiivi\t2\n\
-             valehdella\t\tverbi\t67*F\n",
+             valehdella\t\tverbi\t67*F\n\
+             vetää\t\tverbi\t53*F\n",
             &dir,
         )
         .unwrap();
@@ -821,6 +1087,7 @@ mod tests {
             &jsonl,
             r#"{"word":"kaara","senses":[{"kind":"def","text":"(yl.) auto, ajoneuvo","register":["slangi"]}]}
 {"word":"rotisko","senses":[{"kind":"def","text":"auto","register":["halventava"]}]}
+{"word":"korsi","senses":[],"idioms":[{"phrase":"vetää pitkän korren","gloss":"onnistua"}]}
 {"word":"luikuri","senses":[],"idioms":[{"phrase":"lasketella luikuria","gloss":"valehdella"},{"phrase":"lasketella auto","gloss":"hävetä"},{"phrase":"puhua jollekulle","gloss":"valehdella"}]}
 "#,
         )
@@ -842,6 +1109,24 @@ mod tests {
                 "laskettelet auton"
             ]
         );
+        // "juosta jolkottaa" only where a person does it
+        let text = "Juoksin. Lähdin juoksemaan.";
+        let got = f.swaps(&t, &idx, &Examples::default(), text);
+        let new: Vec<_> = got.iter().map(|p| p.1[0].text.as_str()).collect();
+        assert_eq!(new, ["Juosta jolkotin", "jolkottamaan"]);
+        // the object of an idiom in the case the verb wants
+        let text = "Onnistuin. Onnistu! En onnistunut. Onnistuttiin.";
+        let got = f.swaps(&t, &idx, &Examples::default(), text);
+        let new: Vec<_> = got.iter().map(|p| p.1[0].text.as_str()).collect();
+        assert_eq!(
+            new,
+            [
+                "Vedin pitkän korren",
+                "Vedä pitkä korsi",
+                "vetänyt pitkää kortta",
+                "Vedettiin pitkä korsi"
+            ]
+        );
         // no insults
         let mut all = got.iter().flat_map(|p| &p.1);
         assert!(all.all(|o| !norm(&o.text).contains("rotisko")));
@@ -858,5 +1143,55 @@ mod tests {
             .filter(|l| !f.learn(&idx, l))
             .collect();
         assert!(bad.is_empty(), "{bad:#?}");
+    }
+}
+
+#[cfg(test)]
+mod sweep {
+    use super::*;
+    #[test]
+    #[ignore = "needs data/ and the harvest corpus"]
+    fn unattested() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let dir = root.join("data");
+        let idx = Index::open(&dir).unwrap();
+        let senses = Senses::open(&dir).unwrap();
+        let examples = Examples::load(&dir.join("examples.jsonl")).unwrap();
+        let t = Thesaurus::new(&idx, &senses);
+        let f = Funny::new(&idx, &senses);
+        let corpus = root.join("scripts/harvest/all.clean.jsonl");
+        let counts = crate::harmony::counts(&[&corpus]).unwrap();
+        let text = std::fs::read_to_string(std::env::var("SWEEP").unwrap()).unwrap();
+        if std::env::var("ALL").is_ok() {
+            for line in text.lines() {
+                for (r, opts) in f.swaps(&t, &idx, &examples, line) {
+                    let o: Vec<_> = opts.iter().map(|c| c.text.as_str()).collect();
+                    println!("{} => {}", &line[r], o.join(" | "));
+                }
+            }
+            return;
+        }
+        let mut seen = HashSet::new();
+        for line in text.lines() {
+            for (r, opts) in f.swaps(&t, &idx, &examples, line) {
+                for o in &opts {
+                    for w in o.text.split(|c: char| !c.is_alphabetic() && c != '\'') {
+                        let n = norm(w);
+                        if n.chars().count() > 3
+                            && !counts.contains_key(&n)
+                            && seen.insert(n.clone())
+                        {
+                            // how common the word is in its other forms
+                            let common: u32 = crate::rewrite::analyse(&idx, &n)
+                                .iter()
+                                .flat_map(|a| all_forms(&idx, a.id))
+                                .map(|(_, f)| counts.get(&norm(&f)).copied().unwrap_or(0))
+                                .sum();
+                            println!("{common}\t{n}\t{}\t{}", &line[r.clone()], o.text);
+                        }
+                    }
+                }
+            }
+        }
     }
 }

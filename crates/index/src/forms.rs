@@ -339,8 +339,7 @@ pub const STEM: &str = "stem";
 fn attach(stem: &str, end: &str, back: bool) -> String {
     Tr::new(&format!("0{end}")).apply(stem, 0, back)
 }
-fn noun_forms(t: &Noun, lemma: &str, av: u8, out: &mut Out) {
-    let b = is_back(lemma);
+fn noun_forms(t: &Noun, lemma: &str, av: u8, b: bool, out: &mut Out) {
     let (sgs, sgw) = (t.sgs.apply(lemma, av, b), t.sgw.apply(lemma, av, b));
     out.push(("nom.sg", lemma.to_string()));
     out.push(("gen.sg", attach(&sgw, "n", b)));
@@ -403,7 +402,7 @@ fn plural_only(tn: usize, av: u8, lemma: &str) -> bool {
         }
 }
 /// The singular that a plural would be of: housu, vaate.
-fn singular(t: &Noun, tn: usize, lemma: &str, av: u8) -> Option<String> {
+fn singular(t: &Noun, tn: usize, lemma: &str, av: u8, b: bool) -> Option<String> {
     let weak = lemma.strip_suffix('t')?;
     let mut tries = Vec::new();
     for base in [strengthen(weak, av), weak.to_string()] {
@@ -438,7 +437,7 @@ fn singular(t: &Noun, tn: usize, lemma: &str, av: u8) -> Option<String> {
     tries
         .into_iter()
         .filter(|s| s.ends_with(end))
-        .find(|s| attach(&t.sgw.apply(s, av, is_back(s)), "t", is_back(s)) == lemma)
+        .find(|s| attach(&t.sgw.apply(s, av, b), "t", b) == lemma)
 }
 
 pub const PRES: [&str; 7] = [
@@ -561,8 +560,7 @@ fn derived(t: &Tables, out: &mut Out) {
     let add = participles(t, out);
     out.extend(add.into_iter().map(|(_, _, f)| ("derived", f)));
 }
-fn defective(tn: usize, l: &str, out: &mut Out) {
-    let b = is_back(l);
+fn defective(tn: usize, l: &str, b: bool, out: &mut Out) {
     out.push(("inf1", l.to_string()));
     out.push(("pres.3sg", l.to_string()));
     let stem = l
@@ -575,8 +573,7 @@ fn defective(tn: usize, l: &str, out: &mut Out) {
     out.push(("cond.3sg", attach(stem, "Aisi", b)));
 }
 
-fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
-    let b = is_back(l);
+fn verb_forms(v: &Verb, l: &str, av: u8, b: bool, out: &mut Out) {
     let ap = |t: &Tr| t.apply(l, av, b);
     let at = |s: &str, e: &str| attach(s, e, b);
     let (pw, p3, a, iw, is) = (ap(&v.pw), ap(&v.p3), ap(&v.a), ap(&v.iw), ap(&v.is));
@@ -688,7 +685,35 @@ fn verb_forms(v: &Verb, l: &str, av: u8, out: &mut Out) {
         ],
     );
 }
+/// Whether a word takes a, o and u in its endings. Most words show it in their vowels, but
+/// "toimenpide" is "toimen" + "pide" and takes ä: those are listed in harmony.txt.
+pub fn harmony_of(lemma: &str) -> bool {
+    listed_harmony(lemma).unwrap_or_else(|| is_back(lemma))
+}
+/// What harmony.txt says of a word, if anything.
+pub fn listed_harmony(lemma: &str) -> Option<bool> {
+    static LISTED: std::sync::LazyLock<std::collections::HashMap<&str, bool>> =
+        std::sync::LazyLock::new(|| {
+            include_str!("harmony.txt")
+                .lines()
+                .filter(|l| !l.starts_with('#'))
+                .filter_map(|l| l.split_once(' '))
+                .map(|(w, v)| (w, v == "a"))
+                .collect()
+        });
+    // too rare in the examples to tell, and no compound: not "ravin" + "teli"
+    const BY_HAND: &[(&str, bool)] = &[("ravinteli", true)];
+    LISTED
+        .get(lemma)
+        .or_else(|| BY_HAND.iter().find(|x| x.0 == lemma).map(|x| &x.1))
+        .copied()
+}
+
 pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
+    forms_in(t, lemma, s, harmony_of(lemma))
+}
+/// The forms with back (`b`) or front vowels in the endings.
+pub fn forms_in(t: &Tables, lemma: &str, s: Spec, b: bool) -> Out {
     let mut out: Out = Vec::new();
     let avs: &[u8] = if s.flags & GRAD_OPT != 0 {
         &[s.av, 0]
@@ -702,10 +727,10 @@ pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
             out.push(("nom.sg", lemma.to_string()));
         }
     } else if tn == 77 || tn == 78 {
-        defective(tn, lemma, &mut out);
+        defective(tn, lemma, b, &mut out);
     } else if let Some(v) = t.verbs.get(tn).and_then(|v| v.as_ref()) {
         for &av in avs {
-            verb_forms(v, lemma, av, &mut out);
+            verb_forms(v, lemma, av, b, &mut out);
         }
         if lemma == "olla" {
             for (tag, f) in &mut out {
@@ -723,27 +748,80 @@ pub fn forms(t: &Tables, lemma: &str, s: Spec) -> Out {
                 *f = own.to_string();
             }
         }
+        // seisoin, seisoi, seisova: only the infinitives and the passive are of "seistä"
+        if let Some(pre) = lemma.strip_suffix("seistä")
+            && let Some(v) = t.verbs.get(52).and_then(|v| v.as_ref())
+        {
+            let mut o = Out::new();
+            verb_forms(v, &format!("{pre}seisoa"), 0, true, &mut o);
+            for (tag, f) in &mut out {
+                let own =
+                    tag.starts_with("inf1") || tag.starts_with("inf2") || tag.contains("pass");
+                if let Some(x) = o.iter().find(|x| x.0 == *tag).filter(|_| !own) {
+                    *f = x.1.clone();
+                }
+            }
+        }
         derived(t, &mut out);
     } else {
         match t.nouns.get(tn).and_then(|n| n.as_ref()) {
             Some(n) => {
                 for &av in avs {
                     if plural_only(tn, av, lemma) {
-                        let Some(one) = singular(n, tn, lemma, av) else {
+                        let Some(one) = singular(n, tn, lemma, av, b) else {
                             out.push(("nom.pl", lemma.to_string()));
                             continue;
                         };
                         let mut all = Out::new();
-                        noun_forms(n, &one, av, &mut all);
-                        out.push((STEM, n.sgs.apply(&one, av, is_back(&one))));
+                        noun_forms(n, &one, av, b, &mut all);
+                        out.push((STEM, n.sgs.apply(&one, av, b)));
                         out.extend(all.into_iter().filter(|x| x.0.ends_with(".pl")));
                     } else if loan(tn, lemma) {
-                        noun_forms(n, &format!("{lemma}i"), av, &mut out);
+                        noun_forms(n, &format!("{lemma}i"), av, b, &mut out);
                         for x in out.iter_mut().filter(|x| x.0 == "nom.sg") {
                             x.1 = lemma.to_string();
                         }
                     } else {
-                        noun_forms(n, lemma, av, &mut out)
+                        noun_forms(n, lemma, av, b, &mut out);
+                        // kynsi, kynnen, but korsi, korren and jälsi, jällen
+                        if tn == 28
+                            && let Some(stem) = lemma.strip_suffix("si")
+                            && let Some(c) = stem.chars().last().filter(|&c| c != 'n')
+                        {
+                            let weak = format!("{stem}n");
+                            for (_, f) in &mut out {
+                                if let Some(rest) = f.strip_prefix(&weak) {
+                                    *f = format!("{stem}{c}{rest}");
+                                }
+                            }
+                        }
+                        // paras, parhaan
+                        if let Some(pre) = lemma.strip_suffix("paras") {
+                            for (_, f) in &mut out {
+                                for (from, to) in [("paraa", "parhaa"), ("parai", "parhai")] {
+                                    if let Some(rest) = f.strip_prefix(&format!("{pre}{from}")) {
+                                        *f = format!("{pre}{to}{rest}");
+                                    }
+                                }
+                            }
+                        }
+                        // a short vowel stays in the plural: pro, proiden (but maa, maiden)
+                        let mut end = lemma.chars().rev();
+                        if tn == 18
+                            && end.next().is_some_and(vowel)
+                            && end.next().is_some_and(|c| !vowel(c))
+                        {
+                            let short = &lemma
+                                [..lemma.len() - lemma.chars().last().map_or(0, char::len_utf8)];
+                            for (tag, f) in &mut out {
+                                if tag.ends_with(".pl")
+                                    && *tag != "nom.pl"
+                                    && let Some(rest) = f.strip_prefix(short)
+                                {
+                                    *f = format!("{lemma}{rest}");
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -778,6 +856,18 @@ mod tests {
             ("koota", 74, b'D', "pres.1sg", "kokoan"),
             ("paeta", 72, b'D', "pres.3sg", "pakenee"),
             ("olla", 67, 0, "pres.3sg", "on"),
+            ("seistä", 66, 0, "past.3sg", "seisoi"),
+            ("seistä", 66, 0, "pres.pass", "seistään"),
+            ("pro", 18, 0, "gen.pl", "proiden"),
+            ("paras", 41, 0, "gen.sg", "parhaan"),
+            ("korsi", 28, b'K', "gen.sg", "korren"),
+            ("korsi", 28, b'K', "par.sg", "kortta"),
+            ("jälsi", 28, b'I', "nom.pl", "jället"),
+            ("kynsi", 28, b'J', "gen.sg", "kynnen"),
+            ("paras", 41, 0, "par.pl", "parhaita"),
+            ("paras", 41, 0, "par.sg", "parasta"),
+            ("toimenpide", 48, b'F', "par.sg", "toimenpidettä"),
+            ("maa", 18, 0, "gen.pl", "maiden"),
             ("kaunis", 41, 0, "gen.sg", "kauniin"),
             ("kirves", 41, 0, "ill.sg", "kirveeseen"),
             ("hidas", 41, b'F', "gen.sg", "hitaan"),

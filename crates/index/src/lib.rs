@@ -21,6 +21,7 @@ pub mod compound;
 pub mod forms;
 pub mod funny;
 pub mod grammar;
+pub mod harmony;
 pub mod harvest;
 pub mod inflect;
 pub mod old;
@@ -39,9 +40,11 @@ pub fn norm(s: &str) -> String {
 }
 pub fn entry_forms(t: &Tables, lemma: &str, cut: usize, specs: &[Spec; 3], front: Spec) -> Out {
     let (pre, head) = lemma.split_at(cut);
+    // "ravinteli" is not "ravin" + "teli"
+    let back = forms::listed_harmony(lemma).unwrap_or_else(|| forms::harmony_of(head));
     let mut head_forms: Out = Vec::new();
     for s in specs.iter().filter(|s| s.tn != 0) {
-        head_forms.extend(forms(t, head, *s));
+        head_forms.extend(forms::forms_in(t, head, *s, back));
     }
     let mut out: Out = Vec::new();
     if front.tn != 0 && !pre.is_empty() {

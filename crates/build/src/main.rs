@@ -56,6 +56,15 @@ fn main() -> anyhow::Result<()> {
                 println!("{line}\n  -> {}", sana_index::old::text(&ix, &line));
             }
         }
+        // harmony <data dir> <sentences.jsonl>...: prints the lines of crates/index/src/harmony.txt
+        "harmony" => {
+            let ix = sana_index::Index::open(Path::new(&args[2]))?;
+            let counts = sana_index::harmony::counts(&args[3..])?;
+            for (w, back, so, other) in sana_index::harmony::learn(&ix, &counts) {
+                println!("{w} {}", if back { "a" } else { "ä" });
+                eprintln!("{w}: {so} against {other}");
+            }
+        }
         _ => {}
     }
 

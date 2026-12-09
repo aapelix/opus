@@ -137,8 +137,16 @@ fn drop_chars(s: &str, n: usize) -> &str {
         .nth(n - 1)
         .map_or("", |(i, _)| &s[..i])
 }
-fn harmony(word: &str, back: &str) -> String {
-    if is_back(word) {
+/// Whether the word's endings have back vowels, told by a form whose ending shows it: "toimenpide"
+/// does not, but "toimenpiteessä" does.
+fn back_in(all: &Forms, form: &str) -> bool {
+    ["ine.sg", "ess.sg", "inf1", "ine.pl", "pres.pass"]
+        .iter()
+        .find_map(|tag| all.iter().find(|(t, _)| t.0 == *tag && t.1.is_empty()))
+        .map_or_else(|| is_back(form), |(_, f)| is_back(f))
+}
+fn harmony(back_vowels: bool, back: &str) -> String {
+    if back_vowels {
         back.to_string()
     } else {
         back.replace('a', "ä").replace('o', "ö")
@@ -170,7 +178,7 @@ pub(crate) fn with_possessive(all: &Forms, tag: Tag, form: &str, suffix: &str) -
     Some(if lengthens {
         format!("{stem}{last}n") // talossaan, but kirjaansa
     } else {
-        format!("{stem}{}", harmony(form, "nsa"))
+        format!("{stem}{}", harmony(back_in(all, form), "nsa"))
     })
 }
 /// Every way to write a form with these endings.
@@ -180,7 +188,7 @@ pub(crate) fn spell(all: &Forms, tag: Tag, form: &str, e: Endings) -> Option<Str
         None => form.to_string(),
     };
     if let Some(c) = e.clitic {
-        let c = harmony(&out, c);
+        let c = harmony(back_in(all, &out), c);
         out.push_str(&c);
     }
     Some(out)
