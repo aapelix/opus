@@ -494,7 +494,7 @@ mod tests {
         )
         .unwrap();
         let idx = Index::open(&dir).unwrap();
-        crate::senses::build(&dir.join("w.jsonl"), &idx, &dir).unwrap();
+        crate::senses::build(&[dir.join("w.jsonl").as_path()], &idx, &dir).unwrap();
         let senses = Senses::open(&dir).unwrap();
         let ex = Examples::load(&dir.join("e.jsonl")).unwrap();
         let b = Browse::new(&idx, &senses, &ex);

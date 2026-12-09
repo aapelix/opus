@@ -21,9 +21,12 @@ fn main() -> anyhow::Result<()> {
             println!("{} in {:?}", build(&src, Path::new(dir))?, t.elapsed());
         }
         "build-senses" => {
-            let (jsonl, dir) = (Path::new(&args[2]), Path::new(&args[3]));
+            // build-senses <senses.jsonl>... <data dir>
+            let (dir, jsonls) = args[2..].split_last().expect("senses and a data dir");
+            let dir = Path::new(dir);
+            let jsonls: Vec<&Path> = jsonls.iter().map(Path::new).collect();
             let idx = sana_index::Index::open(dir)?;
-            let b = sana_index::senses::build(jsonl, &idx, dir)?;
+            let b = sana_index::senses::build(&jsonls, &idx, dir)?;
             println!(
                 "{} Wiktionary entries attached by inflection type, {} by word, {} left out; \
                  {} sayings added to words",
@@ -67,6 +70,16 @@ fn main() -> anyhow::Result<()> {
             for (w, back, so, other) in sana_index::harmony::learn(&ix, &counts) {
                 println!("{w} {}", if back { "a" } else { "ä" });
                 eprintln!("{w}: {so} against {other}");
+            }
+        }
+        // lookup <data dir>: reads words on stdin, prints each with the lemmas it is a form of,
+        // also through possessive suffixes and clitics (itseään, muutenkin)
+        "lookup" => {
+            let ix = sana_index::Index::open(Path::new(&args[2]))?;
+            for w in std::io::stdin().lines() {
+                let w = w?;
+                let lemmas: Vec<String> = ix.exact(&w).into_iter().map(|h| h.lemma).collect();
+                println!("{w}\t{}", lemmas.join(","));
             }
         }
         // readings <data dir> <sentences.jsonl>...: how often a corpus token's readings include
@@ -113,6 +126,28 @@ fn main() -> anyhow::Result<()> {
                     _ => {}
                 }
             }
+            // what text analysis reads them as: Kotus, Wiktionary, old/dialect dictionaries
+            let mut read = [0u64; 4];
+            let mut old: Vec<(u64, String, String)> = Vec::new();
+            for (t, c) in &freq {
+                let ids = ix.lookup(t);
+                let src = ids.first().and_then(|&i| ix.rec(i)).map_or(3, |r| r.source.min(2) as usize);
+                read[src] += c;
+                if src == 2 {
+                    old.push((*c, t.clone(), String::new()));
+                }
+            }
+            let all: u64 = read.iter().sum();
+            println!(
+                "read by text analysis as Kotus {:.2}%, Wiktionary {:.2}%, VKS/SMS {:.2}%, unknown {:.2}% of tokens",
+                100.0 * read[0] as f64 / all as f64,
+                100.0 * read[1] as f64 / all as f64,
+                100.0 * read[2] as f64 / all as f64,
+                100.0 * read[3] as f64 / all as f64
+            );
+            old.sort_unstable_by(|a, b| b.cmp(a));
+            println!("most frequent read as VKS/SMS words: {}",
+                old.iter().take(40).map(|(c, t, _)| format!("{t} {c}")).collect::<Vec<_>>().join(", "));
             let total: u64 = n.iter().map(|x| x.1).sum();
             for (name, (ty, tok)) in ["Kotus only", "extra only", "both"].iter().zip(n) {
                 println!("{name}: {ty} types, {tok} tokens ({:.2}% of known tokens)", 100.0 * tok as f64 / total as f64);

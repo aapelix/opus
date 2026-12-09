@@ -1092,7 +1092,7 @@ mod tests {
 "#,
         )
         .unwrap();
-        crate::senses::build(&jsonl, &idx, &dir).unwrap();
+        crate::senses::build(&[jsonl.as_path()], &idx, &dir).unwrap();
         let senses = Senses::open(&dir).unwrap();
         let t = Thesaurus::new(&idx, &senses);
         let f = Funny::new(&idx, &senses);

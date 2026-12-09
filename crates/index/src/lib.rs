@@ -73,15 +73,30 @@ fn real_type(tn: u8) -> bool {
 
 type Row = (usize, [Spec; 3], Spec);
 
+/// Whether a compound of part of speech `pos` can end in a word of `head`: verb in verb,
+/// noun or adjective in noun or adjective (pois+vietellä, not kiu+kota).
+fn same_class(pos: u16, head: u16) -> bool {
+    use parse::{NUM, PRON, SUBST, VERB};
+    let nominal = SUBST | ADJ | NUM | PRON;
+    pos == 0 || pos & VERB != 0 && head & VERB != 0 || pos & nominal != 0 && head & nominal != 0
+}
+
 /// How each entry inflects (compound cut, specs, front) and every (form, entry id) pair.
-fn analyse(entries: &[Entry], tables: &Tables) -> (Vec<Row>, Vec<(String, u32)>, usize, usize) {
+fn analyse(
+    entries: &[Entry],
+    tables: &Tables,
+    kotus_forms: &HashSet<&str>,
+) -> (Vec<Row>, Vec<(String, u32)>, usize, usize) {
     let mut typed: HashMap<&str, usize> = HashMap::new();
     for (i, e) in entries.iter().enumerate() {
         if real_type(e.specs[0].tn) {
             typed.entry(e.lemma).or_insert(i);
         }
     }
-    // Kotus heads first: a longer head from the extra sources would turn este+rata into est+erata
+    let known_front = |f: &str| kotus_forms.contains(norm(f).trim_end_matches('-'));
+    // Kotus heads first: a longer head from the extra sources would turn este+rata into est+erata.
+    // A head from them, or a compound from them, needs a front Kotus knows: ajan+kohtainen,
+    // juhannus+kukka, not ahdaskatse+inen or kom+ura.
     let resolve = |e: &Entry| -> Option<(usize, [Spec; 3])> {
         let n = e.lemma.chars().count();
         for extra in [false, true] {
@@ -90,8 +105,9 @@ fn analyse(entries: &[Entry], tables: &Tables) -> (Vec<Row>, Vec<(String, u32)>,
                     break;
                 }
                 if let Some(&h) = typed.get(&e.lemma[cut..])
-                    && (entries[h].labels & parse::WIKT != 0) == extra
-                    && (!extra || k >= 2)
+                    && (entries[h].source != 0) == extra
+                    && (!(extra || e.source != 0) || known_front(&e.lemma[..cut]))
+                    && (e.source == 0 || same_class(e.pos, entries[h].pos))
                 {
                     return Some((cut, entries[h].specs));
                 }
@@ -163,17 +179,20 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
 
     // an extra word that is already a form of a Kotus word (pidetty, palvelut, korkein) would
     // take that form's readings away from the Kotus word
-    let extra = |e: &Entry| e.labels & parse::WIKT != 0;
+    let extra = |e: &Entry| e.source != 0;
     let mut n_shadowed = 0;
+    let mut kotus_pairs = Vec::new();
     if entries.iter().any(extra) {
         let kotus: Vec<Entry> = entries.iter().filter(|e| !extra(e)).copied().collect();
-        let (_, kotus_forms, _, _) = analyse(&kotus, &tables);
-        let kotus_forms: HashSet<&str> = kotus_forms.iter().map(|(f, _)| f.as_str()).collect();
+        kotus_pairs = analyse(&kotus, &tables, &HashSet::new()).1;
+    }
+    let kotus_forms: HashSet<&str> = kotus_pairs.iter().map(|(f, _)| f.as_str()).collect();
+    if !kotus_forms.is_empty() {
         let before = entries.len();
         entries.retain(|e| !extra(e) || !kotus_forms.contains(norm(e.lemma).as_str()));
         n_shadowed = before - entries.len();
     }
-    let (rows, pairs, n_compound, n_unresolved) = analyse(&entries, &tables);
+    let (rows, pairs, n_compound, n_unresolved) = analyse(&entries, &tables, &kotus_forms);
 
     std::fs::create_dir_all(dir)?;
     let mut lem: Vec<(String, u32)> = entries
@@ -230,6 +249,7 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
             blob.extend_from_slice(&[s.tn, s.av, s.flags]);
         }
         blob.push(e.labels);
+        blob.push(e.source);
     }
     let mut w = BufWriter::new(File::create(dir.join("entries.bin"))?);
     w.write_all(&(entries.len() as u32).to_le_bytes())?;
@@ -269,6 +289,8 @@ pub struct Rec<'a> {
     pub front: Spec,
     /// bits of parse::LABELS
     pub labels: u8,
+    /// index into parse::SOURCES, 0 for Kotus
+    pub source: u8,
 }
 pub struct Hit {
     pub id: u32,
@@ -354,6 +376,7 @@ impl Index {
             specs,
             front,
             labels: b[q + 3],
+            source: b[q + 4],
         })
     }
 
@@ -504,14 +527,23 @@ impl Index {
         }
         ids
     }
-    /// The entries `form` is a form of, for reading text: Kotus words only when there are any,
-    /// so a rare Wiktionary word never takes a common form from them.
+    /// The entries `form` is a form of, for reading text. Only the most trusted source that has
+    /// one counts: Kotus, then Wiktionary, then the old and dialect dictionaries, whose words count
+    /// only in their base form (else dialectal jonkki would take jonkin from the pronoun jokin).
     pub fn lookup(&self, form: &str) -> Vec<u32> {
-        let mut ids = self.lookup_all(form);
-        if ids.iter().any(|&i| !self.is_extra(i)) {
-            ids.retain(|&i| !self.is_extra(i));
-        }
-        ids
+        let key = norm(form);
+        let rank = |id: u32| match self.rec(id) {
+            Some(r) if r.source == 0 => Some(0),
+            Some(r) if r.source == parse::WIKT => Some(1),
+            Some(r) if norm(r.lemma) == key => Some(2),
+            _ => None,
+        };
+        let ids: Vec<(u32, Option<u8>)> = self.lookup_all(form).into_iter().map(|i| (i, rank(i))).collect();
+        let best = ids.iter().filter_map(|(_, r)| *r).min();
+        ids.into_iter()
+            .filter(|(_, r)| best.is_some() && *r == best)
+            .map(|(i, _)| i)
+            .collect()
     }
     /// Every entry `form` is a form of, the extra sources' words included.
     pub fn lookup_all(&self, form: &str) -> Vec<u32> {
@@ -521,7 +553,7 @@ impl Index {
             .unwrap_or_default()
     }
     pub fn is_extra(&self, id: u32) -> bool {
-        self.rec(id).is_some_and(|r| r.labels & parse::WIKT != 0)
+        self.rec(id).is_some_and(|r| r.source != 0)
     }
 
     pub fn split_compound(&self, word: &str) -> Option<Vec<String>> {
@@ -647,8 +679,10 @@ mod tests {
                       hakata\t\tverbi\t73*A\tsl., nonsense\n";
         build(source, &dir).unwrap();
         let index = Index::open(&dir).unwrap();
-        let labels: Vec<u8> = (0..3).map(|i| index.rec(i).unwrap().labels).collect();
-        assert_eq!(labels, [0, 1 | 4 | parse::WIKT, 16]);
+        let labels: Vec<(u8, u8)> = (0..3)
+            .map(|i| index.rec(i).map(|r| (r.labels, r.source)).unwrap())
+            .collect();
+        assert_eq!(labels, [(0, 0), (1 | 4, parse::WIKT), (16, 0)]);
         assert_eq!(index.rec(2).unwrap().specs[0].av, b'A');
         assert_eq!(index.exact("kappaleita")[0].lemma, "kappale");
         assert_eq!(index.exact("hakkaan")[0].lemma, "hakata");
@@ -673,6 +707,30 @@ mod tests {
         assert_eq!(index.lookup_all("että").len(), 2);
         assert_eq!(index.lookup("että"), [etta]);
         assert_eq!(index.lookup("edessä"), [esi]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn dialect_words_count_in_text_only_as_themselves() {
+        let dir = std::env::temp_dir().join(format!("sana-index-dialect-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let source = "talo\t\tsubstantiivi\t1\n\
+                      ahdaskatseinen\t\tadjektiivi\t\n\
+                      kulla\t\tsubstantiivi\t9\tmurt., sms\n\
+                      inen\t\tsubstantiivi\t38\tmurt., sms\n\
+                      taloinen\t\tadjektiivi\t\n";
+        build(source, &dir).unwrap();
+        let index = Index::open(&dir).unwrap();
+        let kulla = index.by_lemma("kulla")[0];
+        assert_eq!(index.rec(kulla).unwrap().source, parse::SMS);
+        // pages find it by any form, text only by its base form
+        assert_eq!(index.lookup_all("kullan"), [kulla]);
+        assert!(index.lookup("kullan").is_empty());
+        assert_eq!(index.lookup("kulla"), [kulla]);
+        // a dialect head needs a known front: talo+inen, not ahdaskatse+inen
+        let taloinen = index.rec(index.by_lemma("taloinen")[0]).unwrap();
+        assert_eq!(taloinen.cut, "talo".len());
+        assert_eq!(index.rec(index.by_lemma("ahdaskatseinen")[0]).unwrap().cut, 0);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

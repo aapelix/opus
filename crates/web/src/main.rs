@@ -122,8 +122,8 @@ struct EntryView {
     types: String,
     /// usage labels such as "vanhentunut"
     labels: Vec<&'static str>,
-    /// headword comes from English Wiktionary, not Kotus
-    wikt_only: bool,
+    /// where the headword comes from when it is not Kotus's: (name, link)
+    source: Option<(&'static str, &'static str)>,
     tables: Vec<VTable>,
     /// folded away under a title
     more: Vec<(&'static str, Vec<VTable>)>,
@@ -426,7 +426,7 @@ async fn word(
             pos: pos_names(r.pos),
             types,
             labels: label_names(r.labels),
-            wikt_only: r.labels & sana_index::parse::WIKT != 0,
+            source: source_name(r.source),
             tables,
             more,
             wikt,
@@ -740,6 +740,16 @@ async fn browse_page(
     .render()
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(Html(html))
+}
+
+fn source_name(source: u8) -> Option<(&'static str, &'static str)> {
+    use sana_index::parse::{SMS, VKS, WIKT};
+    match source {
+        WIKT => Some(("englanninkielisestä Wikisanakirjasta", "https://en.wiktionary.org")),
+        VKS => Some(("Vanhan kirjasuomen sanakirjasta", "https://kaino.kotus.fi/vks/")),
+        SMS => Some(("Suomen murteiden sanakirjasta", "https://kaino.kotus.fi/sms/")),
+        _ => None,
+    }
 }
 
 fn label_names(labels: u8) -> Vec<&'static str> {

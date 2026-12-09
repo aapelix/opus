@@ -16,8 +16,8 @@ pub const POSTP: u16 = 1 << 9;
 pub const ABBR: u16 = 1 << 10;
 pub const NEG: u16 = 1 << 11;
 
-/// Usage labels and the source mark, from the optional fifth column ("vanh., murt., wikt").
-pub const LABELS: [(&str, u8); 8] = [
+/// Usage labels and the source mark, from the optional fifth column ("vanh., murt., sms").
+pub const LABELS: [(&str, u8); 7] = [
     ("vanh.", 1 << 0),
     ("vanhahk.", 1 << 1),
     ("murt.", 1 << 2),
@@ -25,9 +25,19 @@ pub const LABELS: [(&str, u8); 8] = [
     ("sl.", 1 << 4),
     ("harv.", 1 << 5),
     ("run.", 1 << 6),
-    ("wikt", 1 << 7),
 ];
-pub const WIKT: u8 = 1 << 7;
+/// Where a headword comes from when it is not Kotus's (source 0): English Wiktionary,
+/// Vanhan kirjasuomen sanakirja, Suomen murteiden sanakirja.
+pub const SOURCES: [&str; 4] = ["", "wikt", "vks", "sms"];
+pub const WIKT: u8 = 1;
+pub const VKS: u8 = 2;
+pub const SMS: u8 = 3;
+
+fn source_of(s: &str) -> u8 {
+    s.split(',')
+        .find_map(|t| SOURCES.iter().skip(1).position(|n| *n == t.trim()))
+        .map_or(0, |i| i as u8 + 1)
+}
 
 fn label_mask(s: &str) -> u8 {
     s.split(',')
@@ -49,6 +59,8 @@ pub struct Entry<'a> {
     pub homonym: u8,
     pub specs: [Spec; 3],
     pub labels: u8,
+    /// index into SOURCES
+    pub source: u8,
 }
 
 pub struct Bad<'a> {
@@ -144,7 +156,8 @@ pub fn parse(src: &str) -> (Vec<Entry<'_>>, Vec<Bad<'_>>) {
         let homonym = c.next().and_then(|h| h.trim().parse().ok()).unwrap_or(0);
         let pos_raw = c.next().unwrap_or("").trim();
         let infl_raw = c.next().unwrap_or("").trim();
-        let labels = label_mask(c.next().unwrap_or(""));
+        let extra = c.next().unwrap_or("");
+        let (labels, source) = (label_mask(extra), source_of(extra));
 
         let pos = pos_mask(pos_raw);
         if pos == 0 && !pos_raw.is_empty() {
@@ -168,6 +181,7 @@ pub fn parse(src: &str) -> (Vec<Entry<'_>>, Vec<Bad<'_>>) {
             homonym,
             specs,
             labels,
+            source,
         });
     }
     (out, bad)

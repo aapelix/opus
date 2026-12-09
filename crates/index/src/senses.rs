@@ -66,6 +66,9 @@ pub struct Wikt {
     /// dated quotations, mostly old literary Finnish
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quotes: Vec<IdiomEx>,
+    /// "vks" or "sms" for Kotus's dictionaries of old and dialectal Finnish, else Wiktionary
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
 }
 /// What `build` attached.
 #[derive(Default)]
@@ -186,7 +189,7 @@ fn saying_lemmas(idx: &Index, phrase: &str) -> Vec<String> {
     out
 }
 
-pub fn build(jsonl: &Path, idx: &Index, dir: &Path) -> anyhow::Result<Built> {
+pub fn build(jsonls: &[&Path], idx: &Index, dir: &Path) -> anyhow::Result<Built> {
     let mut by_key: HashMap<(String, u32), Vec<usize>> = HashMap::new();
     let mut by_lemma: HashMap<String, Vec<usize>> = HashMap::new();
     for id in 0..idx.len() {
@@ -198,7 +201,11 @@ pub fn build(jsonl: &Path, idx: &Index, dir: &Path) -> anyhow::Result<Built> {
     let mut slot: Vec<Vec<Wikt>> = vec![vec![]; idx.len()];
     let mut built = Built::default();
     let (mut rest, mut sayings) = (Vec::new(), Vec::new());
-    for line in BufReader::new(File::open(jsonl)?).lines() {
+    let lines = jsonls
+        .iter()
+        .map(|p| Ok(BufReader::new(File::open(p)?).lines()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    for line in lines.into_iter().flatten() {
         let w: Wikt = serde_json::from_str(&line?)?;
         let typed = w
             .r#type
@@ -335,7 +342,7 @@ mod tests {
             rec("viedä kävely", "verb", "null", "sanonta"),
         ];
         std::fs::write(&jsonl, lines.join("\n")).unwrap();
-        build(&jsonl, &idx, &dir).unwrap();
+        build(&[jsonl.as_path()], &idx, &dir).unwrap();
 
         let senses = Senses::open(&dir).unwrap();
         let defs = |word: &str| -> Vec<String> {

@@ -629,7 +629,7 @@ mod tests {
         .unwrap();
         std::fs::write(dir.join("w.jsonl"), "").unwrap();
         let idx = Index::open(&dir).unwrap();
-        crate::senses::build(&dir.join("w.jsonl"), &idx, &dir).unwrap();
+        crate::senses::build(&[dir.join("w.jsonl").as_path()], &idx, &dir).unwrap();
         let t = Thesaurus::new(&idx, &Senses::open(&dir).unwrap());
         let x = Examples::default();
         (0..300)
