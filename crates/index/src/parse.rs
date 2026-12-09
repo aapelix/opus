@@ -42,6 +42,7 @@ pub struct Spec {
     pub flags: u8,
 }
 
+#[derive(Clone, Copy)]
 pub struct Entry<'a> {
     pub lemma: &'a str,
     pub pos: u16,

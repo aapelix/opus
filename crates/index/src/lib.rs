@@ -71,10 +71,10 @@ fn real_type(tn: u8) -> bool {
     !(tn == 0 || tn == 50 || tn == 51 || tn >= 99)
 }
 
-pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
-    let (entries, bad) = parse(src);
-    let tables = Tables::new();
+type Row = (usize, [Spec; 3], Spec);
 
+/// How each entry inflects (compound cut, specs, front) and every (form, entry id) pair.
+fn analyse(entries: &[Entry], tables: &Tables) -> (Vec<Row>, Vec<(String, u32)>, usize, usize) {
     let mut typed: HashMap<&str, usize> = HashMap::new();
     for (i, e) in entries.iter().enumerate() {
         if real_type(e.specs[0].tn) {
@@ -102,7 +102,7 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
 
     let mut rows: Vec<(usize, [Spec; 3], Spec)> = Vec::with_capacity(entries.len());
     let (mut n_compound, mut n_unresolved) = (0, 0);
-    for e in &entries {
+    for e in entries {
         let untyped = matches!(e.specs[0].tn, 0 | 50 | 51);
         if untyped && may_inflect(e.pos) && !is_prefix(e.lemma) {
             match resolve(e) {
@@ -154,6 +154,26 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
     }
     pairs.sort_unstable();
     pairs.dedup();
+    (rows, pairs, n_compound, n_unresolved)
+}
+
+pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
+    let (mut entries, bad) = parse(src);
+    let tables = Tables::new();
+
+    // an extra word that is already a form of a Kotus word (pidetty, palvelut, korkein) would
+    // take that form's readings away from the Kotus word
+    let extra = |e: &Entry| e.labels & parse::WIKT != 0;
+    let mut n_shadowed = 0;
+    if entries.iter().any(extra) {
+        let kotus: Vec<Entry> = entries.iter().filter(|e| !extra(e)).copied().collect();
+        let (_, kotus_forms, _, _) = analyse(&kotus, &tables);
+        let kotus_forms: HashSet<&str> = kotus_forms.iter().map(|(f, _)| f.as_str()).collect();
+        let before = entries.len();
+        entries.retain(|e| !extra(e) || !kotus_forms.contains(norm(e.lemma).as_str()));
+        n_shadowed = before - entries.len();
+    }
+    let (rows, pairs, n_compound, n_unresolved) = analyse(&entries, &tables);
 
     std::fs::create_dir_all(dir)?;
     let mut lem: Vec<(String, u32)> = entries
@@ -220,11 +240,13 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
     w.flush()?;
 
     Ok(format!(
-        "{} entries ({} compounds resolved, {} unresolved, {} odd fields), {} forms ({} ambiguous)",
+        "{} entries ({} compounds resolved, {} unresolved, {} odd fields, {} extra words dropped \
+         as forms of Kotus words), {} forms ({} ambiguous)",
         entries.len(),
         n_compound,
         n_unresolved,
         bad.len(),
+        n_shadowed,
         n_forms,
         n_amb
     ))
@@ -482,11 +504,24 @@ impl Index {
         }
         ids
     }
+    /// The entries `form` is a form of, for reading text: Kotus words only when there are any,
+    /// so a rare Wiktionary word never takes a common form from them.
     pub fn lookup(&self, form: &str) -> Vec<u32> {
+        let mut ids = self.lookup_all(form);
+        if ids.iter().any(|&i| !self.is_extra(i)) {
+            ids.retain(|&i| !self.is_extra(i));
+        }
+        ids
+    }
+    /// Every entry `form` is a form of, the extra sources' words included.
+    pub fn lookup_all(&self, form: &str) -> Vec<u32> {
         self.forms
             .get(norm(form).as_bytes())
             .map(|v| self.ids(v))
             .unwrap_or_default()
+    }
+    pub fn is_extra(&self, id: u32) -> bool {
+        self.rec(id).is_some_and(|r| r.labels & parse::WIKT != 0)
     }
 
     pub fn split_compound(&self, word: &str) -> Option<Vec<String>> {
@@ -619,4 +654,26 @@ mod tests {
         assert_eq!(index.exact("hakkaan")[0].lemma, "hakata");
         std::fs::remove_dir_all(dir).unwrap();
     }
+
+    #[test]
+    fn extra_words_give_way_to_kotus() {
+        let dir = std::env::temp_dir().join(format!("sana-index-extra-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let source = "talo\t\tsubstantiivi\t1\n\
+                      että\t\tkonjunktio\t\n\
+                      talot\t\tsubstantiivi\t1\twikt\n\
+                      esi\t\tsubstantiivi\t27*F\twikt\n";
+        build(source, &dir).unwrap();
+        let index = Index::open(&dir).unwrap();
+        // talot is a form of talo, so not a word of its own
+        assert!(index.by_lemma("talot").is_empty());
+        let esi = index.by_lemma("esi")[0];
+        let etta = index.by_lemma("että")[0];
+        // että is also a form of esi, but text reads it as the Kotus word
+        assert_eq!(index.lookup_all("että").len(), 2);
+        assert_eq!(index.lookup("että"), [etta]);
+        assert_eq!(index.lookup("edessä"), [esi]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }
+

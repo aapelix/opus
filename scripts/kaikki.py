@@ -49,7 +49,7 @@ def tsv(slim_path, kotus_path, out_path):
         e = json.loads(line)
         w = (e["word"] or "").strip()
         if (e["form"] or not e["cls"] or e["pos"] not in POS or not w or w[0].isupper()
-                or " " in w or w[0] == "-" or w.lower() in kotus):
+                or " " in w or w[0] == "-" or len(w) <= 2 or w.lower() in kotus):
             continue
         d = words.setdefault(w, {"pos": [], "cls": [], "labels": None})
         if POS[e["pos"]] not in d["pos"]:
