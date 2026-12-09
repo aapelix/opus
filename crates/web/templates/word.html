@@ -10,6 +10,7 @@
 <p class="word-meta muted">{% if !syllables.is_empty() %}<span><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}<a href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a>{% if !rhymes.is_empty() %}<a href="#riimit">Riimit</a>{% endif %}</p>
 {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
 {% for e in entries %}
+{% if !e.labels.is_empty() || e.wikt_only %}<p class="word-labels muted">{% for l in e.labels %}<span class="tag">{{ l }}</span>{% endfor %}{% if e.wikt_only %}<span>hakusana englanninkielisestä Wikisanakirjasta</span>{% endif %}</p>{% endif %}
 {% if e.wikt.is_empty() && parts.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}
 {% for w in e.wikt %}
 <section class="senses">

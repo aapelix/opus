@@ -1251,3 +1251,8 @@ body.home .search-submit {
         box-shadow: none;
     }
 }
+
+.word-labels {
+    margin: 0 0 16px;
+    font-size: 14px;
+}

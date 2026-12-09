@@ -6,15 +6,19 @@ fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().collect();
 
     match args[1].as_str() {
+        // build <source.tsv>... <data dir>: Kotus first, so its entries keep their ids
         "build" => {
-            let src = std::fs::read_to_string(&args[2])?;
+            let (dir, sources) = args[2..].split_last().expect("sources and a data dir");
+            let mut src = String::new();
+            for s in sources {
+                src.push_str(&std::fs::read_to_string(s)?);
+                if !src.ends_with('\n') {
+                    src.push('\n');
+                }
+            }
             let t = std::time::Instant::now();
 
-            println!(
-                "{} in {:?}",
-                build(&src, std::path::Path::new(&args[3]))?,
-                t.elapsed()
-            );
+            println!("{} in {:?}", build(&src, Path::new(dir))?, t.elapsed());
         }
         "build-senses" => {
             let (jsonl, dir) = (Path::new(&args[2]), Path::new(&args[3]));

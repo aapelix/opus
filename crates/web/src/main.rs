@@ -120,6 +120,10 @@ struct PartView {
 struct EntryView {
     pos: String,
     types: String,
+    /// usage labels such as "vanhentunut"
+    labels: Vec<&'static str>,
+    /// headword comes from English Wiktionary, not Kotus
+    wikt_only: bool,
     tables: Vec<VTable>,
     /// folded away under a title
     more: Vec<(&'static str, Vec<VTable>)>,
@@ -421,6 +425,8 @@ async fn word(
         entries.push(EntryView {
             pos: pos_names(r.pos),
             types,
+            labels: label_names(r.labels),
+            wikt_only: r.labels & sana_index::parse::WIKT != 0,
             tables,
             more,
             wikt,
@@ -734,6 +740,24 @@ async fn browse_page(
     .render()
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(Html(html))
+}
+
+fn label_names(labels: u8) -> Vec<&'static str> {
+    let names = [
+        "vanhentunut",
+        "vanhahtava",
+        "murteellinen",
+        "arkinen",
+        "slangia",
+        "harvinainen",
+        "runollinen",
+    ];
+    sana_index::parse::LABELS
+        .iter()
+        .zip(names)
+        .filter(|((_, b), _)| labels & b != 0)
+        .map(|(_, n)| n)
+        .collect()
 }
 
 fn pos_names(pos: u16) -> String {

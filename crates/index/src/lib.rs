@@ -81,14 +81,20 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
             typed.entry(e.lemma).or_insert(i);
         }
     }
+    // Kotus heads first: a longer head from the extra sources would turn este+rata into est+erata
     let resolve = |e: &Entry| -> Option<(usize, [Spec; 3])> {
         let n = e.lemma.chars().count();
-        for (k, (cut, _)) in e.lemma.char_indices().enumerate().skip(1) {
-            if n - k < 2 {
-                break;
-            }
-            if let Some(&h) = typed.get(&e.lemma[cut..]) {
-                return Some((cut, entries[h].specs));
+        for extra in [false, true] {
+            for (k, (cut, _)) in e.lemma.char_indices().enumerate().skip(1) {
+                if n - k < 2 {
+                    break;
+                }
+                if let Some(&h) = typed.get(&e.lemma[cut..])
+                    && (entries[h].labels & parse::WIKT != 0) == extra
+                    && (!extra || k >= 2)
+                {
+                    return Some((cut, entries[h].specs));
+                }
             }
         }
         None
@@ -203,6 +209,7 @@ pub fn build(src: &str, dir: &Path) -> anyhow::Result<String> {
         for s in specs.iter().chain(std::iter::once(front)) {
             blob.extend_from_slice(&[s.tn, s.av, s.flags]);
         }
+        blob.push(e.labels);
     }
     let mut w = BufWriter::new(File::create(dir.join("entries.bin"))?);
     w.write_all(&(entries.len() as u32).to_le_bytes())?;
@@ -238,6 +245,8 @@ pub struct Rec<'a> {
     pub cut: usize,
     pub specs: [Spec; 3],
     pub front: Spec,
+    /// bits of parse::LABELS
+    pub labels: u8,
 }
 pub struct Hit {
     pub id: u32,
@@ -322,6 +331,7 @@ impl Index {
             cut: b[p + 3] as usize,
             specs,
             front,
+            labels: b[q + 3],
         })
     }
 
@@ -590,6 +600,23 @@ mod tests {
         assert!(index.search("ala-").0.is_empty());
         assert!(index.suggest("ala", 10).is_empty());
 
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn labels_column_is_kept_and_extra_words_inflect() {
+        let dir = std::env::temp_dir().join(format!("sana-index-labels-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let source = "talo\t\tsubstantiivi\t1\n\
+                      kappale\t\tsubstantiivi\t48\tvanh., murt., wikt\n\
+                      hakata\t\tverbi\t73*A\tsl., nonsense\n";
+        build(source, &dir).unwrap();
+        let index = Index::open(&dir).unwrap();
+        let labels: Vec<u8> = (0..3).map(|i| index.rec(i).unwrap().labels).collect();
+        assert_eq!(labels, [0, 1 | 4 | parse::WIKT, 16]);
+        assert_eq!(index.rec(2).unwrap().specs[0].av, b'A');
+        assert_eq!(index.exact("kappaleita")[0].lemma, "kappale");
+        assert_eq!(index.exact("hakkaan")[0].lemma, "hakata");
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

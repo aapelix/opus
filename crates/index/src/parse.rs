@@ -16,6 +16,25 @@ pub const POSTP: u16 = 1 << 9;
 pub const ABBR: u16 = 1 << 10;
 pub const NEG: u16 = 1 << 11;
 
+/// Usage labels and the source mark, from the optional fifth column ("vanh., murt., wikt").
+pub const LABELS: [(&str, u8); 8] = [
+    ("vanh.", 1 << 0),
+    ("vanhahk.", 1 << 1),
+    ("murt.", 1 << 2),
+    ("ark.", 1 << 3),
+    ("sl.", 1 << 4),
+    ("harv.", 1 << 5),
+    ("run.", 1 << 6),
+    ("wikt", 1 << 7),
+];
+pub const WIKT: u8 = 1 << 7;
+
+fn label_mask(s: &str) -> u8 {
+    s.split(',')
+        .filter_map(|t| LABELS.iter().find(|(n, _)| *n == t.trim()))
+        .fold(0, |m, (_, b)| m | b)
+}
+
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Spec {
     pub tn: u8,
@@ -28,6 +47,7 @@ pub struct Entry<'a> {
     pub pos: u16,
     pub homonym: u8,
     pub specs: [Spec; 3],
+    pub labels: u8,
 }
 
 pub struct Bad<'a> {
@@ -123,6 +143,7 @@ pub fn parse(src: &str) -> (Vec<Entry<'_>>, Vec<Bad<'_>>) {
         let homonym = c.next().and_then(|h| h.trim().parse().ok()).unwrap_or(0);
         let pos_raw = c.next().unwrap_or("").trim();
         let infl_raw = c.next().unwrap_or("").trim();
+        let labels = label_mask(c.next().unwrap_or(""));
 
         let pos = pos_mask(pos_raw);
         if pos == 0 && !pos_raw.is_empty() {
@@ -145,6 +166,7 @@ pub fn parse(src: &str) -> (Vec<Entry<'_>>, Vec<Bad<'_>>) {
             pos,
             homonym,
             specs,
+            labels,
         });
     }
     (out, bad)
