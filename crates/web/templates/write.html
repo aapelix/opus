@@ -1,128 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Tyhmennys – sana{% endblock %}
+{% import "_write.html" as wr %}
+{% block title %}Tyhmennys – Sana-kirja{% endblock %}
 {% block content %}
-{% include "_header.html" %}
-<section>
-  <h1 class="page-title">Tekstin tyhmennys</h1>
+<section class="page wide tool" data-tool="funny">
+  {% call wr::head(false) %}{% endcall %}
+  <p class="lede">Kirjoita tai liitä teksti, niin sanat vaihtuvat. Klikkaa vaihtunutta sanaa, niin saat seuraavan vaihtoehdon.</p>
   <div class="write-pair">
-    <div>
-      <div class="write-editor">
-        <label class="sr-only" for="funny-text">Teksti</label>
-        <textarea id="funny-text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän..."></textarea>
-      </div>
-      <div class="write-bar"><a class="muted" href="/tyhmennys/kasin">Muokkaa käsin</a></div>
+    <div class="card editor">
+      <label class="sr-only" for="write-text">Teksti</label>
+      <textarea id="write-text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
     </div>
-    <div>
-      <div id="funny-out" class="write-output" lang="fi" role="region" aria-label="Uusi teksti"></div>
-      <div class="write-bar">
-        <span id="funny-status" class="muted" role="status"></span>
-        <span class="write-buttons">
-          <button id="funny-again" type="button">Arvo uudestaan</button>
-          <button id="funny-copy" type="button">Kopioi</button>
-        </span>
+    <div class="card output">
+      <div id="funny-out" class="output-text" lang="fi" role="region" aria-label="Uusi teksti" aria-live="polite"><span class="placeholder">Uusi teksti tulee tähän.</span></div>
+      <div class="card-bar">
+        <span id="write-status" class="status" role="status"></span>
+        <button id="funny-again" class="button quiet" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" /></svg>Arvo uudestaan</button>
+        <button id="write-copy" class="button" type="button">Kopioi</button>
       </div>
     </div>
   </div>
 </section>
-<script>
-(() => {
-    const text = document.getElementById("funny-text");
-    const out = document.getElementById("funny-out");
-    const status = document.getElementById("funny-status");
-    // each piece with options shows options[at], or the original when at is their number
-    let pieces = [], timer, ctrl;
-
-    // the choice made last for each word, so that the next one is another
-    let last = new Map();
-    // proverbs and the like put in before
-    let told = new Set();
-    const FEW = 3;
-    const roll = (piece) => {
-        // a sentence turned about gives its verb a -pa
-        const key = piece.text && piece.text.toLowerCase().replace(/p[aä]$/, "");
-        const before = key ? last.get(key) : undefined;
-        const ways = piece.options.map((o, at) => ({ at, weight: o.weight }));
-        // with little to choose from the original will do now and then
-        if (key && before !== undefined && ways.length < FEW) ways.push({ at: ways.length, weight: 1 });
-        const others = ways.filter((w) => w.at !== before && !(piece.text === "" && told.has(piece.options[w.at].text)));
-        let left = Math.random() * others.reduce((sum, w) => sum + w.weight, 0);
-        piece.at = (others.find((w) => (left -= w.weight) < 0) ?? others[0] ?? ways[0]).at;
-        if (key) return [key, piece.at];
-    };
-    const shown = (piece) => piece.options[piece.at]?.text ?? piece.text;
-    const draw = () => {
-        out.replaceChildren(...pieces.map((piece) => {
-            if (!piece.options.length) return piece.text;
-            const e = document.createElement("span");
-            e.className = "swap";
-            e.tabIndex = 0;
-            e.setAttribute("role", "button");
-            e.title = piece.text ? "Alun perin: " + piece.text : "Lisätty";
-            const update = () => {
-                e.textContent = shown(piece) || "＋";
-                e.classList.toggle("original", piece.at === piece.options.length);
-            };
-            const next = () => {
-                piece.at = (piece.at + 1) % (piece.options.length + 1);
-                update();
-            };
-            e.addEventListener("click", next);
-            e.addEventListener("keydown", (event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                next();
-            });
-            update();
-            return e;
-        }));
-    };
-    const change = (wait) => {
-        text.style.height = "auto";
-        text.style.height = text.scrollHeight + "px";
-        clearTimeout(timer);
-        ctrl?.abort();
-        if (!text.value.trim()) {
-            pieces = [];
-            status.textContent = "";
-            draw();
-            return;
-        }
-        timer = setTimeout(async () => {
-            ctrl = new AbortController();
-            try {
-                const res = await fetch("/tyhmennys/muunna", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ text: text.value, seed: Math.floor(Math.random() * 2 ** 32) }),
-                    signal: ctrl.signal,
-                });
-                if (!res.ok) throw new Error("HTTP " + res.status);
-                pieces = await res.json();
-                status.textContent = pieces.some((p) => p.options.length) ? "" : "Tästä ei keksitty mitään.";
-                const now = pieces.map((piece) => piece.options.length && roll(piece)).filter(Boolean);
-                last = new Map(now);
-                told = new Set(pieces.filter((p) => p.options.length && !p.text).map(shown).concat([...told].slice(0, 20)));
-                draw();
-            } catch (error) {
-                if (error.name === "AbortError") return;
-                status.textContent = "Muunnos ei onnistunut.";
-                console.error("Could not rewrite the text.", error);
-            }
-        }, wait);
-    };
-
-    text.addEventListener("input", () => change(300));
-    document.getElementById("funny-again").addEventListener("click", () => change(0));
-    document.getElementById("funny-copy").addEventListener("click", async () => {
-        try {
-            await navigator.clipboard.writeText(pieces.map((p) => p.options.length ? shown(p) : p.text).join(""));
-            status.textContent = "Kopioitu.";
-        } catch (error) {
-            status.textContent = "Kopiointi ei onnistunut.";
-            console.error("Could not copy the text.", error);
-        }
-    });
-    change(0); // the browser may have kept the text
-})();
-</script>
 {% endblock %}

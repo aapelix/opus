@@ -1,4 +1,8 @@
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::HashSet,
+    hash::{DefaultHasher, Hash, Hasher},
+    sync::{Arc, LazyLock, Mutex},
+};
 
 use askama::Template;
 use askama_web::WebTemplate;
@@ -10,11 +14,11 @@ use axum::{
         header::{self, CACHE_CONTROL},
     },
     middleware::{self, Next},
-    response::{Html, Redirect, Response},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::{get, post},
 };
 use sana_index::{
-    Hit, Index,
+    Index,
     browse::{Browse, Found, Kind, Sort},
     compound::Part,
     forms::{Out, Tables},
@@ -27,10 +31,28 @@ use sana_index::{
     senses::{self, Senses},
     wsd,
 };
-use serde::Deserialize;
-use tower_http::{services::ServeDir, set_header::SetResponseHeaderLayer};
+use serde::{Deserialize, Serialize};
+use tower_http::{
+    compression::CompressionLayer, services::ServeDir, set_header::SetResponseHeaderLayer,
+};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+const ASSETS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
+
+/// Changes whenever the stylesheet, script or font does, so they can be cached for long.
+static ASSET_V: LazyLock<String> = LazyLock::new(|| {
+    let mut h = DefaultHasher::new();
+    for f in ["site.css", "site.js", "fonts/KatagamiSans.woff2"] {
+        std::fs::read(std::path::Path::new(ASSETS).join(f))
+            .unwrap_or_default()
+            .hash(&mut h);
+    }
+    format!("{:x}", h.finish())[..10].to_string()
+});
+pub fn asset_v() -> &'static str {
+    &ASSET_V
+}
 
 pub mod template_filters {
     fn esc(s: &str) -> String {
@@ -66,32 +88,51 @@ pub mod template_filters {
 #[template(path = "index.html")]
 struct IndexPage {
     q: &'static str,
+    page: &'static str,
+    daily: Option<Daily>,
+}
+#[derive(Clone)]
+struct Daily {
+    phrase: String,
+    gloss: String,
+    lemma: String,
 }
 
 #[derive(Template, WebTemplate)]
 #[template(path = "about.html")]
 struct AboutPage {
     q: &'static str,
+    page: &'static str,
 }
 
 #[derive(Template, WebTemplate)]
 #[template(path = "write.html")]
 struct WritePage {
     q: &'static str,
+    page: &'static str,
 }
 
 #[derive(Template, WebTemplate)]
 #[template(path = "write_manual.html")]
 struct WriteManualPage {
     q: &'static str,
+    page: &'static str,
+}
+
+#[derive(Template, WebTemplate)]
+#[template(path = "missing.html")]
+struct MissingPage {
+    q: &'static str,
+    page: &'static str,
 }
 
 #[derive(Template, WebTemplate)]
 #[template(path = "search.html")]
 struct SearchPage {
     q: String,
+    page: &'static str,
     note: &'static str,
-    hits: Vec<Hit>,
+    hits: Vec<HitView>,
     /// the query taken apart, when it is a compound missing from the dictionary
     parts: Vec<PartView>,
 }
@@ -100,6 +141,7 @@ struct SearchPage {
 #[template(path = "word.html")]
 struct WordPage {
     q: String,
+    page: &'static str,
     lemma: String,
     /// the inflected form that was searched for, or empty
     form: String,
@@ -111,6 +153,13 @@ struct WordPage {
     /// sentences whose sense is not known
     corpus: Vec<CorpusEx>,
     rhymes: Vec<Group>,
+}
+struct HitView {
+    lemma: String,
+    /// the form that was found, the lemma itself if that explains the hit
+    form: String,
+    pos: String,
+    def: String,
 }
 struct PartView {
     surface: String,
@@ -124,10 +173,13 @@ struct EntryView {
     labels: Vec<&'static str>,
     /// where the headword comes from when it is not Kotus's: (name, link)
     source: Option<(&'static str, &'static str)>,
-    tables: Vec<VTable>,
-    /// folded away under a title
-    more: Vec<(&'static str, Vec<VTable>)>,
+    /// inflection tables, a tab each
+    panels: Vec<Panel>,
     wikt: Vec<senses::Wikt>,
+}
+struct Panel {
+    label: &'static str,
+    tables: Vec<VTable>,
 }
 struct VTable {
     title: &'static str,
@@ -139,19 +191,32 @@ struct VRow {
     cells: Vec<String>,
 }
 
+/// The first definition of any entry of the word.
+fn first_def(ix: &AppState, lemma: &str) -> Option<String> {
+    ix.index
+        .by_lemma(lemma)
+        .into_iter()
+        .flat_map(|id| ix.senses.get(id as usize))
+        .flat_map(|w| w.senses)
+        .find(|s| s.kind == "def" && !s.text.is_empty())
+        .map(|s| s.text)
+}
+/// At most `n` characters, cut at a word.
+fn short(s: &str, n: usize) -> String {
+    if s.chars().count() <= n {
+        return s.to_string();
+    }
+    let cut: String = s.chars().take(n).collect();
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(a, _)| a);
+    format!("{}…", cut.trim_end_matches([',', ';', ':', ' ']))
+}
+
 fn part_views(ix: &AppState, parts: Option<Vec<Part>>) -> Vec<PartView> {
     parts
         .unwrap_or_default()
         .into_iter()
         .map(|p| {
-            let def = ix
-                .index
-                .by_lemma(&p.lemma)
-                .into_iter()
-                .flat_map(|id| ix.senses.get(id as usize))
-                .flat_map(|w| w.senses)
-                .find(|s| s.kind == "def" && !s.text.is_empty())
-                .map(|s| s.text);
+            let def = first_def(ix, &p.lemma);
             PartView {
                 surface: p.surface,
                 lemma: p.lemma,
@@ -375,25 +440,40 @@ async fn word(
             shown = r.lemma.to_string();
         }
         let is_verb = r.specs.iter().any(|s| (52..=78).contains(&s.tn));
-        let mut more = Vec::new();
-        let tables = if forms.len() <= 1 {
-            vec![]
+        let mut panels = Vec::new();
+        if forms.len() <= 1 {
         } else if is_verb {
-            more.push(("Kielteiset muodot", negative_tables(&forms)));
-            verb_tables(&ix.index.tables, &forms)
+            for t in verb_tables(&ix.index.tables, &forms) {
+                panels.push(Panel {
+                    label: t.title,
+                    tables: vec![t],
+                });
+            }
+            panels.push(Panel {
+                label: "Kielteiset",
+                tables: negative_tables(&forms),
+            });
         } else {
-            let mut tables = noun_tables(&forms);
+            panels.push(Panel {
+                label: "Sijamuodot",
+                tables: noun_tables(&forms),
+            });
             if r.pos & parse::ADJ != 0
                 && let Some(c) = inflect::comparison(&forms, r.lemma, r.cut, &r.specs)
             {
-                tables.push(comparison_table(r.lemma, &c));
+                panels.push(Panel {
+                    label: "Vertailu",
+                    tables: not_empty(vec![comparison_table(r.lemma, &c)]),
+                });
             }
             if r.pos == 0 || r.pos & parse::SUBST != 0 {
-                more.push(("Omistusmuodot", possessive_tables(&forms)));
+                panels.push(Panel {
+                    label: "Omistusmuodot",
+                    tables: possessive_tables(&forms),
+                });
             }
-            tables
-        };
-        more.retain(|(_, t)| !t.is_empty());
+        }
+        panels.retain(|p| !p.tables.is_empty());
         let types = r
             .specs
             .iter()
@@ -427,8 +507,7 @@ async fn word(
             types,
             labels: label_names(r.labels),
             source: source_name(r.source),
-            tables,
-            more,
+            panels,
             wikt,
         });
     }
@@ -471,6 +550,7 @@ async fn word(
         .unwrap_or_default();
     Ok(WordPage {
         q: shown.clone(),
+        page: "word",
         form,
         lemma: shown,
         syllables,
@@ -502,11 +582,65 @@ struct Params {
     q: Option<String>,
 }
 
-async fn index() -> IndexPage {
-    IndexPage { q: "" }
+async fn index(State(ix): State<Arc<AppState>>) -> IndexPage {
+    IndexPage {
+        q: "",
+        page: "home",
+        daily: daily(&ix),
+    }
 }
+
+/// An idiom that changes once a day.
+fn daily(ix: &AppState) -> Option<Daily> {
+    let day = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs()
+        / 86_400;
+    let mut kept = ix.daily.lock().ok()?;
+    if let Some((d, x)) = &*kept
+        && *d == day
+    {
+        return Some(x.clone());
+    }
+    let page = |skip| {
+        let kind = Some(Kind::Idiom);
+        ix.browse
+            .page(&ix.index, &ix.examples, "", kind, Sort::Source, skip, 1)
+    };
+    let total = page(0).total;
+    if total == 0 {
+        return None;
+    }
+    // a short one with a meaning, near a spot that moves through the list
+    let found = (0..40u64).find_map(|i| {
+        let at = ((day + i) * 7919 % total as u64) as usize;
+        let p = page(at);
+        let f = p.items.into_iter().next()?;
+        let phrase = f.text.replace("**", "");
+        (!f.gloss.is_empty() && phrase.chars().count() <= 48 && f.gloss.chars().count() <= 140)
+            .then(|| Daily {
+                phrase,
+                gloss: f.gloss.to_string(),
+                lemma: f.lemma.to_string(),
+            })
+    })?;
+    *kept = Some((day, found.clone()));
+    Some(found)
+}
+
 async fn about() -> AboutPage {
-    AboutPage { q: "" }
+    AboutPage {
+        q: "",
+        page: "about",
+    }
+}
+async fn missing() -> Response {
+    let page = MissingPage {
+        q: "",
+        page: "missing",
+    };
+    (StatusCode::NOT_FOUND, page).into_response()
 }
 async fn search(
     State(ix): State<Arc<AppState>>,
@@ -523,6 +657,19 @@ async fn search(
         return Err(Redirect::to(&to));
     }
     let (hits, note) = ix.index.search(&q);
+    let hits: Vec<HitView> = hits
+        .into_iter()
+        .map(|h| {
+            let pos = ix.index.rec(h.id).map(|r| pos_names(r.pos)).unwrap_or_default();
+            let def = first_def(&ix, &h.lemma).map(|d| short(&d, 140)).unwrap_or_default();
+            HitView {
+                lemma: h.lemma,
+                form: h.form,
+                pos,
+                def,
+            }
+        })
+        .collect();
     let parts = part_views(&ix, ix.index.parts_of_unknown(&q));
     // the breakdown is a result
     let note = if hits.is_empty() && !parts.is_empty() {
@@ -532,20 +679,43 @@ async fn search(
     };
     Ok(SearchPage {
         q,
+        page: "search",
         note,
         hits,
         parts,
     })
 }
-async fn suggest(State(ix): State<Arc<AppState>>, Query(p): Query<Params>) -> Json<Vec<String>> {
-    Json(ix.index.suggest(&p.q.unwrap_or_default(), 8))
+#[derive(Serialize)]
+struct Suggestion {
+    /// the word
+    w: String,
+    /// the start of its first definition, or empty
+    d: String,
+}
+async fn suggest(
+    State(ix): State<Arc<AppState>>,
+    Query(p): Query<Params>,
+) -> Json<Vec<Suggestion>> {
+    let words = ix.index.suggest(&p.q.unwrap_or_default(), 8);
+    Json(
+        words
+            .into_iter()
+            .map(|w| Suggestion {
+                d: first_def(&ix, &w).map(|d| short(&d, 64)).unwrap_or_default(),
+                w,
+            })
+            .collect(),
+    )
 }
 
 /// Longest text to look at, in characters. Also in the templates.
 const MAX_TEXT: usize = 10_000;
 
 async fn write() -> WritePage {
-    WritePage { q: "" }
+    WritePage {
+        q: "",
+        page: "write",
+    }
 }
 #[derive(Deserialize)]
 struct TextParams {
@@ -555,7 +725,10 @@ struct TextParams {
     seed: u32,
 }
 async fn write_manual() -> WriteManualPage {
-    WriteManualPage { q: "" }
+    WriteManualPage {
+        q: "",
+        page: "write",
+    }
 }
 async fn write_funny(
     State(ix): State<Arc<AppState>>,
@@ -629,6 +802,7 @@ fn kind_names(k: Kind) -> (&'static str, &'static str) {
 #[template(path = "browse.html")]
 struct BrowsePage<'a> {
     q: &'static str,
+    page: &'static str,
     query: String,
     /// "" for all of them
     kind: &'static str,
@@ -636,7 +810,7 @@ struct BrowsePage<'a> {
     tabs: Vec<Tab>,
     items: Vec<Found<'a>>,
     total: String,
-    page: usize,
+    at: usize,
     pages: usize,
     prev: Option<String>,
     next: Option<String>,
@@ -726,12 +900,13 @@ async fn browse_page(
     let pages = found.total.div_ceil(PER_PAGE).max(1);
     let html = BrowsePage {
         q: "",
+        page: "browse",
         kind: kind_name,
         sort: sort_name,
         tabs,
         items: found.items,
         total: thousands(found.total),
-        page,
+        at: page,
         pages,
         prev: (page > 1).then(|| href(kind_name, (page - 1).min(pages))),
         next: (page < pages).then(|| href(kind_name, page + 1)),
@@ -822,6 +997,8 @@ struct AppState {
     thesaurus: Thesaurus,
     funny: Funny,
     rhymes: Rhymes,
+    /// today's idiom on the front page: (day, idiom)
+    daily: Mutex<Option<(u64, Daily)>>,
 }
 
 #[tokio::main]
@@ -835,6 +1012,7 @@ async fn main() -> anyhow::Result<()> {
     let funny = Funny::new(&lexicon, &senses);
     let rhymes = Rhymes::new(&lexicon, &examples);
     let ix = Arc::new(AppState {
+        daily: Mutex::new(None),
         rhymes,
         funny,
         thesaurus,
@@ -863,18 +1041,17 @@ async fn main() -> anyhow::Result<()> {
         .route("/suggest", get(suggest))
         .route("/w/{lemma}", get(word))
         .layer(middleware::from_fn(cache_page))
+        .fallback(missing)
         .with_state(ix);
     let assets = Router::new()
-        .nest_service(
-            "/assets",
-            ServeDir::new(concat!(env!("CARGO_MANIFEST_DIR"), "/assets")),
-        )
+        .nest_service("/assets", ServeDir::new(ASSETS))
         .layer(cache("public, max-age=604800"));
 
     let port = std::env::var("PORT")
         .unwrap_or_else(|_| "3000".to_string())
         .parse::<u16>()?;
     let listener = tokio::net::TcpListener::bind(("0.0.0.0", port)).await?;
-    axum::serve(listener, pages.merge(assets)).await?;
+    let app = pages.merge(assets).layer(CompressionLayer::new());
+    axum::serve(listener, app).await?;
     Ok(())
 }

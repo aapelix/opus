@@ -1,24 +1,27 @@
 {% extends "base.html" %}
 {% import "_parts.html" as pt %}
-{% block title %}{{ q }} – sana{% endblock %}
+{% block title %}{% if q.is_empty() %}Haku{% else %}{{ q }}{% endif %} – Sana-kirja{% endblock %}
 {% block content %}
-{% include "_header.html" %}
-<section class="search-results" aria-labelledby="results-title">
-    <h1 id="results-title" class="page-title">{% if !q.is_empty() %}{{ q }}{% endif %}</h1>
+<section class="page narrow search-page" aria-labelledby="results-title">
+    <h1 id="results-title" class="title">{% if q.is_empty() %}Haku{% else %}{{ q }}{% endif %}</h1>
+    {% if !note.is_empty() %}<p class="lede" role="status">{{ note }}{% if hits.is_empty() %} Tarkista kirjoitusasu tai kokeile lyhyempää hakua.{% endif %}</p>{% endif %}
     {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
-    {% if !note.is_empty() %}<p class="note" role="status">{{ note }}{% if hits.is_empty() %} Tarkista kirjoitusasu tai kokeile lyhyempää hakua.{% endif %}</p>{% endif %}
     {% if !hits.is_empty() %}
-    <ul class="hits" aria-label="Hakutulokset">
+    <ul class="results" aria-label="Hakutulokset">
     {% for h in hits %}
     <li>
-        <a href="/w/{{ h.lemma|urlencode }}">{% if h.form != h.lemma %}<span class="hit-form muted">{{ h.form }} → </span>{% endif %}{{ h.lemma }}</a>
+        <a class="result" href="/w/{{ h.lemma|urlencode }}">
+            <span class="result-line"><span class="result-word mw">{{ h.lemma }}</span>{% if h.form != h.lemma %}<span class="result-form">muoto {{ h.form }}</span>{% endif %}{% if !h.pos.is_empty() %}<span class="result-pos">{{ h.pos }}</span>{% endif %}</span>
+            {% if !h.def.is_empty() %}<span class="result-def">{{ h.def }}</span>{% endif %}
+            <svg class="result-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+        </a>
     </li>
     {% endfor %}
     </ul>
     {% else if q.is_empty() %}
-    <p class="empty">Haes ny jotai ees</p>
+    <p class="lede">Haes ny jotai ees.</p>
     {% else if note.is_empty() && parts.is_empty() %}
-    <p class="empty">Ei löytyny mitään</p>
+    <p class="lede">Ei löytyny mitään.</p>
     {% endif %}
 </section>
 {% endblock %}

@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="fi" data-theme="light">
+<html lang="fi">
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#fff7df" />
-        <title>{% block title %}s.aapelix.dev{% endblock %}</title>
+        <meta name="theme-color" content="#ffffff" />
+        <title>{% block title %}Sana-kirja{% endblock %}</title>
+        <meta name="description" content="Suomen kielen sanakirja: merkitykset, taivutukset, esimerkit, sanonnat ja riimit." />
         <script>
+            document.documentElement.classList.add("js");
             try {
                 const theme = localStorage.getItem("sana-theme");
                 if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -13,161 +15,32 @@
                 console.error("Could not read the saved theme preference.", error);
             }
         </script>
-        <link rel="stylesheet" href="/assets/site.css?v={{ crate::VERSION }}-minimal-13" />
+        <link rel="preload" href="/assets/fonts/KatagamiSans.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="/assets/site.css?v={{ crate::asset_v() }}" />
+        <script src="/assets/site.js?v={{ crate::asset_v() }}" defer></script>
+        <link rel="icon" type="image/png" href="/assets/logo.png" />
     </head>
-    <body class="{% block page %}inner{% endblock %}">
-        <main class="container">{% block content %}{% endblock %}</main>
-        <footer class="site-footer">
-            <span>{{ crate::VERSION }}</span> ·
-            Sanalista: <a href="https://kotus.fi/sanakirjat/kielitoimiston-sanakirja/nykysuomen-sana-aineistot/nykysuomen-sanalista/">Kotus</a>
-            (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>, muokattu),
-            <a href="https://en.wiktionary.org">Wiktionary</a>
-            (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>) ·
-            Vanhat ja murresanat: Kotus <a href="https://kaino.kotus.fi/vks/">VKS</a>, <a href="https://kaino.kotus.fi/sms/">SMS</a>
-            (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>, muokattu) ·
-            Selitteet: <a href="https://fi.wiktionary.org">Wikisanakirja</a>
-            (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>, muokattu) ·
-            Esimerkit: Kivi, Lönnrot, Raamattu 1776, Eduskunta, Finlex, Wikipedia ·
-            <a href="/tietoa">Tietoa</a>
-        </footer>
-        <script>
-        (() => {
-            const input = document.getElementById("search");
-            const list = document.getElementById("suggest");
-            const status = document.getElementById("suggest-status");
-            const themeButton = document.getElementById("theme-toggle");
-            const themeColor = document.querySelector('meta[name="theme-color"]');
-            let items = [], active = -1, typed = "", timer, ctrl;
-
-            const syncThemeColor = () => {
-                themeColor.content = getComputedStyle(document.documentElement).getPropertyValue("--page").trim();
-            };
-            const setTheme = (theme) => {
-                document.documentElement.dataset.theme = theme;
-                themeButton.setAttribute("aria-label", theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan");
-                syncThemeColor();
-                try {
-                    localStorage.setItem("sana-theme", theme);
-                } catch (error) {
-                    console.error("Could not save the theme preference.", error);
-                }
-            };
-            themeButton.addEventListener("click", () => {
-                const root = document.documentElement;
-                root.classList.add("suppress-transitions");
-                const next = root.dataset.theme === "dark" ? "light" : "dark";
-                setTheme(next);
-                void root.offsetWidth;
-                requestAnimationFrame(() => root.classList.remove("suppress-transitions"));
-            });
-            themeButton.setAttribute(
-                "aria-label",
-                document.documentElement.dataset.theme === "dark" ? "Vaihda vaaleaan teemaan" : "Vaihda tummaan teemaan"
-            );
-            syncThemeColor();
-
-            const hide = () => {
-                list.hidden = true;
-                active = -1;
-                input.setAttribute("aria-expanded", "false");
-                input.removeAttribute("aria-activedescendant");
-            };
-            const mark = () => {
-                [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
-                if (active >= 0) input.setAttribute("aria-activedescendant", "sg" + active);
-                else input.removeAttribute("aria-activedescendant");
-            };
-            const go = (word) => {
-                // suggestions are always lemmas
-                location.href = "/w/" + encodeURIComponent(word);
-            };
-            const render = () => {
-                list.replaceChildren(...items.map((word, i) => {
-                    const li = document.createElement("li");
-                    li.id = "sg" + i;
-                    li.setAttribute("role", "option");
-                    if (word.toLowerCase().startsWith(typed.toLowerCase())) {
-                        const strong = document.createElement("b");
-                        strong.textContent = word.slice(typed.length);
-                        li.append(word.slice(0, typed.length), strong);
-                    } else {
-                        li.textContent = word;
-                    }
-                    li.addEventListener("pointerdown", (event) => {
-                        event.preventDefault();
-                        go(word);
-                    });
-                    return li;
-                }));
-                list.hidden = items.length === 0;
-                input.setAttribute("aria-expanded", String(items.length > 0));
-                status.textContent = items.length
-                    ? `${items.length} ehdotusta. Valitse nuolinäppäimillä tai jatka kirjoittamista.`
-                    : "Ei ehdotuksia. Voit silti hakea kirjoittamalla Enter.";
-                mark();
-            };
-
-            input.addEventListener("input", () => {
-                clearTimeout(timer);
-                if (ctrl) ctrl.abort();
-                typed = input.value.trim();
-                status.textContent = "";
-                input.removeAttribute("aria-busy");
-                if (typed.length < 2) {
-                    items = [];
-                    hide();
-                    return;
-                }
-                const query = typed;
-                status.textContent = "Etsitään ehdotuksia…";
-                input.setAttribute("aria-busy", "true");
-                timer = setTimeout(async () => {
-                    ctrl = new AbortController();
-                    try {
-                        const response = await fetch("/suggest?q=" + encodeURIComponent(query), { signal: ctrl.signal });
-                        if (!response.ok) throw new Error(`Suggestion request failed: ${response.status}`);
-                        const suggestions = await response.json();
-                        if (!Array.isArray(suggestions) || !suggestions.every((word) => typeof word === "string")) {
-                            throw new TypeError("Suggestion response must be an array of words.");
-                        }
-                        if (input.value.trim() !== query) return;
-                        items = suggestions;
-                        active = -1;
-                        render();
-                    } catch (error) {
-                        if (error instanceof DOMException && error.name === "AbortError") return;
-                        if (input.value.trim() !== query) return;
-                        items = [];
-                        hide();
-                        status.textContent = "Ehdotuksia ei saatu. Voit silti hakea painamalla Enter.";
-                        console.error("Could not load search suggestions.", error);
-                    } finally {
-                        if (input.value.trim() === query) input.removeAttribute("aria-busy");
-                    }
-                }, 80);
-            });
-            input.addEventListener("keydown", (event) => {
-                if (list.hidden) return;
-                if (event.key === "ArrowDown") {
-                    active = (active + 1) % items.length;
-                    mark();
-                    event.preventDefault();
-                } else if (event.key === "ArrowUp") {
-                    active = (active - 1 + items.length) % items.length;
-                    mark();
-                    event.preventDefault();
-                } else if (event.key === "Enter" && active >= 0) {
-                    event.preventDefault();
-                    go(items[active]);
-                } else if (event.key === "Escape") {
-                    hide();
-                }
-            });
-            input.addEventListener("blur", hide);
-            input.addEventListener("focus", () => {
-                if (items.length) render();
-            });
-        })();
-        </script>
+    <body>
+        <a class="skip" href="#main">Siirry sisältöön</a>
+        <div id="progress" aria-hidden="true"></div>
+        <div id="app" data-page="{{ page }}">
+            {% include "_header.html" %}
+            <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
+            <footer class="foot">
+                <div class="foot-in">
+                    <p class="foot-name"><a href="/">Sana-kirja</a> <span>{{ crate::VERSION }}</span></p>
+                    <p class="foot-credits">
+                        Sanalista <a href="https://kotus.fi/sanakirjat/kielitoimiston-sanakirja/nykysuomen-sana-aineistot/nykysuomen-sanalista/">Kotus</a>,
+                        vanhat ja murresanat Kotus <a href="https://kaino.kotus.fi/vks/">VKS</a> ja <a href="https://kaino.kotus.fi/sms/">SMS</a>
+                        (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>, muokattu).
+                        Selitteet <a href="https://fi.wiktionary.org">Wikisanakirja</a>, sanoja <a href="https://en.wiktionary.org">Wiktionary</a>
+                        (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>, muokattu).
+                        Esimerkit Kivi, Lönnrot, Raamattu 1776, Eduskunta, Finlex, Wikipedia.
+                    </p>
+                    <p><a href="/tietoa">Lähteet ja lisenssit</a></p>
+                </div>
+            </footer>
+        </div>
+        <p id="announce" class="sr-only" aria-live="polite"></p>
     </body>
 </html>

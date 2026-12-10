@@ -1,3 +1,19 @@
 {% extends "base.html" %}
-{% block page %}home{% endblock %}
-{% block content %}{% include "_header.html" %}{% endblock %}
+{% block content %}
+<section class="hero">
+    <h1 class="sr-only">Sana-kirja</h1>
+    <a class="brand hero-brand" href="/" aria-label="Sana-kirja, etusivu"><img src="/assets/logo.png" alt="" width="168" height="126" /></a>
+    <div class="hero-search">{% include "_search.html" %}</div>
+    <p class="try"><span>Kokeile</span>
+        {% for w in ["sisu", "kuusi", "hirvittää", "kaamos", "löyly", "juosta"] %}<a href="/w/{{ w|urlencode }}">{{ w }}</a>{% endfor %}
+    </p>
+</section>
+{% if let Some(d) = daily %}
+<aside class="daily" aria-labelledby="daily-title">
+    <h2 id="daily-title" class="daily-label">Päivän sanonta</h2>
+    <p class="daily-phrase">{{ d.phrase }}</p>
+    <p class="daily-gloss">{{ d.gloss }}</p>
+    <a class="arrow-link" href="/w/{{ d.lemma|urlencode }}">{{ d.lemma }}</a>
+</aside>
+{% endif %}
+{% endblock %}

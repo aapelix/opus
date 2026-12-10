@@ -11,5 +11,5 @@ askama = "0.16.1"
 askama_web = { version = "0.16.0", features = ["axum-0.8"] }
 axum = "0.8.9"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "time"] }
-tower-http = { version = "0.7.1", features = ["fs", "set-header"] }
+tower-http = { version = "0.7.1", features = ["compression-br", "compression-gzip", "fs", "set-header"] }
 serde = { version = "1.0.229", features = ["derive"] }

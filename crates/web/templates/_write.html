@@ -1,0 +1,10 @@
+{# the head of both ways of rewriting #}
+{% macro head(manual) %}
+<div class="tool-head">
+  <h1 class="title">Tyhmennys</h1>
+  <nav class="seg" aria-label="Tapa">
+    <a href="/tyhmennys"{% if !manual %} aria-current="page"{% endif %}>Automaattinen{% if !manual %}<span class="seg-mark"></span>{% endif %}</a>
+    <a href="/tyhmennys/kasin"{% if manual %} aria-current="page"{% endif %}>Käsin{% if manual %}<span class="seg-mark"></span>{% endif %}</a>
+  </nav>
+</div>
+{% endmacro %}

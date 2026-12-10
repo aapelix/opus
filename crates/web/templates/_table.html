@@ -1,8 +1,8 @@
-{# an inflection table #}
-{% macro one(t) %}
-    <div class="scroll" role="region" aria-label="Taivutusmuodot" tabindex="0"><table>
-        {% if !t.title.is_empty() %}<caption>{{ t.title }}</caption>{% endif %}
-        <thead><tr><th scope="col">Muoto</th>{% for c in t.cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>
+{# an inflection table; `cap` shows its title above it #}
+{% macro one(t, cap) %}
+    {% if cap && !t.title.is_empty() %}<h4 class="table-title">{{ t.title }}</h4>{% endif %}
+    <div class="scroll" role="region" aria-label="{% if t.title.is_empty() %}Taivutusmuodot{% else %}{{ t.title }}{% endif %}" tabindex="0"><table>
+        {% if !(t.cols.len() == 1 && t.cols[0].is_empty()) %}<thead><tr><th scope="col"><span class="sr-only">Muoto</span></th>{% for c in t.cols %}<th scope="col">{{ c }}</th>{% endfor %}</tr></thead>{% endif %}
         <tbody>
         {% for r in t.rows %}<tr><th scope="row">{{ r.label }}</th>{% for c in r.cells %}<td>{{ c }}</td>{% endfor %}</tr>{% endfor %}
         </tbody>

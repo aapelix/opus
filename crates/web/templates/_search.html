@@ -1,16 +1,13 @@
-<div class="search-box">
-    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="M15.5 15.5 21 21" />
-    </svg>
-    <form class="search-form" action="/s" method="get" role="search">
-        <label class="sr-only" for="search">Hae mitäpi huvittaa...</label>
-        <input id="search" type="search" name="q" value="{{ q }}"
-               placeholder="Hae sanaa..."
-               autocomplete="off" enterkeyhint="search"
-               role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" />
-        <button class="search-submit" type="submit">Hae</button>
-    </form>
-    <ul id="suggest" role="listbox" hidden></ul>
+<form class="search" action="/s" method="get" role="search">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+    <label class="sr-only" for="search">Hae sanaa</label>
+    <input id="search" type="search" name="q" value="{{ q }}" placeholder="Hae sanaa"
+           autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"
+           role="combobox" aria-expanded="false" aria-controls="suggest" aria-autocomplete="list" />
+    <kbd class="search-key" aria-hidden="true">/</kbd>
+    <button class="search-go" type="submit" aria-label="Hae">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+    </button>
+    <ul id="suggest" role="listbox" aria-label="Ehdotukset" hidden></ul>
     <span id="suggest-status" class="sr-only" role="status" aria-live="polite"></span>
-</div>
+</form>

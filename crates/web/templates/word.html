@@ -2,61 +2,63 @@
 {% import "_examples.html" as ex %}
 {% import "_parts.html" as pt %}
 {% import "_table.html" as tb %}
-{% block title %}{{ lemma }} – sana{% endblock %}
+{% block title %}{{ lemma }} – Sana-kirja{% endblock %}
 {% block content %}
-{% include "_header.html" %}
-<h1 class="word-title">{{ lemma }}</h1>
-{% if !form.is_empty() %}<p class="muted">{{ form }} → {{ lemma }}</p>{% endif %}
-<p class="word-meta muted">{% if !syllables.is_empty() %}<span><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}<a href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a>{% if !rhymes.is_empty() %}<a href="#riimit">Riimit</a>{% endif %}</p>
+<div class="page entry">
+<header class="entry-head">
+    <h1 class="headword{% if lemma.chars().count() > 22 %} longer{% else if lemma.chars().count() > 12 %} long{% endif %}">{{ lemma }}</h1>
+    <div class="entry-meta">
+        {% if !syllables.is_empty() %}<span class="syl"><span class="sr-only">Tavutus: </span>{{ syllables }}</span>{% endif %}
+        {% if !form.is_empty() %}<span class="pill">haettu muoto <b>{{ form }}</b></span>{% endif %}
+        <a class="arrow-link" href="/esimerkit?q={{ lemma|urlencode }}">Kaikki esimerkit</a>
+    </div>
+</header>
+<nav class="toc" aria-label="Tällä sivulla" hidden></nav>
+<div class="entry-body">
 {% if !parts.is_empty() %}{% call pt::list(parts) %}{% endcall %}{% endif %}
 {% for e in entries %}
-{% if !e.labels.is_empty() || e.source.is_some() %}<p class="word-labels muted">{% for l in e.labels %}<span class="tag">{{ l }}</span>{% endfor %}{% if let Some((name, url)) = e.source %}<span>hakusana <a href="{{ url }}">{{ name }}</a></span>{% endif %}</p>{% endif %}
-{% if e.wikt.is_empty() && parts.is_empty() %}<p class="muted">ei vielä määritelmää</p>{% endif %}
-{% for w in e.wikt %}
-<section class="senses">
-  <h2 class="pos-heading">{{ e.pos }}{% if !e.types.is_empty() %} · taivutus {{ e.types }}{% endif %}</h2>
-  <ol>
+<section class="block">
+  <h2 class="section-title" data-toc>{% if e.pos.is_empty() %}sana{% else %}{{ e.pos }}{% endif %}{% if !e.types.is_empty() %}<span class="section-note">taivutus {{ e.types }}</span>{% endif %}</h2>
+  {% if !e.labels.is_empty() || e.source.is_some() %}<p class="labels">{% for l in e.labels %}<span class="tag">{{ l }}</span>{% endfor %}{% if let Some((name, url)) = e.source %}<span class="label-src">hakusana <a href="{{ url }}">{{ name }}</a></span>{% endif %}</p>{% endif %}
+  {% if e.wikt.is_empty() && parts.is_empty() %}<p class="empty-note">Ei vielä määritelmää.</p>{% endif %}
+  {% for w in e.wikt %}
+  <ol class="senses">
   {% for s in w.senses %}
     {% if s.kind == "def" %}
-    <li{% if s.sub %} class="sub"{% endif %}>
-      {% for r in s.register %}<span class="tag">{{ r }}</span>{% endfor %}
-      {% if s.figurative %}<span class="tag fig">kuvaannollinen{% if let Some(n) = s.note %}: {{ n }}{% endif %}</span>{% endif %}
-      {% if let Some(sc) = s.scope %}<span class="tag">{{ sc }}</span>{% endif %}
-      {% for d in s.domain %}<span class="tag dom">{{ d }}</span>{% endfor %}
-      {{ s.text }}
-      {% for x in s.examples %}<blockquote>{{ x.text|template_filters::hl }}{% if !x.source.is_empty() %} <cite>{{ x.source }}</cite>{% endif %}</blockquote>{% endfor %}
-      {% call ex::list(s.corpus, 5usize) %}{% endcall %}
+    <li class="sense{% if s.sub %} sub{% endif %}">
+      <p class="def">{% for r in s.register %}<span class="tag">{{ r }}</span>{% endfor %}{% if s.figurative %}<span class="tag">kuvaannollinen{% if let Some(n) = s.note %}: {{ n }}{% endif %}</span>{% endif %}{% if let Some(sc) = s.scope %}<span class="tag">{{ sc }}</span>{% endif %}{% for d in s.domain %}<span class="tag">{{ d }}</span>{% endfor %}{{ s.text }}</p>
+      {% for x in s.examples %}<blockquote class="ex"><p>{{ x.text|template_filters::hl }}</p>{% if !x.source.is_empty() %}<cite>{{ x.source }}</cite>{% endif %}</blockquote>{% endfor %}
+      {% call ex::list(s.corpus, 3usize) %}{% endcall %}
     </li>
     {% else if s.kind == "deriv" %}
-    <li class="deriv">{{ s.tpl.as_deref().unwrap_or("") }}: <a href="/w/{{ s.base.as_deref().unwrap_or("")|urlencode }}">{{ s.base.as_deref().unwrap_or("") }}</a></li>
+    <li class="sense deriv"><p class="def">{{ s.tpl.as_deref().unwrap_or("") }}: <a href="/w/{{ s.base.as_deref().unwrap_or("")|urlencode }}">{{ s.base.as_deref().unwrap_or("") }}</a></p></li>
     {% endif %}
   {% endfor %}
   </ol>
   {% if !w.idioms.is_empty() %}
-  <h3 class="sub">Sanontoja</h3>
+  <h3 class="sub-title" data-toc>Sanontoja</h3>
   <ul class="idioms">
     {% for i in w.idioms %}
     <li>
-      <span class="phrase">{{ i.phrase }}</span>{% if !i.gloss.is_empty() %}<span class="gloss">{{ i.gloss }}</span>{% endif %}
-      {% for x in i.examples %}<blockquote>{{ x.text|template_filters::hl }}{% if let Some(src) = x.source %} <cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
+      <p class="phrase">{{ i.phrase }}</p>{% if !i.gloss.is_empty() %}<p class="gloss">{{ i.gloss }}</p>{% endif %}
+      {% for x in i.examples %}<blockquote class="ex"><p>{{ x.text|template_filters::hl }}</p>{% if let Some(src) = x.source %}<cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
     </li>
     {% endfor %}
   </ul>
   {% endif %}
   {% if !w.quotes.is_empty() %}
-  <h3 class="sub">Lainauksia</h3>
-  {% for x in w.quotes %}<blockquote>{{ x.text|template_filters::hl }}{% if let Some(src) = x.source %} <cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
+  <h3 class="sub-title" data-toc>Lainauksia</h3>
+  {% for x in w.quotes %}<blockquote class="ex"><p>{{ x.text|template_filters::hl }}</p>{% if let Some(src) = x.source %}<cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
   {% endif %}
   {% if !w.related.is_empty() %}
-  <h3 class="sub">Samaan aihepiiriin</h3>
+  <h3 class="sub-title" data-toc>Samaan aihepiiriin</h3>
   <dl class="rel">
     {% for (label, ws) in w.related %}
-    <dt>{{ label }}</dt>
-    <dd>{% for x in ws %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</dd>
+    <div><dt>{{ label }}</dt><dd>{% for x in ws %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</dd></div>
     {% endfor %}
   </dl>
   {% endif %}
-  <p class="muted src">
+  <p class="src">
     {% if w.source.as_deref() == Some("sms") %}
     Lähde: <a href="https://kaino.kotus.fi/sms/">Suomen murteiden sanakirja</a>: {{ w.word }}, Kotimaisten kielten keskus,
     <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a> (lyhennetty)
@@ -69,37 +71,46 @@
     <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>
     {% endif %}
   </p>
-</section>
-{% endfor %}
-{% if loop.last && !corpus.is_empty() %}
-<section class="senses">
-  <h3 class="sub">Muita esimerkkejä</h3>
+  {% endfor %}
+  {% if loop.last && !corpus.is_empty() %}
+  <h3 class="sub-title" data-toc>Muita esimerkkejä</h3>
   {% call ex::list(corpus, 3usize) %}{% endcall %}
-</section>
-{% endif %}
-<section>
-    <h3 class="sub">Taivutus</h3>
-    {% if e.tables.is_empty() %}<p class="note">Taivutustaulukkoa ei ole vielä.</p>{% endif %}
-    {% for t in e.tables %}{% call tb::one(t) %}{% endcall %}{% endfor %}
-    {% for m in e.more %}
-    <details class="more forms"><summary>{{ m.0 }}</summary>
-    {% for t in m.1 %}{% call tb::one(t) %}{% endcall %}{% endfor %}
-    </details>
+  {% endif %}
+  <h3 class="sub-title" data-toc>Taivutus</h3>
+  {% if e.panels.is_empty() %}<p class="empty-note">Taivutustaulukkoa ei ole vielä.</p>{% else %}
+  <div class="infl" data-tabs>
+    {% if e.panels.len() > 1 %}
+    <div class="seg tabs" role="tablist" aria-label="Taivutusmuodot">
+      {% for p in e.panels %}<button type="button" role="tab" aria-selected="{% if loop.first %}true{% else %}false{% endif %}">{{ p.label }}</button>{% endfor %}
+      <span class="seg-pill" aria-hidden="true"></span>
+    </div>
+    {% endif %}
+    {% for p in e.panels %}
+    <div class="panel{% if loop.first %} on{% endif %}" role="tabpanel" aria-label="{{ p.label }}">
+      {% if e.panels.len() > 1 %}<h4 class="panel-title">{{ p.label }}</h4>{% endif %}
+      {% for t in p.tables %}{% call tb::one(t, p.tables.len() > 1) %}{% endcall %}{% endfor %}
+    </div>
     {% endfor %}
+  </div>
+  {% endif %}
 </section>
 {% endfor %}
 {% if !rhymes.is_empty() %}
-<section id="riimit" class="rhymes">
-  <h3 class="sub">Riimit</h3>
+<section id="riimit" class="block rhymes">
+  <h2 class="section-title" data-toc>Riimit</h2>
   <dl class="rel">
     {% for g in rhymes %}
+    <div>
     <dt>{{ g.syllables }} {% if g.syllables == 1 %}tavu{% else %}tavua{% endif %}</dt>
     <dd>
       {% for x in g.words.iter().take(24) %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}
-      {% if g.words.len() > 24 %}<details class="more"><summary>Lisää riimejä ({{ g.words.len() - 24 }})</summary><div class="rhymes-more">{% for x in g.words.iter().skip(24) %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</div></details>{% endif %}
+      {% if g.words.len() > 24 %}<details class="more"><summary>Lisää riimejä <span>{{ g.words.len() - 24 }}</span></summary><div class="more-in rhymes-more">{% for x in g.words.iter().skip(24) %}<a href="/w/{{ x|urlencode }}">{{ x }}</a>{% endfor %}</div></details>{% endif %}
     </dd>
+    </div>
     {% endfor %}
   </dl>
 </section>
 {% endif %}
+</div>
+</div>
 {% endblock %}

@@ -1,42 +1,42 @@
 {% extends "base.html" %}
-{% block title %}{% if query.is_empty() %}Esimerkit ja sanonnat{% else %}{{ query }} – esimerkit{% endif %} – sana{% endblock %}
+{% block title %}{% if query.is_empty() %}Esimerkit ja sanonnat{% else %}{{ query }} – esimerkit{% endif %} – Sana-kirja{% endblock %}
 {% block content %}
-{% include "_header.html" %}
-<section class="browse">
-  <h1 class="page-title">Esimerkit ja sanonnat</h1>
-  <form class="browse-form" action="/esimerkit" method="get" role="search">
+<section class="page browse">
+  <h1 class="title">Esimerkit ja sanonnat</h1>
+  <form class="bar" action="/esimerkit" method="get" role="search">
+    <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
     <label class="sr-only" for="browse-q">Hae esimerkeistä</label>
-    <input id="browse-q" type="search" name="q" value="{{ query }}" placeholder="Hae esimerkeistä..." autocomplete="off" enterkeyhint="search" />
+    <input id="browse-q" type="search" name="q" value="{{ query }}" placeholder="Hae esimerkeistä" autocomplete="off" enterkeyhint="search" />
     {% if !kind.is_empty() %}<input type="hidden" name="lahde" value="{{ kind }}" />{% endif %}
     <label class="sr-only" for="browse-sort">Järjestys</label>
-    <select id="browse-sort" name="jarj" onchange="this.form.requestSubmit()">
+    <span class="select"><select id="browse-sort" name="jarj" data-autosubmit>
       {% for s in crate::SORTS.iter() %}<option value="{{ s.1 }}"{% if s.1 == self.sort %} selected{% endif %}>{{ s.2 }}</option>{% endfor %}
-    </select>
-    <button class="search-submit" type="submit">Hae</button>
+    </select></span>
+    <button class="button" type="submit">Hae</button>
   </form>
-  <p class="muted browse-help">Sana löytyy kaikissa taivutusmuodoissaan. Tarkka haku: <code>"pitkin matkaa"</code>, sanan alku: <code>kala*</code></p>
-  <nav class="browse-tabs" aria-label="Lähde">
-    {% for t in tabs %}<a href="{{ t.href }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }} <span>{{ t.count }}</span></a>{% endfor %}
+  <p class="hint">Sana löytyy kaikissa taivutusmuodoissaan. Tarkka haku <code>"pitkin matkaa"</code>, sanan alku <code>kala*</code></p>
+  <nav class="chips" aria-label="Lähde">
+    {% for t in tabs %}<a href="{{ t.href }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.label }}<span>{{ t.count }}</span></a>{% endfor %}
   </nav>
   {% if items.is_empty() %}
-  <p class="empty">Ei löytyny mitään</p>
+  <p class="lede">Ei löytyny mitään.</p>
   {% else %}
-  <p class="sr-only" role="status">{{ total }} tulosta, sivu {{ page }}/{{ pages }}</p>
-  <ul class="browse-list">
+  <p class="sr-only" role="status">{{ total }} tulosta, sivu {{ at }}/{{ pages }}</p>
+  <ul class="finds">
     {% for f in items %}
     <li>
-      <p{% if f.kind == sana_index::browse::Kind::Idiom %} class="phrase"{% endif %}>{{ f.text|template_filters::hl }}</p>
-      {% if !f.gloss.is_empty() %}<p class="muted">{{ f.gloss }}</p>{% endif %}
-      <p class="browse-src"><a href="/w/{{ f.lemma|urlencode }}">{{ f.lemma }}</a> · {% if let Some(u) = f.url %}<a href="{{ u }}">{{ f.source }}</a>{% else if f.source.is_empty() %}Wikisanakirja{% else %}{{ f.source }}{% endif %}{% if let Some(o) = f.original %} · Alkuperäinen: <i>{{ o }}</i>{% endif %}</p>
+      <p class="find-text{% if f.kind == sana_index::browse::Kind::Idiom %} phrase{% endif %}">{{ f.text|template_filters::hl }}</p>
+      {% if !f.gloss.is_empty() %}<p class="gloss">{{ f.gloss }}</p>{% endif %}
+      <p class="find-src"><a class="find-word" href="/w/{{ f.lemma|urlencode }}">{{ f.lemma }}</a><span>{% if let Some(u) = f.url %}<a href="{{ u }}">{{ f.source }}</a>{% else if f.source.is_empty() %}Wikisanakirja{% else %}{{ f.source }}{% endif %}</span>{% if let Some(o) = f.original %}<span>Alkuperäinen: <i>{{ o }}</i></span>{% endif %}</p>
     </li>
     {% endfor %}
   </ul>
   {% endif %}
   {% if pages > 1 %}
-  <nav class="browse-pages" aria-label="Sivut">
-    {% if let Some(h) = prev %}<a href="{{ h }}" rel="prev">← Edellinen</a>{% else %}<span></span>{% endif %}
-    <span class="muted">{{ page }} / {{ pages }}</span>
-    {% if let Some(h) = next %}<a href="{{ h }}" rel="next">Seuraava →</a>{% else %}<span></span>{% endif %}
+  <nav class="pager" aria-label="Sivut">
+    {% if let Some(h) = prev %}<a class="button quiet" href="{{ h }}" rel="prev">← Edellinen</a>{% else %}<span></span>{% endif %}
+    <span class="pager-at">{{ at }} / {{ pages }}</span>
+    {% if let Some(h) = next %}<a class="button quiet" href="{{ h }}" rel="next">Seuraava →</a>{% else %}<span></span>{% endif %}
   </nav>
   {% endif %}
 </section>
