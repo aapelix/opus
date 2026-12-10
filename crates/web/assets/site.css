@@ -388,6 +388,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .daily-label { margin: 0 0 10px; color: var(--quiet); font-size: 13px; font-weight: 500; }
 .daily-phrase { font-size: clamp(22px, 3vw, 28px); font-weight: 680; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
 .daily-gloss { margin: 8px 0 14px; color: var(--muted); font-size: 16px; }
+.daily-source { margin: 10px 0 14px; color: var(--quiet); font-size: 14px; font-style: italic; }
 
 .arrow-link {
     display: inline-flex;
@@ -1032,6 +1033,10 @@ tbody tr { transition: background-color 80ms ease; }
 .back::view-transition-old(seg-a):only-child, .back::view-transition-old(seg-b):only-child { animation-name: vt-out-back; }
 .back::view-transition-new(seg):only-child, .back::view-transition-new(seg-mark):only-child,
 .back::view-transition-new(seg-a):only-child, .back::view-transition-new(seg-b):only-child { animation-name: vt-in-back; }
+
+/* a filter, a sort or the other Tyhmennys mode: the same page with other content, so it only cross-fades */
+.in-place::view-transition-old(root) { animation: fade 120ms var(--ease) reverse both; }
+.in-place::view-transition-new(root) { animation: fade 160ms var(--ease) both; }
 
 @keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }

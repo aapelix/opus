@@ -12,7 +12,7 @@
 <aside class="daily" aria-labelledby="daily-title">
     <h2 id="daily-title" class="daily-label">Päivän sanonta</h2>
     <p class="daily-phrase">{{ d.phrase }}</p>
-    <p class="daily-gloss">{{ d.gloss }}</p>
+    {% if d.gloss.is_empty() %}<p class="daily-source">{{ d.source }}</p>{% else %}<p class="daily-gloss">{{ d.gloss }}</p>{% endif %}
     <a class="arrow-link" href="/w/{{ d.lemma|urlencode }}">{{ d.lemma }}</a>
 </aside>
 {% endif %}

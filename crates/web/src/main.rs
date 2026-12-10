@@ -95,6 +95,8 @@ struct IndexPage {
 struct Daily {
     phrase: String,
     gloss: String,
+    /// where a proverb is from, shown when there is no gloss
+    source: String,
     lemma: String,
 }
 
@@ -590,7 +592,8 @@ async fn index(State(ix): State<Arc<AppState>>) -> IndexPage {
     }
 }
 
-/// An idiom that changes once a day.
+/// A saying that changes once a day: an idiom with its meaning one day,
+/// a proverb from Lönnrot or the 1776 Bible with its source the next.
 fn daily(ix: &AppState) -> Option<Daily> {
     let day = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -603,28 +606,41 @@ fn daily(ix: &AppState) -> Option<Daily> {
     {
         return Some(x.clone());
     }
-    let page = |skip| {
-        let kind = Some(Kind::Idiom);
-        ix.browse
-            .page(&ix.index, &ix.examples, "", kind, Sort::Source, skip, 1)
-    };
-    let total = page(0).total;
-    if total == 0 {
-        return None;
-    }
-    // a short one with a meaning, near a spot that moves through the list
-    let found = (0..40u64).find_map(|i| {
-        let at = ((day + i) * 7919 % total as u64) as usize;
-        let p = page(at);
-        let f = p.items.into_iter().next()?;
-        let phrase = f.text.replace("**", "");
-        (!f.gloss.is_empty() && phrase.chars().count() <= 48 && f.gloss.chars().count() <= 140)
-            .then(|| Daily {
+    let pick = |kind: Kind| {
+        let page = |skip| {
+            ix.browse
+                .page(&ix.index, &ix.examples, "", Some(kind), Sort::Source, skip, 1)
+        };
+        let total = page(0).total;
+        if total == 0 {
+            return None;
+        }
+        // a short one, near a spot that moves through the list
+        (0..40u64).find_map(|i| {
+            let at = ((day / 2 + i) * 7919 % total as u64) as usize;
+            let f = page(at).items.into_iter().next()?;
+            let phrase = f.text.replace("**", "");
+            let fits = match kind {
+                Kind::Idiom => {
+                    !f.gloss.is_empty()
+                        && phrase.chars().count() <= 48
+                        && f.gloss.chars().count() <= 140
+                }
+                _ => (24..=90).contains(&phrase.chars().count()),
+            };
+            fits.then(|| Daily {
                 phrase,
                 gloss: f.gloss.to_string(),
+                source: f.source.to_string(),
                 lemma: f.lemma.to_string(),
             })
-    })?;
+        })
+    };
+    let (first, other) = match day % 2 {
+        0 => (Kind::Idiom, Kind::Proverb),
+        _ => (Kind::Proverb, Kind::Idiom),
+    };
+    let found = pick(first).or_else(|| pick(other))?;
     *kept = Some((day, found.clone()));
     Some(found)
 }

@@ -150,6 +150,11 @@
     let navigation = 0;
     const saveScroll = () => history.replaceState({ ...history.state, at, y: scrollY }, "");
 
+    // the two Tyhmennys modes and every filter, sort and page of the examples are one page each:
+    // moving between them changes the content in place instead of bringing in a new page
+    const place = (u) => (u.pathname.startsWith("/tyhmennys") ? "/tyhmennys" : u.pathname);
+    const inPlace = (a, b) => ["/esimerkit", "/tyhmennys"].includes(place(a)) && place(a) === place(b);
+
     const go = async (url, { push = true, from = null, back = false, y = null } = {}) => {
         const target = new URL(url, location.href);
         const id = ++navigation;
@@ -170,6 +175,7 @@
         }
         const final = new URL(page.url);
         final.hash = target.hash;
+        const quiet = inPlace(new URL(location.href), final);
         // clicking the page you are on does not add a history entry
         if (push && bare(final.href) === bare(location.href)) {
             history.replaceState({ at, y: 0 }, "", final.href);
@@ -192,11 +198,12 @@
         if (document.startViewTransition && document.visibilityState === "visible") {
             if (!reduced.matches) morph(from, final.href);
             root.classList.toggle("back", back);
+            root.classList.toggle("in-place", quiet);
             const t = document.startViewTransition(swap);
             // a quicker click skips this transition for its own; that is fine
             t.ready.catch(() => {});
             t.finished.finally(() => {
-                root.classList.remove("back");
+                root.classList.remove("back", "in-place");
                 unmorph();
             });
             await t.updateCallbackDone.catch(() => {});
