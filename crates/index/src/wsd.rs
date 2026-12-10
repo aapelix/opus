@@ -566,8 +566,11 @@ fn known(idx: &Index, senses: &Senses, space: &Space, lem: &mut Lemmas) -> Vec<K
     let mut seen = HashSet::new();
     let mut out = Vec::new();
     for id in 0..idx.len() as u32 {
-        let lemma = idx.rec(id).unwrap().lemma;
-        if !seen.insert(norm(lemma)) {
+        let r = idx.rec(id).unwrap();
+        let lemma = r.lemma;
+        // the old and dialect dictionaries' examples are dialect transcriptions and old spelling,
+        // and many of their senses are examples without a definition: they teach the model nothing
+        if !seen.insert(norm(lemma)) || matches!(r.source, crate::parse::VKS | crate::parse::SMS) {
             continue;
         }
         let defs = definitions(idx, senses, lemma);

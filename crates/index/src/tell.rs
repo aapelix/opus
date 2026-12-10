@@ -416,7 +416,7 @@ impl<'a> Teller<'a> {
                 if text.chars().count() > 85 || text.contains(['"', '”', '»']) {
                     continue;
                 }
-                if x.source.starts_with("Elias Lönnrot") {
+                if x.source.starts_with("Elias Lönnrot") || x.source.starts_with("Raamattu 1776") {
                     note(score, text);
                 } else if x.source.starts_with("Aleksis Kivi") && x.source.contains("), ") {
                     // a line somebody says, if it has two words in common

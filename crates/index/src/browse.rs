@@ -31,7 +31,7 @@ impl Kind {
     fn of_source(s: &str) -> Kind {
         match s {
             s if s.starts_with("Aleksis Kivi") => Kind::Kivi,
-            s if s.starts_with("Elias Lönnrot") => Kind::Proverb,
+            s if s.starts_with("Elias Lönnrot") || s.starts_with("Raamattu 1776") => Kind::Proverb,
             s if s.starts_with("Eduskun") => Kind::Parliament,
             s if s.starts_with("Finlex") => Kind::Law,
             _ => Kind::Wikipedia,
