@@ -28,11 +28,12 @@
     --accent-soft: light-dark(#e9edff, #1b2142);
     --on-ink: light-dark(#ffffff, #111113);
     --shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 10px 30px -8px rgb(0 0 0 / 16%);
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
     --spring: cubic-bezier(0.34, 1.45, 0.64, 1);
     --t1: 120ms;
-    --t2: 220ms;
-    --t3: 380ms;
+    --t2: 200ms;
+    --t3: 280ms;
     --wide: 1120px;
     --read: 720px;
     --gut: max(16px, 4vw);
@@ -50,6 +51,7 @@ html {
     scrollbar-gutter: stable;
     scrollbar-color: var(--line-2) transparent;
     -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -71,7 +73,8 @@ body {
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
-button { -webkit-tap-highlight-color: transparent; }
+a, button, summary, [role="button"] { touch-action: manipulation; }
+button, summary, [role="button"], .seg, .chips { -webkit-user-select: none; user-select: none; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 img { max-width: 100%; }
 p { margin: 0; }
@@ -208,7 +211,7 @@ main { flex: 1; }
     :root:not([data-theme="light"]) .theme .sun { opacity: 0; transform: rotate(90deg) scale(0.5); }
     :root:not([data-theme="light"]) .theme .moon { opacity: 1; transform: none; }
 }
-.theme:active { transform: scale(0.92); }
+.theme:active { transform: scale(0.95); }
 
 /* ---------- search ---------- */
 
@@ -280,10 +283,11 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
     border: 0;
     border-radius: 9px;
     cursor: pointer;
-    animation: pop-in var(--t2) var(--spring);
+    transition: transform var(--t1) var(--ease);
+    animation: pop-in 150ms var(--ease);
 }
 .search-go svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.search-go:active { transform: scale(0.92); }
+.search-go:active { transform: scale(0.95); }
 .search:has(input:not(:placeholder-shown)) .search-go { display: grid; }
 .search:has(input:not(:placeholder-shown)) .search-key,
 .search:focus-within .search-key { display: none; }
@@ -305,7 +309,8 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
     box-shadow: var(--shadow);
     overscroll-behavior: contain;
     transform-origin: 50% 0;
-    animation: drop var(--t2) var(--ease);
+    animation: drop 160ms var(--ease);
+    view-transition-name: suggest;
 }
 #suggest li {
     display: flex;
@@ -322,8 +327,8 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .sg-d { min-width: 0; overflow: hidden; color: var(--quiet); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 
 @keyframes drop { from { opacity: 0; transform: translateY(-4px) scale(0.985); } }
-@keyframes pop-in { from { opacity: 0; transform: scale(0.6); } }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.9); } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @keyframes fade { from { opacity: 0; } }
 
 /* ---------- home ---------- */
@@ -438,7 +443,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
     transition: transform var(--t1) var(--ease), background-color var(--t1) ease, opacity var(--t1) ease;
 }
 .button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.button:active { transform: scale(0.96); }
+.button:active { transform: scale(0.97); }
 .button.quiet { color: var(--ink); background: var(--sunk); }
 .button.done { color: #fff; background: var(--accent); }
 .button.spin svg { animation: spin 520ms var(--ease); }
@@ -590,7 +595,7 @@ b.hit { color: var(--ink); font-weight: 650; }
 .more::details-content {
     block-size: 0;
     overflow: clip;
-    transition: block-size var(--t3) var(--ease), content-visibility var(--t3) allow-discrete;
+    transition: block-size 240ms var(--ease), content-visibility 240ms allow-discrete;
 }
 .more[open]::details-content { block-size: auto; }
 
@@ -664,7 +669,7 @@ b.hit { color: var(--ink); font-weight: 650; }
     border-radius: 8px;
     box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 0 0 1px var(--line);
 }
-.seg-pill { top: 3px; bottom: 3px; left: 0; width: 0; transition: transform var(--t3) var(--ease), width var(--t3) var(--ease); }
+.seg-pill { top: 3px; bottom: 3px; left: 0; width: 0; transition: transform 240ms var(--ease-move), width 240ms var(--ease-move); }
 .seg-mark { inset: 0; view-transition-name: seg-mark; }
 .tool-head .seg { view-transition-name: seg; }
 .tool-head .seg > a:first-child { view-transition-name: seg-a; }
@@ -673,7 +678,6 @@ b.hit { color: var(--ink); font-weight: 650; }
 .js .infl .tabs { display: inline-flex; }
 .js .infl .panel:not(.on) { display: none; }
 .js .panel-title { display: none; }
-.js .panel.on { animation: rise var(--t2) var(--ease); }
 .panel-title, .table-title { margin: 18px 0 8px; color: var(--muted); font-size: 14px; font-weight: 600; }
 .panel > .table-title:first-child { margin-top: 0; }
 
@@ -856,9 +860,11 @@ tbody tr { transition: background-color 80ms ease; }
     transition: background-color var(--t1) ease, text-decoration-color var(--t1) ease;
 }
 .swap.original { font-weight: inherit; text-decoration-style: dotted; text-decoration-color: var(--quiet); }
-.swap.pop { animation: swap-in 420ms var(--ease) both; }
+.swap.pop { animation: swap-in 280ms var(--ease) both; }
+.swap.flip { animation: swap-flip 160ms var(--ease); }
+@keyframes swap-flip { from { opacity: 0.35; } }
 @keyframes swap-in {
-    from { opacity: 0; filter: blur(4px); color: var(--accent); }
+    from { opacity: 0; filter: blur(2px); color: var(--accent); }
     60% { color: var(--accent); }
 }
 
@@ -886,6 +892,8 @@ tbody tr { transition: background-color 80ms ease; }
     overflow-wrap: anywhere;
 }
 .write-panel.in > * { animation: rise var(--t2) var(--ease) both; }
+.write-panel.in > :nth-child(2) { animation-delay: 30ms; }
+.write-panel.in > :nth-child(n + 3) { animation-delay: 60ms; }
 .panel-empty { color: var(--muted); }
 .write-panel h2 { margin: 0 0 6px; font-size: 28px; font-weight: 720; line-height: 1.15; letter-spacing: -0.03em; }
 .write-panel h3 { margin: 22px 0 6px; color: var(--muted); font-size: 14px; font-weight: 600; }
@@ -908,7 +916,7 @@ tbody tr { transition: background-color 80ms ease; }
     transition: border-color var(--t1) ease, transform var(--t1) var(--ease);
 }
 .write-choices button small { display: inline; margin-left: 6px; }
-.write-choices button:active { transform: scale(0.96); }
+.write-choices button:active { transform: scale(0.97); }
 
 /* ---------- about ---------- */
 
@@ -962,7 +970,7 @@ tbody tr { transition: background-color 80ms ease; }
 
 /* ---------- hover, only where there is a pointer ---------- */
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
     .nav a:hover { color: var(--ink); background: var(--sunk); }
     .theme:hover { color: var(--ink); border-color: var(--quiet); }
     .search:not(:focus-within):hover { background: var(--hover); }
@@ -989,34 +997,46 @@ tbody tr { transition: background-color 80ms ease; }
 @view-transition { navigation: auto; }
 .top { view-transition-name: top; }
 
-::view-transition-group(*) { animation-duration: var(--t3); animation-timing-function: var(--ease); }
-::view-transition-old(root) { animation: vt-out 150ms ease-in both; }
-::view-transition-new(root) { animation: vt-in 420ms var(--ease) 50ms both; }
+::view-transition-group(*) { animation-duration: 300ms; animation-timing-function: var(--ease-move); }
+::view-transition-old(root) { animation: vt-out 120ms var(--ease) both; }
+::view-transition-new(root) { animation: vt-in 260ms var(--ease) 30ms both; }
 .back::view-transition-old(root) { animation-name: vt-out-back; }
 .back::view-transition-new(root) { animation-name: vt-in-back; }
-::view-transition-group(top), ::view-transition-group(seg) { animation: none; z-index: 1; }
+::view-transition-group(top) { animation: none; z-index: 1; }
+::view-transition-group(seg) { z-index: 1; }
 /* what moves stays above the header bar while it moves,
    and the sliding highlights go under the words they highlight */
 ::view-transition-group(nav-mark), ::view-transition-group(seg-mark) { z-index: 2; }
 ::view-transition-group(brand), ::view-transition-group(search), ::view-transition-group(nav),
-::view-transition-group(seg-a), ::view-transition-group(seg-b), ::view-transition-group(headword) { z-index: 3; }
-::view-transition-group(progress) { z-index: 4; }
+::view-transition-group(seg-a), ::view-transition-group(seg-b), ::view-transition-group(suggest) { z-index: 3; }
+::view-transition-group(headword) { z-index: 4; }
+::view-transition-group(progress) { z-index: 5; }
 ::view-transition-old(headword), ::view-transition-new(headword),
 ::view-transition-old(search), ::view-transition-new(search),
 ::view-transition-old(brand), ::view-transition-new(brand) { height: 100%; }
-::view-transition-group(headword) { animation-duration: 460ms; }
+::view-transition-group(headword) { animation-duration: 340ms; }
 /* the highlights only change width; keep them their own height */
 ::view-transition-old(nav-mark), ::view-transition-new(nav-mark),
 ::view-transition-old(seg-mark), ::view-transition-new(seg-mark) { width: 100%; height: 100%; object-fit: fill; }
-::view-transition-new(headword):only-child { animation: vt-in 420ms var(--ease) 50ms both; }
-::view-transition-old(headword):only-child { animation: vt-out 150ms ease-in both; }
-::view-transition-old(nav-mark):only-child, ::view-transition-old(seg-mark):only-child { animation: fade 150ms ease reverse both; }
-::view-transition-new(nav-mark):only-child, ::view-transition-new(seg-mark):only-child { animation: fade 240ms ease both; }
+::view-transition-new(headword):only-child { animation: vt-in 260ms var(--ease) 30ms both; }
+::view-transition-old(headword):only-child { animation: vt-out 120ms var(--ease) both; }
+::view-transition-old(nav-mark):only-child,
+::view-transition-old(suggest) { animation: fade 120ms var(--ease) reverse both; }
+::view-transition-new(nav-mark):only-child { animation: fade 200ms var(--ease) both; }
+/* the Tyhmennys switch is page content: when only one page has it, it leaves or arrives with the page */
+::view-transition-old(seg):only-child, ::view-transition-old(seg-mark):only-child,
+::view-transition-old(seg-a):only-child, ::view-transition-old(seg-b):only-child { animation: vt-out 120ms var(--ease) both; }
+::view-transition-new(seg):only-child, ::view-transition-new(seg-mark):only-child,
+::view-transition-new(seg-a):only-child, ::view-transition-new(seg-b):only-child { animation: vt-in 260ms var(--ease) 30ms both; }
+.back::view-transition-old(seg):only-child, .back::view-transition-old(seg-mark):only-child,
+.back::view-transition-old(seg-a):only-child, .back::view-transition-old(seg-b):only-child { animation-name: vt-out-back; }
+.back::view-transition-new(seg):only-child, .back::view-transition-new(seg-mark):only-child,
+.back::view-transition-new(seg-a):only-child, .back::view-transition-new(seg-b):only-child { animation-name: vt-in-back; }
 
-@keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes vt-in { from { opacity: 0; transform: translateY(16px); } }
-@keyframes vt-out-back { to { opacity: 0; transform: translateY(6px); } }
-@keyframes vt-in-back { from { opacity: 0; transform: translateY(-16px); } }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes vt-out-back { to { opacity: 0; transform: translateY(4px); } }
+@keyframes vt-in-back { from { opacity: 0; transform: translateY(-10px); } }
 
 /* the theme spreads out from its button; nothing else moves meanwhile */
 .theming * { view-transition-name: none !important; }
@@ -1028,6 +1048,7 @@ tbody tr { transition: background-color 80ms ease; }
 @media (max-width: 1080px) {
     .entry { display: block; }
     .toc { position: static; margin: 22px 0 0; padding: 0; }
+    .js .toc[hidden] { display: block; min-height: 33px; visibility: hidden; }
     .toc::before { display: none; }
     .toc ol { display: flex; gap: 6px; padding-bottom: 2px; overflow-x: auto; border: 0; scrollbar-width: none; }
     .toc ol::-webkit-scrollbar { display: none; }
@@ -1087,7 +1108,9 @@ tbody tr { transition: background-color 80ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
-    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+    ::view-transition-group(*) { animation: none !important; }
+    ::view-transition-old(*) { animation: fade 150ms ease reverse both !important; }
+    ::view-transition-new(*) { animation: fade 150ms ease both !important; }
 }
 
 @media (prefers-contrast: more) {

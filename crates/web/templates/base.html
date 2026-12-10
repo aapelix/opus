@@ -14,6 +14,30 @@
             } catch (error) {
                 console.error("Could not read the saved theme preference.", error);
             }
+            // the word page's list of sections, made before the page is drawn so nothing moves
+            window.sanaToc = (page) => {
+                const nav = page.querySelector(".toc");
+                const heads = [...page.querySelectorAll("[data-toc]")];
+                if (!nav || heads.length < 2) return;
+                const used = new Set();
+                const list = document.createElement("ol");
+                for (const h of heads) {
+                    const label = (h.firstChild?.textContent || h.textContent).trim();
+                    let id = h.id || label.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "osa";
+                    for (let n = 2; used.has(id); n++) id = id.replace(/-\d+$/, "") + "-" + n;
+                    used.add(id);
+                    h.id = id;
+                    const li = document.createElement("li");
+                    li.className = h.tagName === "H3" ? "l3" : "l2";
+                    const a = document.createElement("a");
+                    a.href = "#" + id;
+                    a.textContent = label;
+                    li.append(a);
+                    list.append(li);
+                }
+                nav.replaceChildren(list);
+                nav.hidden = false;
+            };
         </script>
         <link rel="preload" href="/assets/fonts/KatagamiSans.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="/assets/site.css?v={{ crate::asset_v() }}" />

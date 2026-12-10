@@ -170,7 +170,10 @@
         }
         const final = new URL(page.url);
         final.hash = target.hash;
-        if (push) {
+        // clicking the page you are on does not add a history entry
+        if (push && bare(final.href) === bare(location.href)) {
+            history.replaceState({ at, y: 0 }, "", final.href);
+        } else if (push) {
             saveScroll();
             history.pushState({ at: ++at, y: 0 }, "", final.href);
         }
@@ -185,10 +188,13 @@
             else scrollTo({ top: 0, behavior: "instant" });
             start();
         };
-        if (document.startViewTransition && !reduced.matches && document.visibilityState === "visible") {
-            morph(from, final.href);
+        // with reduced motion the stylesheet makes this a plain cross-fade
+        if (document.startViewTransition && document.visibilityState === "visible") {
+            if (!reduced.matches) morph(from, final.href);
             root.classList.toggle("back", back);
             const t = document.startViewTransition(swap);
+            // a quicker click skips this transition for its own; that is fine
+            t.ready.catch(() => {});
             t.finished.finally(() => {
                 root.classList.remove("back");
                 unmorph();
@@ -288,21 +294,21 @@
             input.setAttribute("aria-expanded", "false");
             input.removeAttribute("aria-activedescendant");
         };
-        const mark = () => {
+        const mark = (scroll = true) => {
             [...list.children].forEach((li, i) => li.setAttribute("aria-selected", String(i === active)));
             if (active < 0) {
                 input.removeAttribute("aria-activedescendant");
                 return;
             }
             input.setAttribute("aria-activedescendant", "sg" + active);
-            list.children[active].scrollIntoView({ block: "nearest" });
+            if (scroll) list.children[active].scrollIntoView({ block: "nearest" });
             prefetch(wordUrl(items[active].w));
         };
         const pick = (i) => {
             const li = list.children[i];
             const url = wordUrl(items[i].w);
+            // the list stays until the page changes, so the word can grow from it
             go(url, { from: li && $(".mw", li) });
-            hide();
         };
         const render = () => {
             list.replaceChildren(
@@ -320,7 +326,7 @@
                     });
                     li.addEventListener("pointerenter", () => {
                         active = i;
-                        mark();
+                        mark(false);
                     });
                     return li;
                 }),
@@ -467,22 +473,11 @@
     };
 
     const toc = (page, signal) => {
+        // a page loaded in full builds its list before it is drawn; one swapped in is built here
         const nav = $(".toc", page);
+        if (nav?.hidden) window.sanaToc?.(page);
+        if (!nav || nav.hidden) return;
         const heads = $$("[data-toc]", page);
-        if (!nav || heads.length < 3) return;
-        const used = new Set();
-        const links = heads.map((h) => {
-            const label = (h.firstChild?.textContent || h.textContent).trim();
-            let id = h.id || label.toLowerCase().normalize("NFD").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "osa";
-            for (let n = 2; used.has(id); n++) id = id.replace(/-\d+$/, "") + "-" + n;
-            used.add(id);
-            h.id = id;
-            const a = el("a", label);
-            a.href = "#" + id;
-            return el("li", a, h.tagName === "H3" ? "l3" : "l2");
-        });
-        nav.replaceChildren(el("ol", links));
-        nav.hidden = false;
         const anchors = $$("a", nav);
         let last = -1;
         const spy = () => {
@@ -574,10 +569,17 @@
         };
         const shown = (piece) => piece.options[piece.at]?.text ?? piece.text;
         const pop = (e, delay) => {
-            e.classList.remove("pop");
-            void e.offsetWidth;
             e.style.animationDelay = delay + "ms";
             e.classList.add("pop");
+            e.addEventListener("animationend", () => e.classList.remove("pop"), { once: true });
+        };
+        // a click shows the next word at once, and can be clicked again straight away
+        const flip = (e) => {
+            e.classList.remove("pop", "flip");
+            e.style.animationDelay = "";
+            void e.offsetWidth;
+            e.classList.add("flip");
+            e.addEventListener("animationend", () => e.classList.remove("flip"), { once: true });
         };
         const draw = () => {
             if (!pieces.length) {
@@ -599,7 +601,7 @@
                     const next = () => {
                         piece.at = (piece.at + 1) % (piece.options.length + 1);
                         update();
-                        pop(e, 0);
+                        flip(e);
                     };
                     e.addEventListener("click", next);
                     e.addEventListener("keydown", (event) => {
@@ -608,7 +610,7 @@
                         next();
                     });
                     update();
-                    pop(e, Math.min(n++ * 16, 360));
+                    pop(e, Math.min(n++ * 30, 240));
                     return e;
                 }),
             );
