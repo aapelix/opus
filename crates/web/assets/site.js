@@ -486,6 +486,21 @@
         if (!nav || nav.hidden) return;
         const heads = $$("[data-toc]", page);
         const anchors = $$("a", nav);
+        // one bar that slides to the section you are on, instead of a border on each link
+        const list = $("ol", nav);
+        const mark = document.createElement("span");
+        mark.className = "toc-mark";
+        mark.setAttribute("aria-hidden", "true");
+        list.append(mark);
+        const place = (animate) => {
+            const a = anchors[last];
+            if (!a) return;
+            mark.style.transition = animate ? "" : "none";
+            mark.style.transform = "translateY(" + a.offsetTop + "px)";
+            mark.style.height = a.offsetHeight + "px";
+            mark.style.opacity = "1";
+            if (!animate) void mark.offsetWidth;
+        };
         let last = -1;
         const spy = () => {
             const line = innerHeight * 0.3;
@@ -495,8 +510,10 @@
             });
             if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = heads.length - 1;
             if (i === last) return;
+            const first = last === -1;
             last = i;
             anchors.forEach((a, j) => a.classList.toggle("on", j === i));
+            place(!first);
         };
         let frame;
         addEventListener(
@@ -507,6 +524,8 @@
             },
             { passive: true, signal },
         );
+        addEventListener("resize", () => place(false), { signal });
+        document.fonts?.ready.then(() => !signal.aborted && place(false));
         spy();
     };
 
