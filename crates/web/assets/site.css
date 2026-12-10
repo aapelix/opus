@@ -1005,6 +1005,9 @@ tbody tr { transition: background-color 80ms ease; }
 ::view-transition-old(search), ::view-transition-new(search),
 ::view-transition-old(brand), ::view-transition-new(brand) { height: 100%; }
 ::view-transition-group(headword) { animation-duration: 460ms; }
+/* the highlights only change width; keep them their own height */
+::view-transition-old(nav-mark), ::view-transition-new(nav-mark),
+::view-transition-old(seg-mark), ::view-transition-new(seg-mark) { width: 100%; height: 100%; object-fit: fill; }
 ::view-transition-new(headword):only-child { animation: vt-in 420ms var(--ease) 50ms both; }
 ::view-transition-old(headword):only-child { animation: vt-out 150ms ease-in both; }
 ::view-transition-old(nav-mark):only-child, ::view-transition-old(seg-mark):only-child { animation: fade 150ms ease reverse both; }
