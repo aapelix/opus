@@ -609,7 +609,7 @@ fn daily(ix: &AppState) -> Option<Daily> {
     let pick = |kind: Kind| {
         let page = |skip| {
             ix.browse
-                .page(&ix.index, &ix.examples, "", Some(kind), Sort::Source, skip, 1)
+                .page(&ix.index, &ix.examples, "", &[kind], Sort::Source, skip, 1)
         };
         let total = page(0).total;
         if total == 0 {
@@ -801,18 +801,15 @@ const SORTS: [(Sort, &str, &str); 6] = [
     (Sort::Newest, "uusin", "uusin ensin"),
     (Sort::Oldest, "vanhin", "vanhin ensin"),
 ];
-/// Name in the address, name on the page.
-fn kind_names(k: Kind) -> (&'static str, &'static str) {
-    match k {
-        Kind::Idiom => ("sanonnat", "Sanonnat"),
-        Kind::Kivi => ("kivi", "Kivi"),
-        Kind::Proverb => ("sananlaskut", "Sananlaskut"),
-        Kind::Wiktionary => ("wikisanakirja", "Wikisanakirja"),
-        Kind::Parliament => ("eduskunta", "Eduskunta"),
-        Kind::Law => ("finlex", "Finlex"),
-        Kind::Wikipedia => ("wikipedia", "Wikipedia"),
-    }
-}
+/// Name in the address, name on the page, what is in it.
+const CATEGORIES: [(&str, &str, &[Kind]); 6] = [
+    ("sanonnat", "Sanonnat", &[Kind::Idiom, Kind::Proverb]),
+    ("kivi", "Kivi", &[Kind::Kivi]),
+    ("wikisanakirja", "Wikisanakirja", &[Kind::Wiktionary]),
+    ("eduskunta", "Eduskunta", &[Kind::Parliament]),
+    ("finlex", "Finlex", &[Kind::Law]),
+    ("wikipedia", "Wikipedia", &[Kind::Wikipedia]),
+];
 
 #[derive(Template)]
 #[template(path = "browse.html")]
@@ -863,9 +860,11 @@ async fn browse_page(
     Query(p): Query<BrowseParams>,
 ) -> Result<Html<String>, StatusCode> {
     let query: String = p.q.unwrap_or_default().trim().chars().take(200).collect();
-    let kind = p
-        .lahde
-        .and_then(|l| Kind::ALL.into_iter().find(|k| kind_names(*k).0 == l));
+    let category = p.lahde.and_then(|l| {
+        // the proverbs' own category once
+        let l = if l == "sananlaskut" { "sanonnat" } else { &l };
+        CATEGORIES.into_iter().find(|c| c.0 == l)
+    });
     let (sort, sort_name, _) = p
         .jarj
         .and_then(|j| SORTS.into_iter().find(|s| s.1 == j))
@@ -879,12 +878,12 @@ async fn browse_page(
         &ix.index,
         &ix.examples,
         &query,
-        kind,
+        category.map_or(&[], |c| c.2),
         sort,
         (page - 1) * PER_PAGE,
         PER_PAGE,
     );
-    let kind_name = kind.map_or("", |k| kind_names(k).0);
+    let kind_name = category.map_or("", |c| c.0);
     let href = |kind: &str, page: usize| {
         let mut args = Vec::new();
         if !query.is_empty() {
@@ -905,13 +904,13 @@ async fn browse_page(
         label: "Kaikki",
         href: href("", 1),
         count: thousands(found.counts.iter().sum()),
-        current: kind.is_none(),
+        current: category.is_none(),
     }];
-    tabs.extend(Kind::ALL.into_iter().zip(found.counts).map(|(k, n)| Tab {
-        label: kind_names(k).1,
-        href: href(kind_names(k).0, 1),
-        count: thousands(n),
-        current: kind == Some(k),
+    tabs.extend(CATEGORIES.into_iter().map(|(name, label, kinds)| Tab {
+        label,
+        href: href(name, 1),
+        count: thousands(kinds.iter().map(|&k| found.counts[k as usize]).sum()),
+        current: kind_name == name,
     }));
     let pages = found.total.div_ceil(PER_PAGE).max(1);
     let html = BrowsePage {

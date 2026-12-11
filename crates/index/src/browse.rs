@@ -10,8 +10,8 @@ use crate::{Index, harvest::Examples, norm, senses::Senses, wsd::tokens};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Idiom,
-    Kivi,
     Proverb,
+    Kivi,
     Wiktionary,
     Parliament,
     Law,
@@ -21,8 +21,8 @@ impl Kind {
     /// In the order the list is in when sorted by source.
     pub const ALL: [Kind; 7] = [
         Kind::Idiom,
-        Kind::Kivi,
         Kind::Proverb,
+        Kind::Kivi,
         Kind::Wiktionary,
         Kind::Parliament,
         Kind::Law,
@@ -283,9 +283,15 @@ impl Browse {
                 }
             }
         }
+        let said: std::collections::HashSet<_> = idioms.keys().map(|p| tokens(p)).collect();
         for (i, (_, x)) in examples.iter().enumerate() {
+            let kind = Kind::of_source(&x.source);
+            // proverbs Wiktionary has too
+            if kind == Kind::Proverb && said.contains(&tokens(&plain(&x.text))) {
+                continue;
+            }
             if fresh(&plain(&x.text)) {
-                by_kind[Kind::of_source(&x.source) as usize].push(At::Corpus(i as u32));
+                by_kind[kind as usize].push(At::Corpus(i as u32));
             }
         }
         let items: Vec<Item> = Kind::ALL
@@ -429,13 +435,14 @@ impl Browse {
         all
     }
 
+    /// `kinds`: which to list; none for all of them.
     #[allow(clippy::too_many_arguments)]
     pub fn page<'a>(
         &'a self,
         idx: &Index,
         examples: &'a Examples,
         q: &str,
-        kind: Option<Kind>,
+        kinds: &[Kind],
         sort: Sort,
         skip: usize,
         take: usize,
@@ -451,7 +458,9 @@ impl Browse {
         for i in (0..self.items.len() as u32).filter(found) {
             counts[self.items[i as usize].kind as usize] += 1;
         }
-        let wanted = |i: &u32| found(i) && kind.is_none_or(|k| self.items[*i as usize].kind == k);
+        let wanted = |i: &u32| {
+            found(i) && (kinds.is_empty() || kinds.contains(&self.items[*i as usize].kind))
+        };
         let list: Box<dyn Iterator<Item = u32>> = match sort {
             Sort::Source => Box::new(0..self.items.len() as u32),
             Sort::Alphabet => Box::new(self.alphabet.iter().copied()),
@@ -472,7 +481,10 @@ impl Browse {
             .collect();
         Page {
             items,
-            total: kind.map_or(counts.iter().sum(), |k| counts[k as usize]),
+            total: match kinds {
+                [] => counts.iter().sum(),
+                _ => kinds.iter().map(|&k| counts[k as usize]).sum(),
+            },
             counts,
         }
     }
@@ -510,21 +522,21 @@ mod tests {
         let ex = Examples::load(&dir.join("e.jsonl")).unwrap();
         let b = Browse::new(&idx, &senses, &ex);
         assert_eq!(b.len(), 3);
-        let find = |q: &str, k: Option<Kind>| -> Vec<String> {
+        let find = |q: &str, k: &[Kind]| -> Vec<String> {
             let p = b.page(&idx, &ex, q, k, Sort::Source, 0, 10);
             p.items.into_iter().map(|f| f.text).collect()
         };
         assert_eq!(
-            find("talo", None),
+            find("talo", &[]),
             ["tulla **taloksi**", "Kissa on **talossa**."]
         );
-        assert_eq!(find("kissa talo", None), ["**Kissa** on **talossa**."]);
-        assert_eq!(find("\"talo\"", None).len(), 0);
-        assert_eq!(find("\"kissa on\"", None), ["**Kissa** **on** talossa."]);
-        assert_eq!(find("nuk*", None), ["Iso kissa **nukkui**."]);
-        assert_eq!(find("asettua", None), ["tulla taloksi"]);
-        assert_eq!(find("", Some(Kind::Kivi)), ["Iso kissa nukkui."]);
-        assert_eq!(find("?", None).len(), 0);
+        assert_eq!(find("kissa talo", &[]), ["**Kissa** on **talossa**."]);
+        assert_eq!(find("\"talo\"", &[]).len(), 0);
+        assert_eq!(find("\"kissa on\"", &[]), ["**Kissa** **on** talossa."]);
+        assert_eq!(find("nuk*", &[]), ["Iso kissa **nukkui**."]);
+        assert_eq!(find("asettua", &[]), ["tulla taloksi"]);
+        assert_eq!(find("", &[Kind::Kivi]), ["Iso kissa nukkui."]);
+        assert_eq!(find("?", &[]).len(), 0);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

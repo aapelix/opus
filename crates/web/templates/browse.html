@@ -25,7 +25,7 @@
   <ul class="finds">
     {% for f in items %}
     <li>
-      <p class="find-text{% if f.kind == sana_index::browse::Kind::Idiom %} phrase{% endif %}">{{ f.text|template_filters::hl }}</p>
+      <p class="find-text{% if matches!(f.kind, sana_index::browse::Kind::Idiom | sana_index::browse::Kind::Proverb) %} phrase{% endif %}">{{ f.text|template_filters::hl }}</p>
       {% if !f.gloss.is_empty() %}<p class="gloss">{{ f.gloss }}</p>{% else if !f.en.is_empty() %}<p class="gloss">englanniksi: <span lang="en">{{ f.en }}</span></p>{% endif %}
       <p class="find-src"><a class="find-word" href="/w/{{ f.lemma|urlencode }}">{{ f.lemma }}</a><span>{% if let Some(u) = f.url %}<a href="{{ u }}">{{ f.source }}</a>{% else if f.source.is_empty() %}Wikisanakirja{% else %}{{ f.source }}{% endif %}</span>{% if let Some(o) = f.original %}<span>Alkuperäinen: <i>{{ o }}</i></span>{% endif %}</p>
     </li>
