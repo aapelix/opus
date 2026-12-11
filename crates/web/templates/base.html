@@ -4,8 +4,8 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#ffffff" />
-        <title>{% block title %}Sana-kirja{% endblock %}</title>
-        <meta name="description" content="Suomen kielen sanakirja: merkitykset, taivutukset, esimerkit, sanonnat ja riimit." />
+        <title>{% block title %}aaropus{% endblock %}</title>
+        <meta name="description" content="aaropus - suomen kielen sanakirja" />
         <script>
             document.documentElement.classList.add("js");
             try {
@@ -14,7 +14,6 @@
             } catch (error) {
                 console.error("Could not read the saved theme preference.", error);
             }
-            // the word page's list of sections, made before the page is drawn so nothing moves
             window.sanaToc = (page) => {
                 const nav = page.querySelector(".toc");
                 const heads = [...page.querySelectorAll("[data-toc]")];
@@ -52,14 +51,9 @@
             <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
             <footer class="foot">
                 <div class="foot-in">
-                    <p class="foot-name"><a href="/">Sana-kirja</a> <span>{{ crate::VERSION }}</span></p>
+                    <p class="foot-name"><a href="/">aaropus</a> <span>{{ crate::VERSION }}</span></p>
                     <p class="foot-credits">
-                        Sanalista <a href="https://kotus.fi/sanakirjat/kielitoimiston-sanakirja/nykysuomen-sana-aineistot/nykysuomen-sanalista/">Kotus</a>,
-                        vanhat ja murresanat Kotus <a href="https://kaino.kotus.fi/vks/">VKS</a> ja <a href="https://kaino.kotus.fi/sms/">SMS</a>
-                        (<a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>, muokattu).
-                        Selitteet <a href="https://fi.wiktionary.org">Wikisanakirja</a>, sanoja <a href="https://en.wiktionary.org">Wiktionary</a>
-                        (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a>, muokattu).
-                        Esimerkit Kivi, Lönnrot, Raamattu 1776, Eduskunta, Finlex, Wikipedia.
+
                     </p>
                     <p><a href="/tietoa">Lähteet ja lisenssit</a></p>
                 </div>
