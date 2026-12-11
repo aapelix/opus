@@ -351,10 +351,9 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
     border-color: var(--line-2);
     border-radius: 16px;
     box-shadow: var(--shadow);
-    z-index: 10;
 }
 .hero-search .search:focus-within { box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft); }
-.hero-search .search input { padding-left: 54px; font-size: 18px; z-index: 10; }
+.hero-search .search input { padding-left: 54px; font-size: 18px; }
 .hero-search .search-icon { left: 20px; width: 20px; height: 20px; }
 .hero-search .search-key { margin-right: 16px; }
 .hero-search .search-go { width: 44px; height: 44px; margin-right: 8px; border-radius: 11px; }
@@ -368,7 +367,6 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
     max-width: 640px;
     color: var(--quiet);
     font-size: 14px;
-    z-index: 10;
 }
 .try span { margin-right: 4px; }
 .try a {
@@ -383,11 +381,12 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 .daily {
     width: min(640px, calc(100% - 2 * var(--gut)));
-    margin: 0 auto 7vh;
+    margin: 0 auto 40px;
     padding: 26px 28px 24px;
-    background: var(--sunk);
+    background: var(--raise);
+    border: 1px solid var(--line-2);
     border-radius: 18px;
-    z-index: 10;
+    box-shadow: var(--shadow);
 }
 .daily-label { margin: 0 0 10px; color: var(--quiet); font-size: 13px; font-weight: 500; }
 .daily-phrase { font-size: clamp(22px, 3vw, 28px); font-weight: 680; line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; }
@@ -945,6 +944,39 @@ tbody tr { transition: background-color 80ms ease; }
 .sources dd.lic { grid-column: 2; grid-row: 1; color: var(--quiet); font-size: 13.5px; white-space: nowrap; }
 .about a { text-decoration-color: var(--line-2); }
 
+/* the pixel art closes the page edge to edge, and the column stands in its open sky */
+html:has([data-page="home"]) { scrollbar-gutter: auto; }
+[data-page="home"] { position: relative; isolation: isolate; }
+[data-page="home"] .foot { display: none; }
+.scene {
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+/* small screens: two pixels per art pixel, cropped from the right, the saying in front of the mountain */
+@media (max-width: 999.98px) {
+    [data-page="home"] .hero { padding-bottom: 20px; }
+    .ground { position: relative; min-height: 544px; padding: 64px 0 216px; }
+    .ground .daily { margin-bottom: 0; }
+    .scene { height: 544px; object-fit: cover; object-position: 0 100%; }
+}
+@media (min-width: 1000px) {
+    .ground { display: contents; }
+    .scene { height: auto; }
+    /* the mountain fills the left half, the meadow the lowest 14vw */
+    [data-page="home"] :is(.top, main) { margin-left: 49%; }
+    [data-page="home"] main { padding-bottom: 14vw; }
+    [data-page="home"] .top-in { max-width: calc(640px + 2 * var(--gut)); }
+    .hero { gap: 24px; }
+    .daily { margin-bottom: 28px; }
+}
+
 /* ---------- footer ---------- */
 
 .foot { border-top: 1px solid var(--line); }
@@ -963,6 +995,21 @@ tbody tr { transition: background-color 80ms ease; }
 .foot-name span { margin-left: 6px; }
 .foot-credits { max-width: 70ch; }
 .foot a { color: var(--muted); text-decoration-color: var(--line-2); }
+/* the same meadow at the same scale as the home page, without the empty sky above it */
+.foot-art {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 525 / 103;
+    object-fit: cover;
+    object-position: 0 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+/* two pixels per art pixel; the negative margin tucks the image's empty sky behind the page */
+@media (max-width: 999.98px) { .foot-art { height: 544px; margin-top: -338px; aspect-ratio: auto; } }
 
 /* ---------- progress ---------- */
 
@@ -1140,18 +1187,4 @@ tbody tr { transition: background-color 80ms ease; }
 @media (forced-colors: active) {
     .seg-pill, .seg-mark, .nav-mark { border: 1px solid CanvasText; }
     .search:focus-within, .bar:focus-within { outline: 2px solid Highlight; }
-}
-
-.footer-image {
-    image-rendering: pixelated;
-    position: absolute;
-    width: 100vw;
-    height: auto;
-    bottom: 0;
-    z-index: 10;
-
-    -webkit-user-drag: none;
-    user-select: none;
-    -webkit-user-select: none;
-    pointer-events: none;
 }

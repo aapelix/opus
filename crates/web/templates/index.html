@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% block content %}
-<img src="/assets/footer.png" class="footer-image" alt="" draggable="false" >
 <section class="hero">
     <h1 class="sr-only">aaropus</h1>
     <a class="brand hero-brand" href="/" aria-label="Sana-kirja, etusivu"><img src="/assets/logo.png" alt="" width="168" height="126" /></a>
@@ -9,6 +8,7 @@
         {% for w in ["sisu", "kuusi", "hirvittää", "kaamos", "löyly", "juosta"] %}<a href="/w/{{ w|urlencode }}">{{ w }}</a>{% endfor %}
     </p>
 </section>
+<div class="ground">
 {% if let Some(d) = daily %}
 <aside class="daily" aria-labelledby="daily-title">
     <h2 id="daily-title" class="daily-label">Päivän sanonta</h2>
@@ -17,4 +17,6 @@
     <a class="arrow-link" href="/w/{{ d.lemma|urlencode }}">{{ d.lemma }}</a>
 </aside>
 {% endif %}
+<img class="scene" src="/assets/footer.png" alt="" width="525" height="272" draggable="false" />
+</div>
 {% endblock %}
