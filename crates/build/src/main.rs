@@ -33,6 +33,20 @@ fn main() -> anyhow::Result<()> {
                 b.by_type, b.by_word, b.dropped, b.sayings
             );
         }
+        // add-sayings <sayings.jsonl> <data dir>: after build-senses, which starts over without them
+        "add-sayings" => {
+            let dir = Path::new(&args[3]);
+            let idx = sana_index::Index::open(dir)?;
+            let a = sana_index::senses::add_sayings(Path::new(&args[2]), &idx, dir)?;
+            println!(
+                "{} idioms and {} proverbs added, {} were there already; no word to list {} under: {}",
+                a.idioms,
+                a.proverbs,
+                a.known,
+                a.homeless.len(),
+                a.homeless.join(" | ")
+            );
+        }
         // harvest <data dir> <sentences.jsonl>... <out.jsonl>
         "harvest" => {
             let dir = Path::new(&args[2]);

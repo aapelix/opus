@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_parts.html" as pt %}
-{% block title %}{% if q.is_empty() %}Haku{% else %}{{ q }}{% endif %} – Sana-kirja{% endblock %}
+{% block title %}{% if q.is_empty() %}Haku{% else %}{{ q }}{% endif %} – aaropus{% endblock %}
 {% block content %}
 <section class="page narrow search-page" aria-labelledby="results-title">
     <h1 id="results-title" class="title">{% if q.is_empty() %}Haku{% else %}{{ q }}{% endif %}</h1>

@@ -2,7 +2,7 @@
 {% import "_examples.html" as ex %}
 {% import "_parts.html" as pt %}
 {% import "_table.html" as tb %}
-{% block title %}{{ lemma }} – Sana-kirja{% endblock %}
+{% block title %}{{ lemma }} – aaropus{% endblock %}
 {% block content %}
 <div class="page entry">
 <header class="entry-head">
@@ -40,7 +40,7 @@
   <ul class="idioms">
     {% for i in w.idioms %}
     <li>
-      <p class="phrase">{{ i.phrase }}</p>{% if !i.gloss.is_empty() %}<p class="gloss">{{ i.gloss }}</p>{% endif %}
+      <p class="phrase">{{ i.phrase }}</p>{% if !i.gloss.is_empty() %}<p class="gloss">{{ i.gloss }}</p>{% else if !i.en.is_empty() %}<p class="gloss">englanniksi: <span lang="en">{{ i.en }}</span></p>{% endif %}
       {% for x in i.examples %}<blockquote class="ex"><p>{{ x.text|template_filters::hl }}</p>{% if let Some(src) = x.source %}<cite>{{ src }}</cite>{% endif %}</blockquote>{% endfor %}
     </li>
     {% endfor %}

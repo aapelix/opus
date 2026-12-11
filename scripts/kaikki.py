@@ -5,6 +5,8 @@
     | kaikki.py slim <slim.jsonl>             keep word, pos, Kotus class, form-of flag, shared tags
   kaikki.py tsv <slim.jsonl> <kotus.tsv> <out.tsv>
                                               words Kotus lacks that have a Kotus class
+  curl ... | kaikki.py sayings <sayings.jsonl>
+                                              idioms and proverbs, for `sana-build add-sayings`
 
 The output has the four Kotus columns plus a fifth: comma-separated labels (see LABELS)
 and "wikt", the source mark.
@@ -66,5 +68,48 @@ def tsv(slim_path, kotus_path, out_path):
     print(len(words), "words;", Counter(l for d in words.values() for l in set(d["labels"])).most_common())
 
 
+def sayings(out_path):
+    """Multi-word entries that are proverbs or have an idiomatic sense; variants of others left out."""
+    skip = {"form-of", "alt-of", "misspelling", "abbreviation"}
+    found = {}
+    for line in sys.stdin:
+        if '"idiomatic"' not in line and '"proverb"' not in line and "Finnish idioms" not in line:
+            continue
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        w = (e.get("word") or "").strip()
+        if e.get("lang_code") != "fi" or " " not in w:
+            continue
+        proverb = e.get("pos") == "proverb"
+        glosses = []
+        for s in e.get("senses") or []:
+            tags = set(s.get("tags", []))
+            idiom = "idiomatic" in tags or any(
+                (c if isinstance(c, str) else c.get("name")) == "Finnish idioms" for c in s.get("categories", []))
+            g = (s.get("glosses") or [""])[-1].strip()
+            if tags & skip or not (proverb or idiom) or not g or g.startswith("Used other than"):
+                continue
+            if g not in glosses:
+                glosses.append(g)
+        if not glosses:
+            continue
+        d = found.setdefault(w, {"phrase": w, "en": "", "proverb": proverb, "source": "enwikt"})
+        d["en"] = "; ".join(filter(None, [d["en"], *glosses[:3]]))
+        d["proverb"] &= proverb
+    same = re.compile(r"^synonym of ([^(;]+?)\.?(?: \(.*)?$")
+    for d in found.values():
+        # "synonym of x" explains nothing, but x may be explained
+        if m := same.match(d["en"]):
+            other = found.get(m.group(1), {"en": ""})["en"]
+            d["en"] = "" if same.match(other) else other
+    with open(out_path, "w") as out:
+        for w in sorted(found):
+            out.write(json.dumps(found[w], ensure_ascii=False) + "\n")
+    n = sum(d["proverb"] for d in found.values())
+    print(len(found) - n, "idioms,", n, "proverbs")
+
+
 if __name__ == "__main__":
-    {"slim": slim, "tsv": tsv}[sys.argv[1]](*sys.argv[2:])
+    {"slim": slim, "tsv": tsv, "sayings": sayings}[sys.argv[1]](*sys.argv[2:])

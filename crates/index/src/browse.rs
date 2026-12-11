@@ -56,6 +56,7 @@ pub enum Sort {
 struct Own {
     text: String,
     gloss: String,
+    en: String,
     source: String,
     lemma: String,
 }
@@ -73,6 +74,8 @@ pub struct Found<'a> {
     /// with `**` around the words searched for
     pub text: String,
     pub gloss: &'a str,
+    /// English explanation
+    pub en: &'a str,
     pub source: &'a str,
     pub url: Option<&'a str>,
     pub original: Option<&'a str>,
@@ -244,6 +247,7 @@ impl Browse {
                     own.push(Own {
                         text,
                         gloss: String::new(),
+                        en: String::new(),
                         source: source.to_string(),
                         lemma: lemma.to_string(),
                     });
@@ -260,11 +264,16 @@ impl Browse {
             }
             for i in wikt.iter().flat_map(|w| &w.idioms) {
                 let at = *idioms.entry(norm(&i.phrase)).or_insert_with(|| {
-                    by_kind[Kind::Idiom as usize].push(At::Own(own.len() as u32));
+                    let kind = if i.proverb { Kind::Proverb } else { Kind::Idiom };
+                    by_kind[kind as usize].push(At::Own(own.len() as u32));
                     own.push(Own {
                         text: i.phrase.clone(),
                         gloss: String::new(),
-                        source: String::new(),
+                        en: i.en.clone(),
+                        source: match i.source {
+                            Some(_) => "Englanninkielinen Wikisanakirja".to_string(),
+                            None => String::new(),
+                        },
                         lemma: lemma.to_string(),
                     });
                     own.len() - 1
@@ -345,6 +354,7 @@ impl Browse {
                     kind: it.kind,
                     text: o.text.clone(),
                     gloss: &o.gloss,
+                    en: &o.en,
                     source: &o.source,
                     url: None,
                     original: None,
@@ -357,6 +367,7 @@ impl Browse {
                     kind: it.kind,
                     text: x.text.clone(),
                     gloss: "",
+                    en: "",
                     source: &x.source,
                     url: x.url.as_deref(),
                     original: x.original.as_deref(),

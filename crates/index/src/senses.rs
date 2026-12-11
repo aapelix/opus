@@ -83,6 +83,14 @@ pub struct Idiom {
     pub phrase: String,
     #[serde(default)]
     pub gloss: String,
+    /// the English explanation, from en.wiktionary
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub en: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub proverb: bool,
+    /// "enwikt" for en.wiktionary, else fi.wiktionary
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
     #[serde(default)]
     pub examples: Vec<IdiomEx>,
 }
@@ -164,7 +172,141 @@ fn as_idiom(w: &Wikt) -> Option<Idiom> {
                 source: Some(x.source.clone()).filter(|s| !s.is_empty()),
             })
             .collect(),
+        ..Idiom::default()
     })
+}
+
+/// What two spellings of a saying have in common: case, punctuation, word order, "olla" and
+/// "jonkun" and the like do not matter.
+fn saying_key(phrase: &str) -> String {
+    let mut words = crate::wsd::tokens(phrase);
+    words.retain(|w| w != "olla" && !w.starts_with("jonk") && !w.starts_with("jolle"));
+    words.sort_unstable();
+    words.join(" ")
+}
+
+/// Whether two sayings differ so little that they are one: "vetää herne nenään", "vetää herne nenäänsä".
+fn same_saying(a: &[char], b: &[char]) -> bool {
+    let longest = a.len().max(b.len());
+    let most = longest / 8;
+    if most == 0 || a.len().abs_diff(b.len()) > most {
+        return false;
+    }
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut diagonal = row[0];
+        row[0] = i + 1;
+        for (j, y) in b.iter().enumerate() {
+            let new = (diagonal + usize::from(x != y)).min(row[j].min(row[j + 1]) + 1);
+            diagonal = std::mem::replace(&mut row[j + 1], new);
+        }
+    }
+    row[b.len()] <= most
+}
+
+/// The phrase as `same_saying` compares it.
+fn letters(phrase: &str) -> Vec<char> {
+    crate::wsd::tokens(phrase).join(" ").chars().collect()
+}
+
+/// Adds sayings from elsewhere (scripts/kaikki.py sayings) to the pages of their words in the built
+/// data. A saying that is there already gets only the English explanation, if it has none at all.
+pub fn add_sayings(jsonl: &Path, idx: &Index, dir: &Path) -> anyhow::Result<Added> {
+    let mut slot: Vec<Vec<Wikt>> = {
+        let old = Senses::open(dir)?;
+        (0..idx.len()).map(|id| old.get(id)).collect()
+    };
+    // so that a new run replaces what the last one added
+    for w in slot.iter_mut().flatten() {
+        w.idioms.retain(|i| i.source.is_none());
+        w.idioms.iter_mut().for_each(|i| i.en.clear());
+    }
+    let mut known: HashMap<String, Vec<(usize, usize, usize)>> = HashMap::new();
+    let mut spelled: Vec<(Vec<char>, String)> = Vec::new();
+    for (id, ws) in slot.iter().enumerate() {
+        for (k, w) in ws.iter().enumerate() {
+            for (n, i) in w.idioms.iter().enumerate() {
+                let key = saying_key(&i.phrase);
+                spelled.push((letters(&i.phrase), key.clone()));
+                known.entry(key).or_default().push((id, k, n));
+            }
+        }
+    }
+    let mut added = Added::default();
+    // proverbs of Lönnrot's and the Bible's, among the example sentences
+    let examples = dir.join("examples.jsonl");
+    let quoted: std::collections::HashSet<String> = match examples.exists() {
+        true => crate::harvest::Examples::load(&examples)?
+            .iter()
+            .filter(|(_, x)| x.source.starts_with("Elias Lönnrot") || x.source.starts_with("Raamattu 1776"))
+            .map(|(_, x)| saying_key(&x.text))
+            .collect(),
+        false => Default::default(),
+    };
+    let mut seen = std::collections::HashSet::new();
+    for line in BufReader::new(File::open(jsonl)?).lines() {
+        let i: Idiom = serde_json::from_str(&line?)?;
+        let key = saying_key(&i.phrase);
+        let old = known.get(&key).or_else(|| {
+            let l = letters(&i.phrase);
+            let (_, near) = spelled.iter().find(|(s, _)| same_saying(s, &l))?;
+            known.get(near)
+        });
+        if let Some(at) = old {
+            added.known += 1;
+            for &(id, k, n) in at {
+                let old = &mut slot[id][k].idioms[n];
+                if old.gloss.is_empty() {
+                    old.en = i.en.clone();
+                }
+            }
+            continue;
+        }
+        if quoted.contains(&key) {
+            added.known += 1;
+            continue;
+        }
+        if !seen.insert(key) {
+            continue;
+        }
+        let home = |l: String, slot: &[Vec<Wikt>]| {
+            let mut ids = idx.by_lemma(&l).into_iter().map(|id| id as usize);
+            ids.find(|&id| !slot[id].is_empty())
+        };
+        let mut homes: Vec<usize> = saying_lemmas(idx, &i.phrase)
+            .into_iter()
+            .filter_map(|l| home(l, &slot))
+            .collect();
+        if homes.is_empty() {
+            // its longest word, though that has many readings
+            let mut words = crate::wsd::tokens(&i.phrase);
+            words.sort_by_key(|w| std::cmp::Reverse(w.chars().count()));
+            homes.extend(words.iter().find_map(|w| {
+                let mut ids = idx.lookup(w).into_iter();
+                ids.find_map(|id| home(idx.rec(id)?.lemma.to_string(), &slot))
+            }));
+        }
+        for &id in &homes {
+            slot[id][0].idioms.push(i.clone());
+        }
+        match homes.len() {
+            0 => added.homeless.push(i.phrase),
+            _ if i.proverb => added.proverbs += 1,
+            _ => added.idioms += 1,
+        }
+    }
+    write(&slot, dir)?;
+    Ok(added)
+}
+
+/// What `add_sayings` did.
+#[derive(Default)]
+pub struct Added {
+    pub idioms: usize,
+    pub proverbs: usize,
+    pub known: usize,
+    /// those with no word to list them under
+    pub homeless: Vec<String>,
 }
 
 /// The words a saying is listed under: those with one reading that carry meaning.
@@ -259,23 +401,32 @@ pub fn build(jsonls: &[&Path], idx: &Index, dir: &Path) -> anyhow::Result<Built>
             }
         }
     }
+    write(&slot, dir)?;
+    Ok(built)
+}
+
+fn write(slot: &[Vec<Wikt>], dir: &Path) -> anyhow::Result<()> {
     let n = slot.len();
     let mut blob = Vec::new();
     let mut offs = Vec::with_capacity(n);
-    for s in &slot {
+    for s in slot {
         offs.push(blob.len() as u32);
         if !s.is_empty() {
             blob.extend(serde_json::to_vec(s)?);
         }
     }
     let base = (4 + 4 * n) as u32;
-    let mut w = BufWriter::new(File::create(dir.join("senses.bin"))?);
+    // a running server has the old file mapped
+    let tmp = dir.join("senses.bin.tmp");
+    let mut w = BufWriter::new(File::create(&tmp)?);
     w.write_all(&(n as u32).to_le_bytes())?;
     for o in &offs {
         w.write_all(&(base + o).to_le_bytes())?;
     }
     w.write_all(&blob)?;
-    Ok(built)
+    w.flush()?;
+    std::fs::rename(tmp, dir.join("senses.bin"))?;
+    Ok(())
 }
 
 pub struct Senses {
@@ -364,6 +515,41 @@ mod tests {
         assert_eq!(defs("omata"), [""]);
         let idioms = &senses.get(idx.by_lemma("viedä")[0] as usize)[0].idioms;
         assert_eq!(idioms[0].phrase, "viedä kävely");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn adds_only_new_sayings() {
+        let dir = std::env::temp_dir().join(format!("sana-index-sayings-{}", std::process::id()));
+        crate::build("selkä\t\tsubstantiivi\t10\nsaada\t\tverbi\t63\n", &dir).unwrap();
+        let idx = Index::open(&dir).unwrap();
+        let wikt = dir.join("w.jsonl");
+        std::fs::write(&wikt, r#"{"word":"selkä","senses":[],"idioms":[{"phrase":"olla selkä seinää vasten"},{"phrase":"saada kipeästi selkään","gloss":"hävitä"}]}"#).unwrap();
+        build(&[wikt.as_path()], &idx, &dir).unwrap();
+        let new = dir.join("s.jsonl");
+        std::fs::write(
+            &new,
+            r#"{"phrase":"selkä seinää vasten","en":"back to the wall","source":"enwikt"}
+{"phrase":"saada kipeästi selkäänsä","en":"to get beaten","source":"enwikt"}
+{"phrase":"kova selkä","en":"a hard back","proverb":true,"source":"enwikt"}"#,
+        )
+        .unwrap();
+        // the second run changes nothing
+        for _ in 0..2 {
+            let a = add_sayings(&new, &idx, &dir).unwrap();
+            assert_eq!((a.idioms, a.proverbs, a.known), (0, 1, 2));
+        }
+        let senses = Senses::open(&dir).unwrap();
+        let w = senses.get(idx.by_lemma("selkä")[0] as usize);
+        let all: Vec<_> = w[0].idioms.iter().map(|i| (&*i.phrase, &*i.en)).collect();
+        assert_eq!(
+            all,
+            [
+                ("olla selkä seinää vasten", "back to the wall"),
+                ("saada kipeästi selkään", ""),
+                ("kova selkä", "a hard back"),
+            ]
+        );
         std::fs::remove_dir_all(dir).unwrap();
     }
 }
