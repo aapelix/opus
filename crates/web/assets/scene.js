@@ -137,6 +137,8 @@
         bugs: ["#ffffff", "#ffe066", "#ffad66", "#c2a8ff", "#9ad6ff"],
         bugBody: "#3a2f3a",
         bird: "#4b5070",
+        // what the shade of a tree or the cottage turns the grass to
+        shade: "#1f4a3c",
     });
 
     /* ---------- the scene ---------- */
@@ -256,6 +258,74 @@
             const i = y * this.W + x;
             this.base[i] = c;
             this.L[i] = layer;
+            if (this.caster) {
+                this.O[i] = 1;
+                this.caster.push(x, y);
+            }
+        }
+
+        // draw something that stands on the grass at (bx, by), and lay its shadow there.
+        // The sun is behind the lake on the right, so every pixel of the thing is cast
+        // forward and to the left, onto the meadow
+        cast(bx, by, draw) {
+            this.caster = [];
+            draw();
+            const pts = this.caster;
+            this.caster = null;
+            const { W, H, S } = this;
+            const mark = (x, y, v) => {
+                x = Math.round(x);
+                y = Math.round(y);
+                if (x < 0 || y < 0 || x >= W || y >= H) return;
+                const i = y * W + x;
+                if (v > S[i]) S[i] = v;
+            };
+            let top = by;
+            let l = bx;
+            let r = bx;
+            for (let k = 0; k < pts.length; k += 2) {
+                top = Math.min(top, pts[k + 1]);
+                if (pts[k + 1] >= by - 3) {
+                    l = Math.min(l, pts[k]);
+                    r = Math.max(r, pts[k]);
+                }
+            }
+            const reach = Math.max(4, by - top) * 1.3;
+            for (let k = 0; k < pts.length; k += 2) {
+                const up = Math.max(0, by - pts[k + 1]);
+                // sharp near the foot, paler where it reaches far
+                const v = 1 - up / reach;
+                const sx = pts[k] - up * 0.62;
+                const sy = by + up * 0.24;
+                mark(sx, sy, v);
+                mark(sx, sy + 1, v);
+            }
+            // and where it meets the ground the grass is darkest all round
+            const cx = (l + r) / 2;
+            const rx = (r - l) / 2 + 2;
+            const ry = Math.max(1.5, rx * 0.28);
+            for (let y = Math.floor(by - ry); y <= by + ry; y++) {
+                for (let x = Math.floor(cx - rx - 1); x <= cx + rx; x++) {
+                    const d = Math.hypot((x - cx + 1) / rx, (y - by) / ry);
+                    if (d < 1) mark(x, y, 1.1 - d * 0.4);
+                }
+            }
+        }
+
+        // the shade goes on the grass and what grows in it, never on the things that cast it
+        shadows() {
+            const { W, H, S, O, L, base, shore, pal } = this;
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const i = y * W + x;
+                    const v = S[i];
+                    if (!v || O[i] || y < shore[x] - 3 || (L[i] !== 6 && L[i] !== 7)) continue;
+                    // the edges are dithered, so the shadow has no hard outline
+                    const inner = S[i - 1] && S[i + 1] && S[i - W] && S[i + W];
+                    if (inner ? v * 1.3 > bay(x, y) * 0.6 : v > bay(x, y) + 0.2) base[i] = mix(base[i], pal.shade, 0.42);
+                    else if (v > 0.12 && bay(x, y) < 0.5) base[i] = mix(base[i], pal.shade, 0.22);
+                }
+            }
         }
 
         build() {
@@ -263,6 +333,8 @@
             const N = W * H;
             this.base = new Uint32Array(N);
             this.L = new Uint8Array(N);
+            this.O = new Uint8Array(N);
+            this.S = new Float32Array(N);
             this.image = new ImageData(W, H);
             this.buf = new Uint32Array(this.image.data.buffer);
             const rnd = seeded(20241);
@@ -425,6 +497,7 @@
             }
 
             this.details(rnd);
+            this.shadows();
         }
 
         // the word "aaropus", drawn small, as a mask of the sky
@@ -590,9 +663,11 @@
             }
 
             // stones by the water
-            this.rock(Math.round(W * 0.38), shore[Math.round(W * 0.38)] + 3, 5, 3);
-            this.rock(Math.round(W * 0.42), shore[Math.round(W * 0.42)] + 4, 3, 2);
-            this.rock(Math.round(W * 0.56), shore[Math.round(W * 0.56)] - 1, 3, 2);
+            for (const [f, dy, rx, ry] of [[0.38, 3, 5, 3], [0.42, 4, 3, 2], [0.56, -1, 3, 2]]) {
+                const x = Math.round(W * f);
+                const y = shore[x] + dy;
+                this.cast(x, y + 1, () => this.rock(x, y, rx, ry));
+            }
 
             // flowers in the meadow; the nearer, the bigger
             const area = W * (H - yw);
@@ -632,16 +707,19 @@
                 if (k % 6 === 2) for (let s = 2; s < 5; s++) if (L[(dy + s) * W + x] === 5) this.put(x, dy + s, pal.dock[2], 7);
             }
 
-            this.cottage(this.cottageX, shore[this.cottageX] + 2);
+            this.cast(this.cottageX, shore[this.cottageX] + 2, () => this.cottage(this.cottageX, shore[this.cottageX] + 2));
 
             // trees that frame the picture
             const tall = Math.min(H - this.wmTop, 150);
-            this.spruce(Math.round(W * 0.015), H, tall * 0.95, pal.spruce, 7, rnd);
-            this.spruce(Math.round(W * 0.11), H, tall * 0.62, pal.spruce, 7, rnd);
-            this.spruce(Math.round(W * 0.905), shore[Math.round(W * 0.905)] + 3, Math.min(tall * 0.55, (shore[Math.round(W * 0.905)] - yw) * 2 + 20), pal.spruce, 7, rnd);
-            this.spruce(Math.round(W * 0.97), H, tall, pal.spruce, 7, rnd);
-            this.birch(Math.round(W * 0.065), H + 2, Math.round(tall * 0.85), rnd);
-            this.birch(Math.round(W * 0.84), shore[Math.round(W * 0.84)] + 6, Math.round(Math.min(tall * 0.5, (H - yw) * 0.75)), rnd);
+            const at = (f) => Math.round(W * f);
+            const spruce = (x, by, h) => this.cast(x, by, () => this.spruce(x, by, h, pal.spruce, 7, rnd));
+            const birch = (x, by, h) => this.cast(x, by, () => this.birch(x, by, h, rnd));
+            spruce(at(0.015), H, tall * 0.95);
+            spruce(at(0.11), H, tall * 0.62);
+            spruce(at(0.905), shore[at(0.905)] + 3, Math.min(tall * 0.55, (shore[at(0.905)] - yw) * 2 + 20));
+            spruce(at(0.97), H, tall);
+            birch(at(0.065), H + 2, Math.round(tall * 0.85));
+            birch(at(0.84), shore[at(0.84)] + 6, Math.round(Math.min(tall * 0.5, (H - yw) * 0.75)));
 
             // butterflies
             this.bugs = Array.from({ length: 5 }, (_, i) => ({
