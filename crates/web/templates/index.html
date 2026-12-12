@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-    <div class="hero-mark" data-scene-mark><h1 class="sr-only">aaropus</h1></div>
+    <h1 class="wordmark" aria-label="aaropus"><span class="hop" aria-hidden="true">{% for c in "aaropus".chars() %}<span style="--i: {{ loop.index0 }}">{{ c }}</span>{% endfor %}</span></h1>
+    <p class="tagline">Emmää tiiä tässä vois varmaan lukee jotain järkevää</p>
     <div class="hero-search">{% include "_search.html" %}</div>
     <p class="try"><span>Kokeile</span>
         {% for w in ["sisu", "kuusi", "hirvittää", "kaamos", "löyly", "juosta"] %}<a href="/w/{{ w|urlencode }}">{{ w }}</a>{% endfor %}

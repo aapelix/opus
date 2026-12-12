@@ -43,6 +43,47 @@
         },
     };
 
+    /* ---------- theme ---------- */
+
+    const themeColor = $('meta[name="theme-color"]');
+    const syncThemeColor = () => {
+        themeColor.content = getComputedStyle(document.body).backgroundColor;
+    };
+    const darkQuery = matchMedia("(prefers-color-scheme: dark)");
+    const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : darkQuery.matches);
+    // the new theme spreads out from the button in a circle
+    const toggleTheme = (button) => {
+        const next = isDark() ? "light" : "dark";
+        const apply = () => {
+            root.dataset.theme = next;
+            store.set("localStorage", "sana-theme", next);
+            syncThemeColor();
+        };
+        root.classList.add("still");
+        const settle = () => requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("still", "theming")));
+        if (!document.startViewTransition || reduced.matches) {
+            apply();
+            settle();
+            return;
+        }
+        const r = button.getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const y = r.top + r.height / 2;
+        const end = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+        root.classList.add("theming");
+        const t = document.startViewTransition(apply);
+        t.ready
+            .then(() =>
+                root.animate(
+                    { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+                    { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" },
+                ),
+            )
+            .catch(() => {});
+        t.finished.finally(settle);
+    };
+    darkQuery.addEventListener("change", syncThemeColor);
+
     /* ---------- loading pages ---------- */
 
     const bar = $("#progress");
@@ -160,6 +201,7 @@
             if (!reduced.matches) morph(from, final.href);
             root.classList.toggle("back", back);
             root.classList.toggle("in-place", quiet);
+            root.classList.add("routed");
             const t = document.startViewTransition(swap);
             // a quicker click skips this transition for its own; that is fine
             t.ready.catch(() => {});
@@ -852,8 +894,7 @@
         const scrolled = () => top.classList.toggle("scrolled", scrollY > 4);
         addEventListener("scroll", scrolled, { passive: true, signal });
         scrolled();
-        const scene = $("[data-scene]", app);
-        if (scene) window.sanaScene?.mount(scene);
+        $(".theme", app)?.addEventListener("click", (event) => toggleTheme(event.currentTarget), { signal });
         const search = $("#search", app);
         if (search) combobox(search, signal);
         for (const select of $$("[data-autosubmit]", app)) {
@@ -874,5 +915,6 @@
     at = history.state?.at ?? 0;
     if (history.state?.y) scrollTo({ top: history.state.y, behavior: "instant" });
     saveScroll();
+    syncThemeColor();
     start();
 }
