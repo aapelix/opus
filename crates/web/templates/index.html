@@ -1,14 +1,12 @@
 {% extends "base.html" %}
 {% block content %}
 <section class="hero">
-    <h1 class="sr-only">aaropus</h1>
-    <a class="brand hero-brand" href="/" aria-label="Sana-kirja, etusivu"><img src="/assets/logo.png" alt="" width="168" height="126" /></a>
+    <div class="hero-mark" data-scene-mark><h1 class="sr-only">aaropus</h1></div>
     <div class="hero-search">{% include "_search.html" %}</div>
     <p class="try"><span>Kokeile</span>
         {% for w in ["sisu", "kuusi", "hirvittää", "kaamos", "löyly", "juosta"] %}<a href="/w/{{ w|urlencode }}">{{ w }}</a>{% endfor %}
     </p>
 </section>
-<div class="ground">
 {% if let Some(d) = daily %}
 <aside class="daily" aria-labelledby="daily-title">
     <h2 id="daily-title" class="daily-label">Päivän sanonta</h2>
@@ -17,6 +15,4 @@
     <a class="arrow-link" href="/w/{{ d.lemma|urlencode }}">{{ d.lemma }}</a>
 </aside>
 {% endif %}
-<img class="scene" src="/assets/footer.png" alt="" width="525" height="272" draggable="false" />
-</div>
 {% endblock %}

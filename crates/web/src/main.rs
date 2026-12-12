@@ -43,7 +43,7 @@ const ASSETS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets");
 /// Changes whenever the stylesheet, script or font does, so they can be cached for long.
 static ASSET_V: LazyLock<String> = LazyLock::new(|| {
     let mut h = DefaultHasher::new();
-    for f in ["site.css", "site.js", "fonts/KatagamiSans.woff2"] {
+    for f in ["site.css", "site.js", "scene.js", "fonts/KatagamiSans.woff2"] {
         std::fs::read(std::path::Path::new(ASSETS).join(f))
             .unwrap_or_default()
             .hash(&mut h);

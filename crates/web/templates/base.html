@@ -3,17 +3,11 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta name="theme-color" content="#ffffff" />
+        <meta name="theme-color" content="#f7f5ef" />
         <title>{% block title %}aaropus{% endblock %}</title>
         <meta name="description" content="aaropus - suomen kielen sanakirja" />
         <script>
             document.documentElement.classList.add("js");
-            try {
-                const theme = localStorage.getItem("sana-theme");
-                if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-            } catch (error) {
-                console.error("Could not read the saved theme preference.", error);
-            }
             window.sanaToc = (page) => {
                 const nav = page.querySelector(".toc");
                 const heads = [...page.querySelectorAll("[data-toc]")];
@@ -40,6 +34,7 @@
         </script>
         <link rel="preload" href="/assets/fonts/KatagamiSans.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="/assets/site.css?v={{ crate::asset_v() }}" />
+        <script src="/assets/scene.js?v={{ crate::asset_v() }}" defer></script>
         <script src="/assets/site.js?v={{ crate::asset_v() }}" defer></script>
         <link rel="icon" type="image/png" href="/assets/logo.png" />
     </head>
@@ -49,16 +44,11 @@
         <div id="app" data-page="{{ page }}">
             {% include "_header.html" %}
             <main id="main" tabindex="-1">{% block content %}{% endblock %}</main>
-            <footer class="foot">
-                <div class="foot-in">
-                    <p class="foot-name"><a href="/">aaropus</a> <span>{{ crate::VERSION }}</span></p>
-                    <p class="foot-credits">
-
-                    </p>
-                    <p><a href="/tietoa">Lähteet ja lisenssit</a></p>
+            <div class="foot" aria-hidden="true">
+                <div class="foot-scene" data-scene="{% if page == "home" %}home{% else %}foot{% endif %}">
+                    {% if page != "home" %}<div class="foot-mark" data-scene-mark></div>{% endif %}
                 </div>
-                {% if page != "home" %}<img class="foot-art" src="/assets/footer_short.png" alt="" width="525" height="272" draggable="false" />{% endif %}
-            </footer>
+            </div>
         </div>
         <p id="announce" class="sr-only" aria-live="polite"></p>
     </body>
