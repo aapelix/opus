@@ -360,6 +360,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 html:has([data-page="home"]) { scrollbar-gutter: auto; }
 [data-page="home"] main { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: clamp(40px, 10vh, 120px); }
 .hero {
+    position: relative;
     display: flex;
     width: 100%;
     flex-direction: column;
@@ -431,6 +432,7 @@ html:has([data-page="home"]) { scrollbar-gutter: auto; }
 
 .daily {
     position: relative;
+    z-index: 1;
     width: min(600px, calc(100% - 2 * var(--gut)));
     margin: clamp(40px, 8vh, 80px) auto 0;
     padding: 26px 28px 22px;
@@ -445,6 +447,121 @@ html:has([data-page="home"]) { scrollbar-gutter: auto; }
 .daily-phrase { font-size: clamp(22px, 2.8vw, 27px); font-weight: 700; line-height: 1.22; letter-spacing: -0.025em; text-wrap: balance; }
 .daily-gloss { margin: 8px 0 16px; color: var(--muted); font-size: 16px; }
 .daily-source { margin: 8px 0 16px; color: var(--quiet); font-size: 14px; }
+
+/* the otter: stands tall beside the front page's column where there is room, and peeks over the
+   day's saying where there is not.
+   It breathes, blinks, tips its hat when pointed at, and hops and says something when pressed.
+   Four layers of one 330x475 picture: the otter, two pairs of shut eyes, and the hat */
+
+.otter { display: none; }
+.js .otter {
+    --w: 84px;
+    /* how far below the hero the card starts */
+    --drop: calc(clamp(40px, 8vh, 80px) + 64px);
+    position: absolute;
+    z-index: 0;
+    right: calc(max(var(--gut), 50% - 300px) + 26px);
+    bottom: calc(-1 * (var(--drop) + 0.33 * var(--w) * 475 / 330));
+    display: block;
+    width: var(--w);
+    animation: rise 600ms var(--ease) 300ms backwards;
+}
+.otter-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+}
+.otter-fig { position: relative; display: block; transform-origin: 40% 100%; transition: scale var(--t2) var(--ease); }
+.otter-breath { position: relative; display: block; transform-origin: 40% 100%; animation: breathe 3.6s ease-in-out infinite; }
+.otter-fig img { display: block; width: 100%; height: auto; -webkit-user-drag: none; image-rendering: pixelated; }
+.otter-fig img + img { position: absolute; inset: 0; }
+.otter-eyes { opacity: 0; }
+.otter.blinking .otter-blink, .otter.happy .otter-happy { opacity: 1; }
+.otter.happy .otter-blink { opacity: 0; }
+.otter-hat { transform-origin: 30% 27%; transition: translate var(--t3) var(--spring), rotate var(--t3) var(--spring); }
+.otter-btn:active .otter-fig { scale: 1.04 0.95; }
+.otter-btn:focus-visible { outline-offset: 6px; border-radius: 12px; }
+.otter-shadow {
+    position: absolute;
+    bottom: -3%;
+    left: 8%;
+    display: none;
+    width: 66%;
+    height: 7%;
+    background: radial-gradient(closest-side, light-dark(rgb(27 26 24 / 14%), rgb(0 0 0 / 45%)), transparent);
+    border-radius: 50%;
+}
+@keyframes breathe { 50% { scale: 1 1.014; } }
+
+/* what it says: a small bubble over its head that pops up from where it points */
+.otter-say {
+    position: absolute;
+    right: -6px;
+    bottom: calc(100% + 10px);
+    width: max-content;
+    max-width: min(240px, 70vw);
+    padding: 9px 14px;
+    color: var(--ink);
+    background: var(--raise);
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    font-size: 15px;
+    line-height: 1.35;
+    text-align: left;
+    /* the tail points at the hat; the script measures where that is */
+    transform-origin: var(--tail, calc(100% - 40px)) 100%;
+    opacity: 0;
+    scale: 0.6;
+    visibility: hidden;
+    transition: opacity var(--t1) ease, scale var(--t2) var(--ease), visibility 0s linear var(--t2);
+}
+.otter-say::after {
+    content: "";
+    position: absolute;
+    left: calc(var(--tail, calc(100% - 40px)) - 5px);
+    bottom: -6px;
+    width: 10px;
+    height: 10px;
+    background: inherit;
+    border: solid var(--line-2);
+    border-width: 0 1px 1px 0;
+    rotate: 45deg;
+}
+.otter.talking .otter-say { opacity: 1; scale: 1; visibility: visible; transition: opacity var(--t1) ease, scale var(--t3) var(--spring), visibility 0s; }
+.otter-say a { color: var(--accent); font-weight: 650; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); }
+
+/* peeking, it needs its head's height above the card */
+@media (max-width: 1119.98px) {
+    .js .daily { margin-top: calc(clamp(40px, 8vh, 80px) + 64px); }
+}
+/* where there is room it stands in the space right of the column, from the top of the wordmark down.
+   As the window narrows the gap gives way first (down to 24px), then the otter shrinks, and below
+   1120px, where it would get small, it goes back to peeking over the card instead */
+@media (min-width: 1120px) {
+    .js .otter {
+        /* the knobs: the gap between the search column and the otter when there is room for it,
+           how far down from the top of the page's first section, and how wide it may grow (its
+           height follows) */
+        --otter-x: 155px;
+        --otter-y: max(clamp(24px, 9vh, 110px) + 40px, 80px);
+        --otter-max: 360px;
+        /* the space right of the column is 50% - 300px; keep 12px clear of the window's edge */
+        --w: min(var(--otter-max), 50% - 300px - 24px - 12px);
+        --gap: min(var(--otter-x), 50% - 300px - 12px - var(--w));
+        top: var(--otter-y);
+        right: auto;
+        bottom: auto;
+        left: calc(50% + 300px + var(--gap));
+    }
+    .otter-shadow { display: block; }
+    .otter-say { right: 0; max-width: 360px; }
+}
 
 .arrow-link {
     display: inline-flex;
@@ -1043,6 +1160,7 @@ tbody tr { transition: background-color 80ms ease; }
     .hero-search .search:not(:focus-within):hover { border-color: var(--line-2); box-shadow: var(--shadow-lg); }
     .try a:hover { background: color-mix(in srgb, var(--hue) 18%, var(--raise)); transform: translateY(-2px) rotate(-3deg); }
     .try a:nth-of-type(even):hover { transform: translateY(-2px) rotate(3deg); }
+    .otter-btn:hover .otter-hat { translate: 0 -3%; rotate: -9deg; }
     .arrow-link:hover::after { transform: translateX(4px); }
     a:hover { text-decoration-color: currentColor; }
     .button:hover { background: var(--ink-hover); }
@@ -1114,7 +1232,7 @@ tbody tr { transition: background-color 80ms ease; }
 
 /* once a view transition has brought a page in, the page's own entrance would play a second time
    right after it, so from then on the transitions do all the entering */
-.routed :is(.page, .wordmark, .tagline, .hero-search, .try, .daily) { animation: none; }
+.routed :is(.page, .wordmark, .tagline, .hero-search, .try, .daily, .otter) { animation: none; }
 
 @keyframes vt-out { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }

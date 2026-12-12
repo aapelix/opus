@@ -7,6 +7,18 @@
     <p class="try"><span>Kokeile</span>
         {% for w in ["sisu", "kuusi", "hirvittää", "kaamos", "löyly", "juosta"] %}<a href="/w/{{ w|urlencode }}">{{ w }}</a>{% endfor %}
     </p>
+    <div class="otter">
+        <button class="otter-btn" type="button" aria-label="Saukko">
+            <span class="otter-shadow" aria-hidden="true"></span>
+            <span class="otter-fig" aria-hidden="true"><span class="otter-breath">
+                <img src="/assets/otter.png" alt="" width="330" height="475" draggable="false" />
+                <img class="otter-eyes otter-blink" src="/assets/otter-blink.png" alt="" width="330" height="475" draggable="false" />
+                <img class="otter-eyes otter-happy" src="/assets/otter-happy.png" alt="" width="330" height="475" draggable="false" />
+                <img class="otter-hat" src="/assets/otter-hat.png" alt="" width="330" height="475" draggable="false" />
+            </span></span>
+        </button>
+        <p class="otter-say" role="status"></p>
+    </div>
 </section>
 {% if let Some(d) = daily %}
 <aside class="daily" aria-labelledby="daily-title">
