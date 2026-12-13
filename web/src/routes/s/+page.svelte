@@ -17,13 +17,13 @@
 	{/if}
 	{#if r.parts.length}<Parts parts={r.parts} />{/if}
 	{#if r.hits.length}
-		<ul aria-label="Hakutulokset">
+		<ul aria-label="Hakutulokset" class="hits">
 			{#each r.hits as h, i (i)}
 				<li>
 					<a href={wordUrl(h.lemma)}>
 						<b>{h.lemma}</b>
-						{#if h.form !== h.lemma}<span>muoto {h.form}</span>{/if}
-						{#if h.pos}<span>{h.pos}</span>{/if}
+						{#if h.form !== h.lemma}<span class="chip">muoto {h.form}</span>{/if}
+						{#if h.pos}<span class="chip">{h.pos}</span>{/if}
 					</a>
 					{#if h.def}<p>{h.def}</p>{/if}
 				</li>
@@ -35,3 +35,38 @@
 		<p>Ei löytyny mitään.</p>
 	{/if}
 </section>
+
+<style>
+	.hits {
+		margin-top: 1.5rem;
+	}
+	.hits li {
+		padding-block: 0.875rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.hits a {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.5rem;
+		width: fit-content;
+		text-decoration: none;
+	}
+	.hits b {
+		font-size: 1.375rem;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+		text-decoration-color: transparent;
+		transition: text-decoration-color 150ms ease;
+	}
+	@media (hover: hover) {
+		.hits a:hover b {
+			text-decoration-color: currentColor;
+		}
+	}
+	.hits p {
+		margin-block: 0.25rem 0;
+		color: var(--muted);
+	}
+</style>

@@ -17,7 +17,7 @@
 </script>
 
 {#if panels.length > 1}
-	<div role="tablist" aria-label="Taivutusmuodot" tabindex="-1" onkeydown={key}>
+	<div role="tablist" aria-label="Taivutusmuodot" tabindex="-1" onkeydown={key} class="pills">
 		{#each panels as p, i (i)}
 			<button
 				id="tab-{id}-{i}"
@@ -39,7 +39,17 @@
 		aria-label={panels.length > 1 ? undefined : p.label}
 		hidden={current !== i}
 	>
-		{#if panels.length > 1}<h4>{p.label}</h4>{/if}
+		{#if panels.length > 1}<h4 class="sr-only">{p.label}</h4>{/if}
 		{#each p.tables as t, j (j)}<InflTable table={t} caption={p.tables.length > 1} />{/each}
 	</div>
 {/each}
+
+<style>
+	[role='tab'] {
+		padding: 0.125rem 0.875rem;
+	}
+	[role='tab'][aria-selected='true'] {
+		background: var(--fg);
+		color: var(--bg);
+	}
+</style>

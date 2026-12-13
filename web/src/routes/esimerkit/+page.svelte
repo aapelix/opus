@@ -37,31 +37,31 @@
 
 <section>
 	<h1>Esimerkit ja sanonnat</h1>
-	<form action="/esimerkit" method="get" role="search" onsubmit={submit}>
-		<label for="browse-q">Hae esimerkeistä</label>
+	<form action="/esimerkit" method="get" role="search" onsubmit={submit} class="bar">
+		<label for="browse-q" class="sr-only">Hae esimerkeistä</label>
 		<input id="browse-q" type="search" name="q" value={r.query} placeholder="Hae esimerkeistä" autocomplete="off" enterkeyhint="search" />
-		<label for="browse-sort">Järjestys</label>
+		<label for="browse-sort" class="sr-only">Järjestys</label>
 		<select id="browse-sort" name="jarj" value={r.sort} onchange={(e) => e.currentTarget.form?.requestSubmit()}>
 			{#each sorts as [value, label] (value)}<option {value}>{label}</option>{/each}
 		</select>
 		<button type="submit">Hae</button>
 	</form>
-	<p>Sana löytyy kaikissa taivutusmuodoissaan. Tarkka haku <code>"pitkin matkaa"</code>, sanan alku <code>kala*</code></p>
-	<nav aria-label="Lähde">
+	<p class="hint">Sana löytyy kaikissa taivutusmuodoissaan. Tarkka haku <code>"pitkin matkaa"</code>, sanan alku <code>kala*</code></p>
+	<nav aria-label="Lähde" class="pills">
 		{#each r.tabs as t (t.kind)}
-			<a href={href(t.kind, 1)} aria-current={t.kind === r.kind ? 'page' : undefined}>{t.label} <span>{number.format(t.count)}</span></a>{' '}
+			<a href={href(t.kind, 1)} aria-current={t.kind === r.kind ? 'page' : undefined}>{t.label} <span class="count">{number.format(t.count)}</span></a>
 		{/each}
 	</nav>
 	{#if !r.items.length}
 		<p>Ei löytyny mitään.</p>
 	{:else}
-		<p role="status">{number.format(r.total)} tulosta, sivu {r.page}/{r.pages}</p>
-		<ul>
+		<p role="status" class="hint">{number.format(r.total)} tulosta, sivu {r.page}/{r.pages}</p>
+		<ul class="finds">
 			{#each r.items as f, i (i)}
 				<li data-kind={f.kind}>
-					<p><Hl text={f.text} /></p>
-					{#if f.gloss}<p>{f.gloss}</p>{:else if f.en}<p>englanniksi: <span lang="en">{f.en}</span></p>{/if}
-					<p>
+					<p class="text"><Hl text={f.text} /></p>
+					{#if f.gloss}<p class="gloss">{f.gloss}</p>{:else if f.en}<p class="gloss">englanniksi: <span lang="en">{f.en}</span></p>{/if}
+					<p class="by">
 						<a href={wordUrl(f.lemma)}>{f.lemma}</a>
 						<span>{#if f.url}<a href={f.url}>{f.source}</a>{:else}{f.source || 'Wikisanakirja'}{/if}</span>
 						{#if f.original}<span>Alkuperäinen: <i>{f.original}</i></span>{/if}
@@ -71,10 +71,68 @@
 		</ul>
 	{/if}
 	{#if r.pages > 1}
-		<nav aria-label="Sivut">
+		<nav aria-label="Sivut" class="pager">
 			{#if r.page > 1}<a href={href(r.kind, Math.min(r.page - 1, r.pages))} rel="prev">← Edellinen</a>{/if}
 			<span>{r.page} / {r.pages}</span>
 			{#if r.page < r.pages}<a href={href(r.kind, r.page + 1)} rel="next">Seuraava →</a>{/if}
 		</nav>
 	{/if}
 </section>
+
+<style>
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.bar input {
+		flex: 1 1 14rem;
+	}
+	.hint {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.count {
+		font-size: 0.8em;
+		opacity: 0.6;
+		margin-left: 0.25rem;
+	}
+	.finds li {
+		padding-block: 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.finds p {
+		margin-block: 0.125rem;
+	}
+	.text {
+		font-size: 1.125rem;
+	}
+	.gloss {
+		color: var(--muted);
+	}
+	.by {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1rem;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.by > a {
+		color: var(--fg);
+	}
+	.pager {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: 2rem;
+	}
+	.pager span {
+		color: var(--muted);
+	}
+	.pager a[rel='next'] {
+		margin-left: auto;
+	}
+	.pager a[rel='prev'] + span {
+		margin-inline: auto;
+	}
+</style>

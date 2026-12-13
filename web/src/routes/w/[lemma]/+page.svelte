@@ -16,11 +16,13 @@
 <svelte:head><title>{w.lemma} – aaropus</title></svelte:head>
 
 <article>
-	<header>
+	<header class="top">
 		<h1>{w.lemma}</h1>
-		{#if w.syllables}<p><span>Tavutus: </span>{w.syllables}</p>{/if}
-		{#if w.form}<p>haettu muoto <b>{w.form}</b></p>{/if}
-		<a href="/esimerkit?q={encodeURIComponent(w.lemma)}">Kaikki esimerkit</a>
+		<p class="meta">
+			{#if w.syllables}<span><span class="sr-only">Tavutus: </span>{w.syllables}</span>{/if}
+			{#if w.form}<span>haettu muoto <b>{w.form}</b></span>{/if}
+			<a href="/esimerkit?q={encodeURIComponent(w.lemma)}">Kaikki esimerkit</a>
+		</p>
 	</header>
 
 	{#if w.parts.length}<Parts parts={w.parts} />{/if}
@@ -30,8 +32,8 @@
 			<h2>{e.pos || 'sana'}{#if e.types}<small> taivutus {e.types}</small>{/if}</h2>
 			{#if e.labels.length || e.source}
 				<p>
-					{#each e.labels as l (l)}<span>{l}</span>{' '}{/each}
-					{#if e.source}<span>hakusana <a href={e.source.url}>{e.source.name}</a></span>{/if}
+					{#each e.labels as l (l)}<span class="chip">{l}</span>{' '}{/each}
+					{#if e.source}<span class="chip">hakusana <a href={e.source.url}>{e.source.name}</a></span>{/if}
 				</p>
 			{/if}
 			{#if !e.wikt.length && !w.parts.length}<p>Ei vielä määritelmää.</p>{/if}
@@ -42,10 +44,10 @@
 						{#if s.kind === 'def'}
 							<li data-sub={s.sub || undefined}>
 								<p>
-									{#each s.register as r (r)}<span>{r}</span>{' '}{/each}
-									{#if s.figurative}<span>kuvaannollinen{#if s.note}: {s.note}{/if}</span>{' '}{/if}
-									{#if s.scope}<span>{s.scope}</span>{' '}{/if}
-									{#each s.domain as d (d)}<span>{d}</span>{' '}{/each}
+									{#each s.register as r (r)}<span class="chip">{r}</span>{' '}{/each}
+									{#if s.figurative}<span class="chip">kuvaannollinen{#if s.note}: {s.note}{/if}</span>{' '}{/if}
+									{#if s.scope}<span class="chip">{s.scope}</span>{' '}{/if}
+									{#each s.domain as d (d)}<span class="chip">{d}</span>{' '}{/each}
 									{s.text}
 								</p>
 								{#each s.examples as ex, k (k)}
@@ -64,10 +66,10 @@
 
 				{#if x.idioms.length}
 					<h3>Sanontoja</h3>
-					<ul>
+					<ul class="idioms">
 						{#each x.idioms as i, k (k)}
-							<li>
-								<p>{i.phrase}</p>
+							<li class="border-b-2 last:border-none pb-2 border-stone-300">
+								<p><b>{i.phrase}</b></p>
 								{#if i.gloss}<p>{i.gloss}</p>{:else if i.en}<p>englanniksi: <span lang="en">{i.en}</span></p>{/if}
 								{#each i.examples as ex, m (m)}
 									<blockquote>
@@ -92,7 +94,7 @@
 
 				{#if x.related.length}
 					<h3>Samaan aihepiiriin</h3>
-					<dl>
+					<dl class="words">
 						{#each x.related as [label, words], k (k)}
 							<div>
 								<dt>{label}</dt>
@@ -102,7 +104,7 @@
 					</dl>
 				{/if}
 
-				<p>
+				<p class="source">
 					{#if x.source === 'sms'}
 						Lähde: <a href="https://kaino.kotus.fi/sms/">Suomen murteiden sanakirja</a>: {x.word}, Kotimaisten kielten
 						keskus, <a href={cc}>CC BY 4.0</a> (lyhennetty)
@@ -130,7 +132,7 @@
 	{#if w.rhymes.length}
 		<section id="riimit">
 			<h2>Riimit</h2>
-			<dl>
+			<dl class="words">
 				{#each w.rhymes as g (g.syllables)}
 					<div>
 						<dt>{g.syllables} {g.syllables === 1 ? 'tavu' : 'tavua'}</dt>
@@ -149,3 +151,65 @@
 		</section>
 	{/if}
 </article>
+
+<style>
+	.top h1 {
+		font-size: 3.5rem;
+		margin-bottom: 0.25rem;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
+		color: var(--muted);
+	}
+	li[data-sub] {
+		margin-left: 1.5rem;
+		list-style-type: lower-alpha;
+	}
+	.idioms > li {
+		margin-block: 0.75rem;
+	}
+	.idioms p {
+		margin: 0;
+	}
+	.idioms p + p {
+		color: var(--muted);
+	}
+	h2 small {
+		margin-left: 0.5rem;
+	}
+	.words dt {
+		font-weight: 400;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.words dd {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.125rem 0.75rem;
+	}
+	.words a {
+		text-decoration-color: transparent;
+	}
+	@media (hover: hover) {
+		.words a:hover {
+			text-decoration-color: currentColor;
+		}
+	}
+	.words details {
+		flex-basis: 100%;
+	}
+	.words details[open] summary {
+		margin-bottom: 0.25rem;
+	}
+	.source {
+		font-size: 0.8rem;
+		color: var(--muted);
+		margin-top: 1rem;
+	}
+	section + section {
+		border-top: 2px solid var(--line);
+		margin-top: 3rem;
+	}
+</style>

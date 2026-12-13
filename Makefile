@@ -24,7 +24,7 @@ derive: sana
 run: all
 	$(BIN) serve data web/build
 
-dev: derive
+dev: sana
 	$(BIN) serve data web/build & cd web && bun run dev
 
 check: types web/node_modules

@@ -89,7 +89,7 @@
 <section>
 	<WriteHead manual={false} />
 	<p>Kirjoita tai liitä teksti, niin sanat vaihtuvat. Klikkaa vaihtunutta sanaa, niin saat seuraavan vaihtoehdon.</p>
-	<label for="write-text">Teksti</label>
+	<label for="write-text" class="sr-only">Teksti</label>
 	<textarea
 		id="write-text"
 		lang="fi"
@@ -102,9 +102,9 @@
 			change(300);
 		}}
 	></textarea>
-	<div lang="fi" role="region" aria-label="Uusi teksti" aria-live="polite">
+	<div lang="fi" role="region" aria-label="Uusi teksti" aria-live="polite" class="out">
 		{#if !pieces.length}
-			<span>Uusi teksti tulee tähän.</span>
+			<span class="empty">Uusi teksti tulee tähän.</span>
 		{:else}
 			{#each pieces as p, i (i)}{#if !p.options.length}{p.text}{:else}<span
 						role="button"
@@ -120,7 +120,59 @@
 					>{/if}{/each}
 		{/if}
 	</div>
-	<p role="status">{status}</p>
-	<button type="button" onclick={() => change(0)}>Arvo uudestaan</button>
-	<button type="button" onclick={copyOut}>Kopioi</button>
+	<div class="actions">
+		<button type="button" onclick={() => change(0)}>Arvo uudestaan</button>
+		<button type="button" onclick={copyOut}>Kopioi</button>
+		<p role="status">{status}</p>
+	</div>
 </section>
+
+<style>
+	textarea {
+		display: block;
+		width: 100%;
+		min-height: 9rem;
+		resize: vertical;
+		margin-top: 1rem;
+	}
+	.out {
+		margin-top: 1rem;
+		min-height: 9rem;
+		padding: 0.5rem 0.875rem;
+		border: 2px dashed var(--line);
+		border-radius: 1rem;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+	}
+	.empty {
+		color: var(--muted);
+	}
+	.out [role='button'] {
+		cursor: pointer;
+		border-radius: 0.375rem;
+		padding-inline: 0.125rem;
+		background: var(--mark);
+		transition: background-color 150ms ease;
+	}
+	@media (hover: hover) {
+		.out [role='button']:hover {
+			background: var(--mark-strong);
+		}
+	}
+	.out [data-original] {
+		background: transparent;
+		text-decoration: underline dashed color-mix(in srgb, currentColor 35%, transparent);
+		text-underline-offset: 3px;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		margin-top: 1rem;
+	}
+	.actions p {
+		margin: 0;
+		color: var(--muted);
+	}
+</style>

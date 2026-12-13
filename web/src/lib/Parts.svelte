@@ -7,8 +7,8 @@
 
 <section>
 	<h2>Yhdyssana</h2>
-	<p>
-		{#each parts as p, i (i)}{#if i > 0}<span> + </span>{/if}<span>{p.surface}</span>{/each}
+	<p class="sum">
+		{#each parts as p, i (i)}{#if i > 0}<span class="plus"> + </span>{/if}<span>{p.surface}</span>{/each}
 	</p>
 	<dl>
 		{#each parts as p, i (i)}
@@ -19,3 +19,15 @@
 		{/each}
 	</dl>
 </section>
+
+<style>
+	.sum {
+		font-size: 1.25rem;
+	}
+	.plus {
+		color: var(--muted);
+	}
+	dd {
+		color: var(--muted);
+	}
+</style>

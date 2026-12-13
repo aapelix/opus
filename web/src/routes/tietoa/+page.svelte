@@ -2,7 +2,7 @@
 
 <article>
 	<h1>Tietoa</h1>
-	<p>aaropus kokoaa suomen sanat, niiden merkitykset, taivutukset, esimerkit, sanonnat ja riimit yhteen hakuun. Aineistot ovat avoimia, ja niiden lähteet ja lisenssit on lueteltu alla.</p>
+	<p class="lead">aaropus kokoaa suomen sanat, niiden merkitykset, taivutukset, esimerkit, sanonnat ja riimit yhteen hakuun. Aineistot ovat avoimia, ja niiden lähteet ja lisenssit on lueteltu alla.</p>
 
 	<section>
 		<h2>Sanat ja taivutukset</h2>
@@ -55,3 +55,15 @@
 		<p>Osana tämän sivuston omaa koodia. Aineistojen lisenssit eivät koske tämän sivun lähdekoodia.</p>
 	</section>
 </article>
+
+<style>
+	.lead {
+		font-size: 1.125rem;
+	}
+	dd {
+		color: var(--muted);
+	}
+	dd:last-child {
+		font-size: 0.8rem;
+	}
+</style>

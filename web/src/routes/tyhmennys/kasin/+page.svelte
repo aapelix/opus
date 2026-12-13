@@ -146,13 +146,15 @@
 <section>
 	<WriteHead manual={true} />
 	<p>Klikkaa tekstistä sanaa, niin näet millä sen voisi korvata. Viiva: sanalle on synonyymejä. Pisteet: samaa tarkoittava sanonta.</p>
+	<div class="cols">
 	<div>
-		<div aria-hidden="true">
+		<label for="write-text" class="sr-only">Teksti</label>
+		<div class="editor">
+		<div aria-hidden="true" class="mirror">
 			{#each pieces as p, i (i)}{#if p.mark}<mark data-kind={p.mark.kind} data-current={p.mark.current || undefined}
 						>{p.text}</mark
 					>{:else}{p.text}{/if}{/each}
 		</div>
-		<label for="write-text">Teksti</label>
 		<textarea
 			id="write-text"
 			lang="fi"
@@ -165,21 +167,24 @@
 			onclick={later}
 			onkeyup={later}
 		></textarea>
-		<p role="status">{status}</p>
-		<button type="button" onclick={copyText}>Kopioi</button>
+		</div>
+		<div class="actions">
+			<button type="button" onclick={copyText}>Kopioi</button>
+			<p role="status">{status}</p>
+		</div>
 	</div>
 	<aside aria-label="Ehdotukset" aria-live="polite">
 		{#if failed}
-			<p>Ehdotuksia ei saatu.</p>
+			<p class="empty">Ehdotuksia ei saatu.</p>
 		{:else if !found}
-			<p>Valitse sana tekstistä.</p>
+			<p class="empty">Valitse sana tekstistä.</p>
 		{:else}
 			{@const s = found.s}
 			<h2>{found.word}</h2>
 			{#each s.readings as r, i (i)}
 				<p><a href={wordUrl(r.lemma)} target="_blank">{r.lemma}</a>{r.def ? ` – ${r.def}` : ''}</p>
 				{#if r.synonyms.length}
-					<ul>
+					<ul class="swaps">
 						{#each r.synonyms as x, j (j)}
 							{#each x.forms as form, k (k)}
 								<li>
@@ -220,4 +225,116 @@
 			{/if}
 		{/if}
 	</aside>
+	</div>
 </section>
+
+<style>
+	.cols {
+		display: grid;
+		gap: 2rem;
+		margin-top: 1rem;
+	}
+	@media (min-width: 900px) {
+		section {
+			width: min(calc(100vw - 3rem), 64rem);
+			margin-left: 50%;
+			translate: -50% 0;
+		}
+		.cols {
+			grid-template-columns: minmax(0, 1fr) 18rem;
+		}
+		aside {
+			position: sticky;
+			top: 1.5rem;
+			align-self: start;
+		}
+	}
+	.editor {
+		position: relative;
+	}
+	.mirror,
+	textarea {
+		font: inherit;
+		line-height: 1.6;
+		letter-spacing: inherit;
+		padding: 0.5rem 0.875rem;
+		border: 2px solid;
+		border-radius: 1rem;
+		white-space: pre-wrap;
+		overflow-wrap: break-word;
+	}
+	.mirror {
+		min-height: 12rem;
+		color: transparent;
+		border-color: transparent;
+	}
+	textarea {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		resize: none;
+		overflow: hidden;
+		background: transparent;
+	}
+	mark {
+		background: transparent;
+		color: transparent;
+		text-decoration-line: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 4px;
+		text-decoration-color: color-mix(in srgb, var(--fg) 45%, transparent);
+	}
+	mark[data-kind='idiom'] {
+		text-decoration-style: dotted;
+		text-decoration-thickness: 3px;
+	}
+	mark[data-kind='none'] {
+		text-decoration-line: none;
+	}
+	mark[data-current] {
+		background: var(--mark);
+		border-radius: 0.25rem;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 1rem;
+	}
+	.actions p,
+	.empty {
+		margin: 0;
+		color: var(--muted);
+	}
+	aside {
+		border-left: 2px solid var(--line);
+		padding-left: 1.25rem;
+		font-size: 0.95rem;
+	}
+	aside h2 {
+		margin-top: 0;
+	}
+	aside h3 {
+		font-size: 1rem;
+	}
+	.swaps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+		margin-block: 0.5rem 1rem;
+	}
+	.swaps button {
+		padding: 0.125rem 0.75rem;
+	}
+	aside li {
+		margin-block: 0.375rem;
+	}
+	aside li small {
+		display: block;
+	}
+	.swaps li small {
+		display: inline;
+	}
+</style>

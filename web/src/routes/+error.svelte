@@ -8,6 +8,6 @@
 	<h1>Tätä sivua ei ole</h1>
 	<p>Osoite lienee vanha tai kirjoitettu väärin. Hae sanaa ylhäältä tai palaa <a href="/">etusivulle</a>.</p>
 {:else}
-	<h1>Jokin meni pieleen</h1>
+	<h1>Jotain on nyt pielessä</h1>
 	<p>Yritä hetken päästä uudestaan.</p>
 {/if}
