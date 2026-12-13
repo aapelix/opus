@@ -6,7 +6,7 @@
   gutenberg.py sample [n]            print n random sentences of each book
 
 Kivi: Seitsemän veljestä (1870), kind "kivi". Lönnrot: Suomen Kansan Sanalaskuja (1842), kind "sananlasku".
-Spelling is left as printed: `sana-build harvest` modernises it, because that needs the word-form index.
+Spelling is left as printed: `sana harvest` modernises it, because that needs the word-form index.
 """
 import json
 import random

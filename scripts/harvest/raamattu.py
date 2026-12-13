@@ -6,7 +6,7 @@
   raamattu.py sample [n]            print n random proverbs
 
 Wikisource's text is the 1776 translation with partly modernised spelling (v for w).
-`sana-build harvest` modernises the rest, as it does for Lönnrot's proverbs.
+`sana harvest` modernises the rest, as it does for Lönnrot's proverbs.
 """
 import json
 import random

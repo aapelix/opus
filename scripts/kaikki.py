@@ -6,7 +6,7 @@
   kaikki.py tsv <slim.jsonl> <kotus.tsv> <out.tsv>
                                               words Kotus lacks that have a Kotus class
   curl ... | kaikki.py sayings <sayings.jsonl>
-                                              idioms and proverbs, for `sana-build add-sayings`
+                                              idioms and proverbs, for `sana add-sayings`
 
 The output has the four Kotus columns plus a fifth: comma-separated labels (see LABELS)
 and "wikt", the source mark.
