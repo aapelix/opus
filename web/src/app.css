@@ -4,7 +4,7 @@
     font-family: Katagami;
     font-style: normal;
     font-display: swap;
-    src: url("/fonts/KatagamiSans.ttf") format("truetype");
+    src: url("/fonts/KatagamiSans.woff2") format("woff2");
 }
 
 @theme {
