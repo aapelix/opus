@@ -18,9 +18,54 @@
 
 	const shown = (p: Shown) => p.options[p.at]?.text ?? p.text;
 
-	function roll(p: Shown): [string, number] | undefined {
+	function keepChance(p: Shown, near: boolean) {
+		const top = Math.max(...p.options.map((o) => o.weight));
+		return (top >= 10 ? 0.4 : top >= 5 ? 0.5 : 0.75) + (near ? 0.25 : 0);
+	}
+
+	function compose(ps: Shown[]): string[] {
+		const out = ps.map((p) => (p.options.length ? shown(p) : p.text));
+		const at = (i: number) => out[i] ?? '';
+		const following = (i: number) => {
+			let j = i + 1;
+			while (j < out.length && !at(j)) j++;
+			return j;
+		};
+		let trail = '';
+		let last = -1;
+		ps.forEach((p, i) => {
+			if (at(i) || !p.options.length) {
+				if (at(i)) {
+					trail = (trail + at(i)).slice(-40);
+					last = i;
+				}
+				return;
+			}
+			let next = following(i);
+			if (next >= out.length) return;
+			const prev = at(last);
+			if ((last < 0 || /\s$/.test(prev)) && at(next).startsWith(' ')) {
+				out[next] = at(next).slice(1);
+				next = following(next - 1);
+			} else if (prev.endsWith(' ') && /^[.,!?;:)]/.test(at(next))) {
+				out[last] = prev.slice(0, -1);
+			}
+			if (next < out.length && (!trail.trim() || /[.!?]["”)]?\s*$/.test(trail))) {
+				out[next] = at(next).charAt(0).toUpperCase() + at(next).slice(1);
+			}
+		});
+		return out;
+	}
+
+	const view = $derived(compose(pieces));
+
+	function roll(p: Shown, near: boolean): [string, number] | undefined {
 		const key = p.text && p.text.toLowerCase().replace(/p[aä]$/, '');
 		const before = key ? last.get(key) : undefined;
+		if (p.text && before !== p.options.length && Math.random() < keepChance(p, near)) {
+			p.at = p.options.length;
+			return key ? [key, p.at] : undefined;
+		}
 		const ways = p.options.map((o, i) => ({ at: i, weight: o.weight }));
 		if (key && before !== undefined && ways.length < FEW) ways.push({ at: ways.length, weight: 1 });
 		const others = ways.filter((w) => w.at !== before && !(p.text === '' && told.has(p.options[w.at]?.text ?? '')));
@@ -45,10 +90,15 @@
 				);
 				status = got.some((p) => p.options.length) ? '' : 'Tästä ei keksitty mitään.';
 				const now: [string, number][] = [];
+				let near = false;
 				for (const p of got) {
-					if (!p.options.length) continue;
-					const r = roll(p);
+					if (!p.options.length) {
+						if (/\S/.test(p.text)) near = false;
+						continue;
+					}
+					const r = roll(p, near && !!p.text);
 					if (r) now.push(r);
+					if (p.text) near = p.at < p.options.length;
 				}
 				last = new Map(now);
 				told = new Set(
@@ -71,7 +121,7 @@
 	}
 
 	async function copyOut() {
-		status = (await copy(pieces.map((p) => (p.options.length ? shown(p) : p.text)).join(''))) ? 'Kopioitu.' : 'Kopiointi ei onnistunut.';
+		status = (await copy(view.join(''))) ? 'Kopioitu.' : 'Kopiointi ei onnistunut.';
 	}
 
 	onMount(() => {
@@ -106,7 +156,7 @@
 		{#if !pieces.length}
 			<span class="empty">Uusi teksti tulee tähän.</span>
 		{:else}
-			{#each pieces as p, i (i)}{#if !p.options.length}{p.text}{:else}<span
+			{#each pieces as p, i (i)}{#if !p.options.length}{view[i]}{:else}<span
 						role="button"
 						tabindex="0"
 						title={p.text ? `Alun perin: ${p.text}` : 'Lisätty'}
@@ -116,7 +166,7 @@
 							if (e.key !== 'Enter' && e.key !== ' ') return;
 							e.preventDefault();
 							next(p);
-						}}>{shown(p) || '＋'}</span
+						}}>{view[i] || '＋'}</span
 					>{/if}{/each}
 		{/if}
 	</div>

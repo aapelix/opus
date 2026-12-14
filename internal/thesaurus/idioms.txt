@@ -3043,9 +3043,14 @@ tuli | punainen kukko
 = kiitos | tattista
 = kiitos | tuhannesti kiitosta
 = kiitos | nöyrin kiitos
+pyytää anteeksi | pyytää nöyrimmästi anteeksi
+pyytää anteeksi | pyytää polvillaan anteeksi
+pyytää anteeksi | pyytää hatun kädessä anteeksi
+pyytää anteeksi | pahoitella syvästi
+pyytää anteeksi | sopertaa anteeksipyynnön
 = anteeksi | anteeksi tuhannesti
-= anteeksi | pyydän polvillani anteeksi
-= anteeksi | sori siitä
+= anteeksi | nöyrimmästi anteeksi
+= anteeksi | anteeksi oikein kauniisti
 = hei | heipparallaa
 = hei | moikka
 = hei | no terve

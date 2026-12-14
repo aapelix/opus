@@ -12,26 +12,6 @@ import (
 )
 
 var (
-	openers = []string{
-		"Usko tai älä, mutta",
-		"Totuuden nimessä sanottakoon, että",
-		"Kansa tietää kertoa, että",
-		"Ei siinä mitään, mutta",
-		"Sen verran voin paljastaa, että",
-		"Kuulin luotettavalta taholta eli naapurin mummolta, että",
-		"Ei mennyt niin kuin Strömsössä, vaan",
-	}
-	pastOpeners = []string{
-		"Kävi sitten niin hassusti, että",
-		"Eipä aikaakaan, kun",
-		"Niin siinä sitten kävi, että",
-		"Olipa kerran päivä, jolloin",
-	}
-	tails = []string{
-		"ja sillä siisti", "usko pois", "että sillä lailla", "voi veljet", "hyvä ihme sentään",
-		"niin kuin tapana on", "kautta kiven ja kannon", "ei siinä sen kummempaa",
-		"ja se on varma kuin aamen kirkossa", "vaikka voissa paistaisi", "ja piste", "herra paratkoon",
-	}
 	joints = []string{
 		"ja", "mutta", "koska", "että", "kun", "jos", "vaikka", "sekä", "tai", "vaan", "joka", "jotka",
 		"jossa", "jonka", "eikä", "kunnes", "jotta", "kuin", "eli", "sillä", "niin",
@@ -61,15 +41,18 @@ type verbKind struct {
 }
 
 type teller struct {
-	t    *Thesaurus
-	ix   *dict.Index
-	ex   *corpus.Examples
-	seed uint64
-	used map[string]bool
+	t            *Thesaurus
+	ix           *dict.Index
+	ex           *corpus.Examples
+	seed         uint64
+	used         map[string]bool
+	count        map[string]int
+	history      []map[string]bool
+	sinceProverb int
 }
 
 func newTeller(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, seed uint64) *teller {
-	return &teller{t, ix, ex, seed, map[string]bool{}}
+	return &teller{t: t, ix: ix, ex: ex, seed: seed, used: map[string]bool{}, count: map[string]int{}, sinceProverb: 2}
 }
 
 func (r *teller) random(n int) int {
@@ -80,24 +63,14 @@ func (r *teller) random(n int) int {
 	return int((z ^ (z >> 31)) % uint64(max(n, 1)))
 }
 
-func (r *teller) pick(from []string) string {
-	var fresh []string
-	for _, s := range from {
-		if !r.used[s] {
-			fresh = append(fresh, s)
-		}
-	}
-	if len(fresh) == 0 {
-		fresh = from
-	}
-	s := fresh[r.random(len(fresh))]
-	r.used[s] = true
-	return s
-}
-
 func (r *teller) tell(text string, swaps []Swap) []Piece {
-	var out []Piece
-	sinceProverb := 2
+	type said struct {
+		lead     string
+		units    []unit
+		original string
+		ok       bool
+	}
+	var all []said
 	for _, s := range sentences(text) {
 		var own []Swap
 		for len(swaps) > 0 && swaps[0].From < s[1] {
@@ -105,71 +78,51 @@ func (r *teller) tell(text string, swaps []Swap) []Piece {
 			swaps = swaps[1:]
 		}
 		lead, units := units(text, s, own)
-		out = append(out, plain(lead))
 		original := strings.TrimSpace(text[s[0]:s[1]])
 		end, _ := morph.LastRune(original)
-		if original == "" {
-			end = ' '
-		}
 		quoted := strings.ContainsAny(original, "\"”()«:/@")
-		if len(units) < 3 || quoted || end != '.' && end != '!' {
-			out = append(out, join(units)...)
+		all = append(all, said{lead, units, original, len(units) >= 3 && !quoted && (end == '.' || end == '!' || end == '?')})
+	}
+	first, last, count := -1, -1, 0
+	marks := make([]traits, len(all))
+	whole := traits{}
+	for i, s := range all {
+		if !s.ok {
 			continue
 		}
-		out = append(out, r.sentence(units)...)
-		sinceProverb++
-		if sinceProverb >= 3 && r.random(2) == 0 {
-			if options := r.proverbs(original); options != nil {
-				after := ""
-				if len(out) > 0 {
-					after = out[len(out)-1].Text
-					out = out[:len(out)-1]
-				}
-				at := len(strings.TrimRightFunc(after, morph.IsSpace))
-				out = append(out, plain(after[:at]), plain(" "), Piece{"", options}, plain(after[at:]))
-				sinceProverb = 0
-			}
+		if first < 0 {
+			first = i
 		}
+		last = i
+		count++
+		marks[i] = r.traits(s.units, s.original)
+		for _, k := range []string{"past", "me", "bad", "good", "grim"} {
+			whole[k] = whole[k] || marks[i][k]
+		}
+	}
+	var ending []Choice
+	if count >= 3 && !whole["grim"] && r.random(5) < 2 {
+		ending = r.choose("end", whole, 4, nil)
+	}
+	var out []Piece
+	for i, s := range all {
+		out = append(out, plain(s.lead))
+		if !s.ok || whole["grim"] {
+			out = append(out, join(s.units)...)
+			if i == last && ending != nil {
+				out = attach(out, ending)
+			}
+			continue
+		}
+		tr := marks[i]
+		tr["first"], tr["later"], tr["last"] = i == 0, i > 0, i == last && i > first
+		var end []Choice
+		if i == last {
+			end = ending
+		}
+		out = append(out, r.dress(s.units, s.original, tr, end, count <= 2)...)
 	}
 	return slices.DeleteFunc(out, func(p Piece) bool { return p.Text == "" && len(p.Options) == 0 })
-}
-
-func (r *teller) sentence(units []unit) []Piece {
-	big := morph.StartsUpper(units[0].piece.Text)
-	if big && !r.isName(units[0]) {
-		recase(&units[0].piece, false)
-	}
-	units = r.swapClauses(units)
-	past, turned, units := r.turn(units)
-	var out []Piece
-	switch n := r.random(6); {
-	case n <= 2 && !turned:
-		var opener string
-		if past && r.random(2) == 0 {
-			opener = r.pick(pastOpeners)
-		} else {
-			opener = r.pick(openers)
-		}
-		out = append(out, added(opener), plain(" "))
-	case n == 3:
-		tail := ", " + r.pick(tails)
-		last := len(units) - 1
-		gap := units[last].gap
-		units[last].gap = ""
-		out = append(out, join(units)...)
-		out = append(out, added(tail), plain(gap))
-		units = nil
-	}
-	out = append(out, join(units)...)
-	if big {
-		for i := range out {
-			if out[i].Text != "" || len(out[i].Options) > 0 {
-				recase(&out[i], true)
-				break
-			}
-		}
-	}
-	return out
 }
 
 func (r *teller) isName(u unit) bool {
@@ -265,7 +218,7 @@ func (r *teller) swapClauses(units []unit) []unit {
 		return units
 	}
 	c := commas[0]
-	if r.random(3) == 0 || units[c].gap != ", " {
+	if r.random(3) != 0 || units[c].gap != ", " {
 		return units
 	}
 	sub := func(u unit) bool {
@@ -285,7 +238,7 @@ func (r *teller) swapClauses(units []unit) []unit {
 	return append(units[c+1:], units[:c+1]...)
 }
 
-func (r *teller) turn(units []unit) (bool, bool, []unit) {
+func (r *teller) turn(units []unit) (bool, []unit) {
 	end := len(units)
 	for i := 1; i < len(units); i++ {
 		if slices.Contains(joints, units[i].key) {
@@ -308,12 +261,8 @@ func (r *teller) turn(units []unit) (bool, bool, []unit) {
 			break
 		}
 	}
-	if v < 0 {
-		return false, false, units
-	}
-	past := verb.past
-	if odd(units[0]) || v > 3 {
-		return past, false, units
+	if v < 0 || odd(units[0]) || v > 3 {
+		return false, units
 	}
 	ways := []int{0}
 	subject := v > 0 && r.isSubject(units[:v])
@@ -325,9 +274,6 @@ func (r *teller) turn(units []unit) (bool, bool, []unit) {
 	}
 	if v == 1 && end == 3 && !subject && r.isPlace(units[2]) {
 		ways = []int{3, 3, 0}
-	}
-	if r.random(4) == 0 {
-		return past, false, units
 	}
 	switch ways[r.random(len(ways))] {
 	case 0:
@@ -343,9 +289,6 @@ func (r *teller) turn(units []unit) (bool, bool, []unit) {
 			units[i].gap = g
 		}
 	case 1:
-		if !verb.third {
-			return past, false, units
-		}
 		se := "se"
 		if verb.plural {
 			se = "ne"
@@ -353,7 +296,7 @@ func (r *teller) turn(units []unit) (bool, bool, []unit) {
 		units = slices.Insert(units, v, unit{plain(se), "", " "})
 	case 2:
 		did := "ja mitä tekee"
-		if past {
+		if verb.past {
 			did = "ja mitä teki"
 		}
 		r.used["mitä teki"] = true
@@ -366,7 +309,7 @@ func (r *teller) turn(units []unit) (bool, bool, []unit) {
 		units[0].gap = " "
 		units[2].gap = gap
 	}
-	return past, true, units
+	return true, units
 }
 
 func (r *teller) isPlace(u unit) bool {
@@ -385,7 +328,7 @@ func (r *teller) isPlace(u unit) bool {
 	return true
 }
 
-func (r *teller) proverbs(sentence string) []Choice {
+func (r *teller) proverbs(sentence string, tr traits) []Choice {
 	var lemmas []string
 	for _, s := range Words(sentence) {
 		found := r.ix.Analyse(sentence[s[0]:s[1]])
@@ -409,6 +352,9 @@ func (r *teller) proverbs(sentence string) []Choice {
 	}
 	var found []note
 	add := func(score int, s string) {
+		if !r.hasVerb(s) {
+			return
+		}
 		for i := range found {
 			if found[i].text == s {
 				found[i].score += 2
@@ -429,7 +375,7 @@ func (r *teller) proverbs(sentence string) []Choice {
 		for i := from; i < to; i++ {
 			x := r.ex.Ex(i)
 			text := strings.ReplaceAll(x.Text, "**", "")
-			if morph.Runes(text) > 85 || strings.ContainsAny(text, "\"”»") {
+			if morph.Runes(text) > 70 || strings.ContainsAny(text, "\"”»;:") || strings.HasPrefix(x.Source, "Raamattu") || !r.readable(text) {
 				continue
 			}
 			if corpus.FromOldBooks(x.Source) {
@@ -448,7 +394,7 @@ func (r *teller) proverbs(sentence string) []Choice {
 				rec, ok := r.ix.Rec(id)
 				return ok && rec.Pos&morph.Verb != 0
 			})
-			if len(w) >= 4 && !infinitive && !strings.ContainsAny(s.Phrase, "(/[~'\"”“") && !strings.Contains(s.Phrase, "jo") {
+			if len(w) >= 4 && len(w) <= 7 && !infinitive && !strings.ContainsAny(s.Phrase, "(/[~'\"”“") && !strings.Contains(s.Phrase, "jo") {
 				p := plain(strings.TrimRight(s.Phrase, "."))
 				recase(&p, true)
 				add(score, p.Text+".")
@@ -468,20 +414,43 @@ func (r *teller) proverbs(sentence string) []Choice {
 	slices.SortFunc(rs, func(a, b ranked) int {
 		return cmp.Or(cmp.Compare(a.score, b.score), cmp.Compare(a.random, b.random), strings.Compare(a.text, b.text))
 	})
-	rs = rs[:min(len(rs), 6)]
+	rs = rs[:min(len(rs), 4)]
+	frames := r.choose("proverb", tr, len(rs), nil)
 	var out []Choice
-	weight := uint32(6)
-	for _, x := range rs {
-		r.used[x.text] = true
-		out = append(out, Choice{x.text, weight})
-		weight--
+	for i, f := range frames {
+		r.used[rs[i].text] = true
+		out = append(out, Choice{strings.Replace(f.Text, "{}", rs[i].text, 1), uint32(len(frames) - i)})
 	}
 	return out
 }
 
-func plain(s string) Piece { return Piece{Text: s, Options: []Choice{}} }
+func (r *teller) hasVerb(text string) bool {
+	for _, w := range Words(text) {
+		if _, ok := r.verb(unit{key: morph.Norm(text[w[0]:w[1]])}); ok {
+			return true
+		}
+	}
+	return false
+}
 
-func added(s string) Piece { return Piece{Options: []Choice{{s, 1}}} }
+func (r *teller) readable(text string) bool {
+	for _, w := range Words(text) {
+		word := text[w[0]:w[1]]
+		known := 0
+		for _, a := range r.ix.Analyse(word) {
+			if rec, ok := r.ix.Rec(a.ID); ok {
+				from, to := r.ex.Range(morph.Norm(rec.Lemma))
+				known = max(known, to-from)
+			}
+		}
+		if known == 0 || known < 40 && morph.Runes(word) > 3 {
+			return false
+		}
+	}
+	return true
+}
+
+func plain(s string) Piece { return Piece{Text: s, Options: []Choice{}} }
 
 func join(units []unit) []Piece {
 	out := make([]Piece, 0, 2*len(units))

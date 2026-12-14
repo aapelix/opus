@@ -23,7 +23,7 @@ const (
 var keep = []string{
 	"olla", "voida", "saada", "tulla", "pitää", "täytyä", "alkaa", "jäädä", "kuulua", "tehdä", "ottaa",
 	"antaa", "panna", "käydä", "mennä", "asettaa", "hyvin", "niin", "itse", "vain", "myös", "yksi",
-	"kaksi", "kaikki", "moni", "muu", "sama", "ensimmäinen", "esimerkki",
+	"kaksi", "kaikki", "moni", "muu", "sama", "ensimmäinen", "esimerkki", "koko",
 }
 
 var rude = []string{
@@ -40,6 +40,12 @@ var slotPrefixes = []string{"jokin", "joku", "jonk", "jota", "jost", "joss", "jo
 var negations = []string{
 	"en", "et", "ei", "emme", "ette", "eivät", "enkä", "etkä", "eikä", "emmekä", "ettekä", "eivätkä",
 	"älä", "älkää", "älköön", "älkäämme", "älkööt",
+}
+
+var doubled = []string{
+	"kävellä", "juosta", "mennä", "tulla", "lähteä", "kulkea", "ajaa", "istua", "seistä", "seisoa", "maata",
+	"nukkua", "syödä", "juoda", "puhua", "nauraa", "itkeä", "huutaa", "laulaa", "katsoa", "katsella", "tanssia",
+	"sataa", "pudota", "kaatua", "hypätä", "lentää", "uida", "kiivetä", "odottaa", "levätä", "laiskotella",
 }
 
 var intransitive = []string{"olla", "tulla", "mennä", "nousta", "jäädä", "käydä", "alkaa", "lähteä", "päästä"}
@@ -350,6 +356,9 @@ func first(v []string) (string, bool) {
 
 func (f *Funny) say(t *Thesaurus, ix *dict.Index, i Idiom, word, about string, a dict.Analysis, not string, negated bool) (string, bool) {
 	p := slices.Clone(i.Phrase)
+	if (i.Way == WayVerb || i.Way == WayDouble) && strings.HasPrefix(a.Tags[0].Form, "pcp") && a.Tags[0].Case != "" {
+		return "", false
+	}
 	switch i.Way {
 	case WayDouble:
 		second, ok := first(t.Inflect(ix, p[1], morph.Verb, a))
@@ -624,6 +633,12 @@ func (f *Funny) Swaps(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text st
 					if to > end {
 						options = options[:0]
 						end = to
+					}
+					if at := strings.LastIndexByte(s, ' '); i.Way == WayDouble && at >= 0 {
+						if slices.Contains(doubled, i.Phrase[0]) {
+							add(&options, s, weightSlang)
+						}
+						s = MatchCase(word, s[at+1:])
 					}
 					add(&options, s, weightIdiom)
 					break
