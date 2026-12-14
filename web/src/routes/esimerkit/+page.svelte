@@ -55,7 +55,7 @@
 	{#if !r.items.length}
 		<p>Ei löytyny mitään.</p>
 	{:else}
-		<p role="status" class="hint">{number.format(r.total)} tulosta, sivu {r.page}/{r.pages}</p>
+		<p role="status" class="hint">{number.format(r.total)} tulosta, sivu {number.format(r.page)}/{number.format(r.pages)}</p>
 		<ul class="finds">
 			{#each r.items as f, i (i)}
 				<li data-kind={f.kind}>
@@ -72,9 +72,9 @@
 	{/if}
 	{#if r.pages > 1}
 		<nav aria-label="Sivut" class="pager">
-			{#if r.page > 1}<a href={href(r.kind, Math.min(r.page - 1, r.pages))} rel="prev">← Edellinen</a>{/if}
-			<span>{r.page} / {r.pages}</span>
-			{#if r.page < r.pages}<a href={href(r.kind, r.page + 1)} rel="next">Seuraava →</a>{/if}
+			<div>{#if r.page > 1}<a href={href(r.kind, Math.min(r.page - 1, r.pages))} rel="prev">← Edellinen</a>{/if}</div>
+			<span>{number.format(r.page)} / {number.format(r.pages)}</span>
+			<div>{#if r.page < r.pages}<a href={href(r.kind, r.page + 1)} rel="next">Seuraava →</a>{/if}</div>
 		</nav>
 	{/if}
 </section>
@@ -87,6 +87,7 @@
 	}
 	.bar input {
 		flex: 1 1 14rem;
+		min-width: 0;
 	}
 	.hint {
 		font-size: 0.875rem;
@@ -121,18 +122,18 @@
 		color: var(--fg);
 	}
 	.pager {
-		display: flex;
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
 		align-items: center;
-		justify-content: space-between;
+		gap: 1rem;
 		margin-top: 2rem;
+		white-space: nowrap;
 	}
 	.pager span {
 		color: var(--muted);
+		font-size: 0.875rem;
 	}
-	.pager a[rel='next'] {
-		margin-left: auto;
-	}
-	.pager a[rel='prev'] + span {
-		margin-inline: auto;
+	.pager div:last-child {
+		text-align: end;
 	}
 </style>

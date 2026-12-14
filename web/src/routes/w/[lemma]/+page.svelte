@@ -4,14 +4,30 @@
 	import Hl from '#lib/Hl.svelte';
 	import Parts from '#lib/Parts.svelte';
 	import Tabs from '#lib/Tabs.svelte';
-	import type { Wikt } from '#lib/types.js';
+	import type { Idiom, IdiomEx, Wikt } from '#lib/types.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const w = $derived(data.word);
 	const cc = 'https://creativecommons.org/licenses/by/4.0/deed.fi';
 	const wiki = (x: Wikt) => encodeURIComponent(x.word);
+	const FEW = 8;
 </script>
+
+{#snippet quote(ex: IdiomEx)}
+	<blockquote>
+		<p><Hl text={ex.text} /></p>
+		{#if ex.source}<cite>{ex.source}</cite>{/if}
+	</blockquote>
+{/snippet}
+
+{#snippet idiom(i: Idiom)}
+	<li>
+		<p class="phrase">{i.phrase}</p>
+		{#if i.gloss}<p class="gloss">{i.gloss}</p>{:else if i.en}<p class="gloss">englanniksi: <span lang="en">{i.en}</span></p>{/if}
+		{#each i.examples as ex, m (m)}{@render quote(ex)}{/each}
+	</li>
+{/snippet}
 
 <svelte:head><title>{w.lemma} – aaropus</title></svelte:head>
 
@@ -50,12 +66,7 @@
 									{#each s.domain as d (d)}<span class="chip">{d}</span>{' '}{/each}
 									{s.text}
 								</p>
-								{#each s.examples as ex, k (k)}
-									<blockquote>
-										<p><Hl text={ex.text} /></p>
-										{#if ex.source}<cite>{ex.source}</cite>{/if}
-									</blockquote>
-								{/each}
+								{#each s.examples as ex, k (k)}{@render quote({ text: ex.text, source: ex.source || null })}{/each}
 								{#if s.corpus}<Examples items={s.corpus} />{/if}
 							</li>
 						{:else if s.kind === 'deriv'}
@@ -67,29 +78,21 @@
 				{#if x.idioms.length}
 					<h3>Sanontoja</h3>
 					<ul class="idioms">
-						{#each x.idioms as i, k (k)}
-							<li class="border-b-2 last:border-none pb-2 border-stone-300">
-								<p><b>{i.phrase}</b></p>
-								{#if i.gloss}<p>{i.gloss}</p>{:else if i.en}<p>englanniksi: <span lang="en">{i.en}</span></p>{/if}
-								{#each i.examples as ex, m (m)}
-									<blockquote>
-										<p><Hl text={ex.text} /></p>
-										{#if ex.source}<cite>{ex.source}</cite>{/if}
-									</blockquote>
-								{/each}
-							</li>
-						{/each}
+						{#each x.idioms.slice(0, FEW) as i, k (k)}{@render idiom(i)}{/each}
 					</ul>
+					{#if x.idioms.length > FEW}
+						<details>
+							<summary>Lisää sanontoja <span>{x.idioms.length - FEW}</span></summary>
+							<ul class="idioms">
+								{#each x.idioms.slice(FEW) as i, k (k)}{@render idiom(i)}{/each}
+							</ul>
+						</details>
+					{/if}
 				{/if}
 
 				{#if x.quotes?.length}
 					<h3>Lainauksia</h3>
-					{#each x.quotes as ex, m (m)}
-						<blockquote>
-							<p><Hl text={ex.text} /></p>
-							{#if ex.source}<cite>{ex.source}</cite>{/if}
-						</blockquote>
-					{/each}
+					{#each x.quotes as ex, m (m)}{@render quote(ex)}{/each}
 				{/if}
 
 				{#if x.related.length}
@@ -154,7 +157,7 @@
 
 <style>
 	.top h1 {
-		font-size: 3.5rem;
+		font-size: clamp(2.25rem, 11vw, 3.5rem);
 		margin-bottom: 0.25rem;
 	}
 	.meta {
@@ -167,14 +170,34 @@
 		margin-left: 1.5rem;
 		list-style-type: lower-alpha;
 	}
+	.idioms {
+		margin-block: 0.5rem;
+	}
 	.idioms > li {
-		margin-block: 0.75rem;
+		padding-block: 0.875rem;
+		border-bottom: 1px solid var(--line);
 	}
-	.idioms p {
+	.idioms > li:first-child {
+		padding-top: 0.25rem;
+	}
+	.idioms > li:last-child {
+		border-bottom: none;
+	}
+	.idioms .phrase {
 		margin: 0;
+		font-weight: 700;
+		font-size: 1.0625rem;
+		line-height: 1.4;
 	}
-	.idioms p + p {
+	.idioms .gloss {
+		margin: 0.25rem 0 0;
 		color: var(--muted);
+	}
+	.idioms blockquote {
+		margin-block: 0.5rem 0;
+	}
+	details .idioms > li:first-child {
+		padding-top: 0.875rem;
 	}
 	h2 small {
 		margin-left: 0.5rem;

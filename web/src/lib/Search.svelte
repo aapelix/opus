@@ -65,6 +65,7 @@
 
 	function choose(w: string) {
 		open = false;
+		field.blur();
 		goto(wordUrl(w));
 	}
 
@@ -111,12 +112,13 @@
 			return;
 		}
 		open = false;
+		field.blur();
 		play(go, [{ scale: '0.8' }, { scale: '1' }], 300);
 		goto(`/s?q=${encodeURIComponent(query)}`);
 	}
 </script>
 
-<form action="/s" method="get" role="search" onsubmit={submit} class="relative w-full max-w-md px-2">
+<form action="/s" method="get" role="search" onsubmit={submit} class="relative w-full sm:max-w-md sm:px-2">
 	<input
 		bind:this={field}
 		id="search"
@@ -137,7 +139,7 @@
 		aria-controls="suggest"
 		aria-autocomplete="list"
 		aria-activedescendant={active >= 0 ? `suggest-${active}` : undefined}
-		class="field w-full bg-(--bg) border-4 rounded-3xl py-4 pl-10 pr-16 text-xl"
+		class="field w-full bg-(--bg) border-4 rounded-3xl py-3 pl-6 pr-16 text-lg sm:py-4 sm:pl-10 sm:text-xl"
 	/>
 	<button bind:this={go} type="submit" aria-label="Hae" tabindex={filled ? 0 : -1} class="go" class:on={filled}>
 		<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
@@ -200,7 +202,7 @@
 
 	.go {
 		position: absolute;
-		right: 1.2rem;
+		right: 0.75rem;
 		top: 0;
 		bottom: 0;
 		margin: auto 0;
@@ -228,6 +230,11 @@
 	.go.on:active {
 		scale: 0.88;
 		transition-duration: 150ms, 80ms, 220ms;
+	}
+	@media (min-width: 40rem) {
+		.go {
+			right: 1.25rem;
+		}
 	}
 	form:focus-within .go {
 		translate: 0 -3px;
@@ -300,6 +307,7 @@
 
 	li {
 		position: relative;
+		overflow: hidden;
 		display: flex;
 		align-items: baseline;
 		gap: 0.5rem;
@@ -309,6 +317,9 @@
 	}
 	li b {
 		flex-shrink: 0;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	li span {
 		overflow: hidden;

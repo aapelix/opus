@@ -23,6 +23,7 @@
 <style>
 	.sum {
 		font-size: 1.25rem;
+		overflow-wrap: anywhere;
 	}
 	.plus {
 		color: var(--muted);

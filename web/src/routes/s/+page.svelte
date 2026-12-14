@@ -52,8 +52,12 @@
 		width: fit-content;
 		text-decoration: none;
 	}
+	.hits a {
+		max-width: 100%;
+	}
 	.hits b {
 		font-size: 1.375rem;
+		overflow-wrap: anywhere;
 		text-decoration: underline;
 		text-decoration-thickness: 2px;
 		text-underline-offset: 4px;

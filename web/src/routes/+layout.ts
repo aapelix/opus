@@ -1,6 +1,5 @@
 import posthog from "posthog-js";
 import { browser } from "$app/env";
-import { onMount } from "svelte";
 
 export const ssr = false;
 export const prerender = false;

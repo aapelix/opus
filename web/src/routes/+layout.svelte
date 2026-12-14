@@ -26,25 +26,30 @@
 <!-- {#if !home}
 <a href="#main">Siirry sisältöön</a>
 {/if} -->
-<header class="flex flex-wrap items-center gap-4 px-6 pt-6 sm:flex-nowrap sm:px-10">
+<header class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 sm:flex-nowrap sm:gap-6 sm:px-10 sm:pt-6">
 	{#if !home}
-		<a href="/" aria-label="aaropus, etusivu" class="shrink-0 max-sm:order-first"><img alt="logo" src="/logo.png" class="h-16 w-auto" /></a>
-		<Search q={page.url.pathname === '/s' ? (page.url.searchParams.get('q') ?? '') : ''} />
+		<a href="/" aria-label="aaropus, etusivu" class="shrink-0"><img alt="" src="/logo.png" width="229" height="229" class="h-12 w-auto sm:h-16" /></a>
 	{/if}
-	<nav aria-label="Päävalikko" class="ml-auto flex gap-5 self-start pt-2 max-sm:order-first">
+	<nav aria-label="Päävalikko" class="ml-auto flex gap-4 sm:order-last sm:gap-5">
 		<a href="/esimerkit" aria-current={at('/esimerkit')}>Esimerkit</a>
 		<a href="/tyhmennys" aria-current={at('/tyhmennys')}>Tyhmennys</a>
 		<a href="/tietoa" aria-current={at('/tietoa')}>Tietoa</a>
 		<ThemeToggle />
 	</nav>
+	{#if !home}
+		<div class="min-w-0 basis-full sm:flex-1 sm:basis-auto">
+			<Search q={page.url.pathname === '/s' ? (page.url.searchParams.get('q') ?? '') : ''} />
+		</div>
+	{/if}
 </header>
-<main id="main" tabindex="-1" class={home ? undefined : 'page mx-auto max-w-3xl px-6 pt-8 pb-24 outline-none'}>
+<main id="main" tabindex="-1" class={home ? undefined : 'page mx-auto max-w-3xl px-6 pt-6 pb-24 outline-none sm:pt-8'}>
 	{@render children()}
 </main>
 
 <style>
 	nav {
 		align-items: center;
+		white-space: nowrap;
 	}
 
 	nav a {

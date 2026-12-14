@@ -13,6 +13,7 @@
 
 html {
     scrollbar-gutter: stable both-edges;
+    -webkit-tap-highlight-color: transparent;
     color-scheme: light;
     background: var(--bg);
     color: var(--fg);
@@ -26,39 +27,47 @@ html[data-theme="dark"] {
     :root {
         --bg: white;
         --fg: black;
-        --muted: rgb(0 0 0 / 0.55);
+        --muted: rgb(0 0 0 / 0.62);
         --line: rgb(0 0 0 / 0.12);
         --tint: rgb(0 0 0 / 0.05);
         --hover: rgb(0 0 0 / 0.06);
         --mark: rgb(250 204 21 / 0.45);
         --mark-strong: rgb(250 204 21 / 0.8);
+        --accent: #2563eb;
         --ease: cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     [data-theme="dark"] {
         --bg: #17181b;
         --fg: #ebe7e0;
-        --muted: rgb(235 231 224 / 0.6);
+        --muted: rgb(235 231 224 / 0.68);
         --line: rgb(235 231 224 / 0.16);
         --tint: rgb(235 231 224 / 0.08);
         --hover: rgb(235 231 224 / 0.1);
         --mark: rgb(250 204 21 / 0.3);
         --mark-strong: rgb(250 204 21 / 0.5);
+        --accent: #60a5fa;
     }
 
     .page {
         line-height: 1.6;
+        overflow-wrap: break-word;
+    }
+
+    .page h1,
+    .page h2 {
+        overflow-wrap: anywhere;
     }
 
     .page h1 {
-        font-size: 2.5rem;
+        font-size: clamp(2rem, 8vw, 2.5rem);
         font-weight: 700;
         line-height: 1.1;
         margin-bottom: 1rem;
     }
 
     .page h2 {
-        font-size: 1.5rem;
+        font-size: clamp(1.3rem, 5vw, 1.5rem);
         font-weight: 700;
         line-height: 1.25;
         margin-top: 2.5rem;
@@ -102,7 +111,7 @@ html[data-theme="dark"] {
     }
 
     .page ol > li {
-        margin-block: 0.75rem;
+        margin-block: 1rem;
     }
 
     .page ol > li::marker {
@@ -112,7 +121,7 @@ html[data-theme="dark"] {
     .page blockquote {
         border-left: 3px solid var(--line);
         padding-left: 1rem;
-        margin-block: 0.5rem;
+        margin-block: 0.75rem;
     }
 
     .page blockquote p {
@@ -120,14 +129,14 @@ html[data-theme="dark"] {
     }
 
     .page cite {
-        display: block;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 0.75rem;
+        margin-top: 0.125rem;
         font-size: 0.875rem;
         font-style: normal;
+        line-height: 1.45;
         color: var(--muted);
-    }
-
-    .page cite span {
-        margin-left: 0.5rem;
     }
 
     .page small {

@@ -309,9 +309,18 @@
 		color: var(--muted);
 	}
 	aside {
-		border-left: 2px solid var(--line);
-		padding-left: 1.25rem;
+		border-top: 2px solid var(--line);
+		padding-top: 1rem;
 		font-size: 0.95rem;
+		overflow-wrap: break-word;
+	}
+	@media (min-width: 900px) {
+		aside {
+			border-top: none;
+			padding-top: 0;
+			border-left: 2px solid var(--line);
+			padding-left: 1.25rem;
+		}
 	}
 	aside h2 {
 		margin-top: 0;
