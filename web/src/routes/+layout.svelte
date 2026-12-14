@@ -26,7 +26,7 @@
 <!-- {#if !home}
 <a href="#main">Siirry sisältöön</a>
 {/if} -->
-<header class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 sm:flex-nowrap sm:gap-6 sm:px-10 sm:pt-6">
+<header class="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-4 sm:flex-nowrap sm:gap-6 sm:px-10 sm:pt-6 h-20">
 	{#if !home}
 		<a href="/" aria-label="aaropus, etusivu" class="shrink-0"><img alt="" src="/logo.png" width="229" height="229" class="h-12 w-auto sm:h-16" /></a>
 	{/if}
