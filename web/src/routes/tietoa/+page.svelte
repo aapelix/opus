@@ -32,6 +32,15 @@
 	</section>
 
 	<section>
+		<h2>Alkuperä</h2>
+		<dl>
+			<div><dt><a href="https://kaino.kotus.fi/ses/">Suomen etymologinen sanakirja</a></dt>
+				<dd>Kotimaisten kielten keskus. Sanojen alkuperä, vastineet sukukielissä, varhaisimmat tiedot ja levikki murteissa. Tiedot on muotoiltu sanakirjan tekstistä koneellisesti: kielten nimet ja lyhenteet on kirjoitettu auki, ja sanan ikä sukukielissä on päätelty kaukaisimmasta mainitusta vastineesta. Yhdyssanoille näytetään loppuosan alkuperä.</dd>
+				<dd><a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a></dd></div>
+		</dl>
+	</section>
+
+	<section>
 		<h2>Muut esimerkit</h2>
 		<dl>
 			<div><dt>Aleksis Kivi ja Elias Lönnrot</dt>

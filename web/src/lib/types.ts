@@ -95,6 +95,62 @@ export interface Group {
 	words: string[];
 }
 
+export interface Word {
+	w: string;
+	g: string;
+}
+
+export interface Cognate {
+	lang: string;
+	full: string;
+	words: Word[];
+	doubt: boolean;
+}
+
+export interface Span {
+	k: string;
+	t: string;
+	title?: string;
+}
+
+export interface Derived {
+	word: string;
+	first: Span[];
+	note: Span[];
+	since?: string;
+}
+
+export interface Note {
+	text: Span[];
+	source: string;
+}
+
+export interface Article {
+	book: string;
+	head: string;
+	hom: number;
+	url: string;
+	kind: string;
+	doubt: boolean;
+	depth: number;
+	chain: Cognate[];
+	story: Span[][];
+	first: Span[];
+	since: string;
+	spread: Span[];
+	derived: Derived[];
+	near: Cognate[];
+	far: Cognate[];
+	notes: Note[];
+	credit?: string;
+}
+
+export interface Origin {
+	via: string;
+	gloss: string;
+	article: Article;
+}
+
 export interface WordPage {
 	lemma: string;
 	form: string;
@@ -103,6 +159,7 @@ export interface WordPage {
 	parts: PartView[];
 	corpus: Ex[];
 	rhymes: Group[];
+	origins: Origin[];
 }
 
 export interface Hit {

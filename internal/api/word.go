@@ -8,6 +8,7 @@ import (
 	"sana/internal/app"
 	"sana/internal/corpus"
 	"sana/internal/dict"
+	"sana/internal/etym"
 	"sana/internal/morph"
 	"sana/internal/rhymes"
 	"sana/internal/senses"
@@ -57,6 +58,7 @@ type WordPage struct {
 	Parts     []PartView     `json:"parts"`
 	Corpus    []corpus.Ex    `json:"corpus"`
 	Rhymes    []rhymes.Group `json:"rhymes"`
+	Origins   []etym.Origin  `json:"origins"`
 }
 
 type Hit struct {
@@ -448,6 +450,21 @@ func Word(a *app.App, lemma, muoto string) (WordPage, bool) {
 		}
 	}
 	p.Rhymes = a.Rhymes.Of(ix, ids[0])
+	p.Origins = a.Etym.Get(p.Lemma)
+	if len(p.Origins) == 0 {
+		for _, id := range ids {
+			if parts := ix.PartsOfEntry(id); len(parts) > 1 {
+				last := parts[len(parts)-1].Lemma
+				for _, o := range a.Etym.Get(last) {
+					if o.Via == "" {
+						o.Via = last
+					}
+					p.Origins = append(p.Origins, o)
+				}
+				break
+			}
+		}
+	}
 	if muoto != "" && slices.ContainsFunc(ix.Exact(muoto), func(h dict.Hit) bool { return h.Lemma == p.Lemma && h.Form != h.Lemma }) {
 		p.Form = muoto
 	}

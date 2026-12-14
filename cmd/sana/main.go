@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"syscall"
@@ -18,6 +19,7 @@ import (
 	"sana/internal/api"
 	"sana/internal/app"
 	"sana/internal/dict"
+	"sana/internal/etym"
 	"sana/internal/harvest"
 	"sana/internal/senses"
 )
@@ -34,6 +36,7 @@ const usage = `usage:
   sana build <tsv...> <dir>
   sana build-senses <jsonl...> <dir>
   sana add-sayings <sayings.jsonl> <dir>
+  sana build-etym <etym.jsonl> <dir>
   sana derive <dir>
   sana harvest <dir> <sentences.jsonl...> <out.jsonl>
   sana modernise <dir>
@@ -78,6 +81,13 @@ func run(args []string) error {
 			return err
 		}
 		fmt.Printf("%d idioms and %d proverbs added, %d already there, %d without a word: %v\n", a.Idioms, a.Proverbs, a.Known, len(a.Homeless), a.Homeless)
+		return nil
+	case cmd == "build-etym" && len(args) == 3:
+		arts, words, err := etym.Build(args[1], filepath.Join(args[2], "etym.bin"))
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%d etymologies for %d words\n", arts, words)
 		return nil
 	case cmd == "harvest" && len(args) >= 4:
 		return harvestCmd(args[1], args[2:len(args)-1], args[len(args)-1])

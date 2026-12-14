@@ -9,6 +9,7 @@ import (
 	"sana/internal/browse"
 	"sana/internal/corpus"
 	"sana/internal/dict"
+	"sana/internal/etym"
 	"sana/internal/rhymes"
 	"sana/internal/senses"
 	"sana/internal/thesaurus"
@@ -22,6 +23,7 @@ type App struct {
 	Thesaurus *thesaurus.Thesaurus
 	Funny     *thesaurus.Funny
 	Rhymes    *rhymes.Rhymes
+	Etym      *etym.Etym
 }
 
 type words struct {
@@ -40,6 +42,9 @@ func Open(dir string) (*App, error) {
 		return nil, err
 	}
 	if a.Examples, err = corpus.Open(filepath.Join(dir, "examples.bin")); err != nil {
+		return nil, err
+	}
+	if a.Etym, err = etym.Open(filepath.Join(dir, "etym.bin")); err != nil {
 		return nil, err
 	}
 	if a.Browse, err = browse.Open(filepath.Join(dir, "browse.bin"), a.Examples); err != nil {

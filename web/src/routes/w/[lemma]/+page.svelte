@@ -2,6 +2,7 @@
 	import { wordUrl } from '#lib/api.js';
 	import Examples from '#lib/Examples.svelte';
 	import Hl from '#lib/Hl.svelte';
+	import Origin from '#lib/Origin.svelte';
 	import Parts from '#lib/Parts.svelte';
 	import Tabs from '#lib/Tabs.svelte';
 	import type { Idiom, IdiomEx, Wikt } from '#lib/types.js';
@@ -132,6 +133,8 @@
 		</section>
 	{/each}
 
+	{#if w.origins.length}<Origin origins={w.origins} lemma={w.lemma} />{/if}
+
 	{#if w.rhymes.length}
 		<section id="riimit">
 			<h2>Riimit</h2>
@@ -231,7 +234,7 @@
 		color: var(--muted);
 		margin-top: 1rem;
 	}
-	section + section {
+	article > :global(section + section) {
 		border-top: 2px solid var(--line);
 		margin-top: 3rem;
 	}
