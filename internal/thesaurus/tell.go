@@ -42,6 +42,7 @@ type verbKind struct {
 
 type teller struct {
 	t            *Thesaurus
+	quips        map[string][]Quip
 	ix           *dict.Index
 	ex           *corpus.Examples
 	seed         uint64
@@ -51,8 +52,32 @@ type teller struct {
 	sinceProverb int
 }
 
-func newTeller(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, seed uint64) *teller {
-	return &teller{t: t, ix: ix, ex: ex, seed: seed, used: map[string]bool{}, count: map[string]int{}, sinceProverb: 2}
+type Quip struct {
+	Old  bool
+	Text string
+}
+
+func quips(ix *dict.Index, ex *corpus.Examples) map[string][]Quip {
+	out := map[string][]Quip{}
+	r := &teller{ix: ix, ex: ex}
+	ex.Each(func(lemma string, i int) {
+		x := ex.Ex(i)
+		old := corpus.FromOldBooks(x.Source)
+		if !old && !(strings.HasPrefix(x.Source, "Aleksis Kivi") && strings.Contains(x.Source, "), ")) {
+			return
+		}
+		text := strings.ReplaceAll(x.Text, "**", "")
+		if morph.Runes(text) > 70 || strings.ContainsAny(text, "\"”»;:") || strings.HasPrefix(x.Source, "Raamattu") || !r.readable(text) {
+			return
+		}
+		l := morph.Norm(lemma)
+		out[l] = append(out[l], Quip{old, text})
+	})
+	return out
+}
+
+func newTeller(t *Thesaurus, quips map[string][]Quip, ix *dict.Index, ex *corpus.Examples, seed uint64) *teller {
+	return &teller{t: t, quips: quips, ix: ix, ex: ex, seed: seed, used: map[string]bool{}, count: map[string]int{}, sinceProverb: 2}
 }
 
 func (r *teller) random(n int) int {
@@ -371,17 +396,11 @@ func (r *teller) proverbs(sentence string, tr traits) []Choice {
 				break
 			}
 		}
-		from, to := r.ex.Range(l)
-		for i := from; i < to; i++ {
-			x := r.ex.Ex(i)
-			text := strings.ReplaceAll(x.Text, "**", "")
-			if morph.Runes(text) > 70 || strings.ContainsAny(text, "\"”»;:") || strings.HasPrefix(x.Source, "Raamattu") || !r.readable(text) {
-				continue
-			}
-			if corpus.FromOldBooks(x.Source) {
-				add(score, text)
-			} else if strings.HasPrefix(x.Source, "Aleksis Kivi") && strings.Contains(x.Source, "), ") {
-				add(0, text)
+		for _, q := range r.quips[l] {
+			if q.Old {
+				add(score, q.Text)
+			} else {
+				add(0, q.Text)
 			}
 		}
 		for _, i := range r.t.OfWord[l] {

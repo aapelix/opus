@@ -16,7 +16,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/a-h/templ"
-	"github.com/klauspost/compress/gzhttp"
 
 	"sana/internal/app"
 	"sana/internal/page"
@@ -47,7 +46,7 @@ type server struct {
 	daily   *page.Daily
 }
 
-func version(data string) string {
+func Version(data string) string {
 	h := crc32.NewIEEE()
 	if exe, err := os.Executable(); err == nil {
 		if b, err := os.ReadFile(exe); err == nil {
@@ -100,15 +99,19 @@ func redirect(w http.ResponseWriter, r *http.Request, to string) {
 	http.Redirect(w, r, to, http.StatusFound)
 }
 
-func (s *server) home(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
-	today := uint64(now.Unix() / 86400)
+func (s *server) dailyOf(today uint64) *page.Daily {
 	s.mu.Lock()
+	defer s.mu.Unlock()
 	if s.today != today || s.daily == nil {
 		s.today, s.daily = today, page.DailyOf(s.a, today)
 	}
-	d := s.daily
-	s.mu.Unlock()
+	return s.daily
+}
+
+func (s *server) home(w http.ResponseWriter, r *http.Request) {
+	now := time.Now()
+	today := uint64(now.Unix() / 86400)
+	d := s.dailyOf(today)
 	left := now.Truncate(day).Add(day).Sub(now)
 	h := w.Header()
 	h.Set("Cache-Control", fmt.Sprintf("public, max-age=%d", int(min(left, 5*time.Minute).Seconds())))
@@ -129,6 +132,15 @@ func (s *server) word(w http.ResponseWriter, r *http.Request) {
 	if !s.fresh(w, r, "") {
 		render(w, r, http.StatusOK, Word(p))
 	}
+}
+
+func (s *server) form(w http.ResponseWriter, r *http.Request) {
+	f := ""
+	if page.IsFormOf(s.a, r.PathValue("lemma"), r.PathValue("form")) {
+		f = r.PathValue("form")
+	}
+	cache(w.Header(), time.Hour, day)
+	render(w, r, http.StatusOK, searched(f))
 }
 
 func (s *server) search(w http.ResponseWriter, r *http.Request) {
@@ -195,14 +207,14 @@ func (s *server) funny(w http.ResponseWriter, r *http.Request) {
 func (s *server) marks(w http.ResponseWriter, r *http.Request) {
 	var q textRequest
 	if read(w, r, &q, &q.Text) {
-		sendJSON(w, s.a.Thesaurus.Marks(s.a.Index, s.a.Senses, q.Text))
+		sendJSON(w, s.a.Thesaurus.Marks(s.a.Index, s.a.First, q.Text))
 	}
 }
 
 func (s *server) alternatives(w http.ResponseWriter, r *http.Request) {
 	var q wordRequest
 	if read(w, r, &q, &q.Sentence, &q.Word) {
-		render(w, r, http.StatusOK, Alternatives(q.Word, s.a.Thesaurus.Suggest(s.a.Index, s.a.Senses, s.a.Examples, q.Sentence, q.Word)))
+		render(w, r, http.StatusOK, Alternatives(q.Word, s.a.Thesaurus.Suggest(s.a.Index, s.a.First, s.a.Examples, q.Sentence, q.Word)))
 	}
 }
 
@@ -226,8 +238,8 @@ func missing(w http.ResponseWriter, r *http.Request) {
 	render(w, r, http.StatusNotFound, Missing())
 }
 
-func Handler(a *app.App, data string) http.Handler {
-	s := &server{a: a, version: version(data), busy: make(chan struct{}, runtime.GOMAXPROCS(0))}
+func Handler(a *app.App, version string) http.Handler {
+	s := &server{a: a, version: version, busy: make(chan struct{}, runtime.GOMAXPROCS(0))}
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", s.home)
 	m.HandleFunc("GET /w/{lemma}", s.word)
@@ -252,8 +264,9 @@ func Handler(a *app.App, data string) http.Handler {
 	m.HandleFunc("GET /sitemap.xml", s.sitemaps)
 	m.HandleFunc("GET /sitemap/{part}", s.sitemap)
 	m.HandleFunc("/", missing)
-	return gzhttp.GzipHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	m.HandleFunc("GET /api/form/{lemma}/{form}", s.form)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		m.ServeHTTP(w, r)
-	}))
+	})
 }

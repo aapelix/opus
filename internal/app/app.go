@@ -2,10 +2,12 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/gob"
 	"os"
 	"path/filepath"
 
+	"sana/internal/blob"
 	"sana/internal/browse"
 	"sana/internal/corpus"
 	"sana/internal/dict"
@@ -19,6 +21,7 @@ import (
 type App struct {
 	Index     *dict.Index
 	Senses    *senses.Senses
+	First     *senses.First
 	Examples  *corpus.Examples
 	Browse    *browse.Browse
 	Thesaurus *thesaurus.Thesaurus
@@ -28,11 +31,27 @@ type App struct {
 	Suggest   *suggest.Words
 }
 
-type words struct {
+type Words struct {
 	Thesaurus *thesaurus.Thesaurus
 	Funny     *thesaurus.Funny
-	Rhymes    *rhymes.Rhymes
 	Suggest   *suggest.Words
+}
+
+func readGob(path string, v any) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return gob.NewDecoder(bufio.NewReaderSize(f, 1<<20)).Decode(v)
+}
+
+func writeGob(path string, v any) error {
+	var b bytes.Buffer
+	if err := gob.NewEncoder(&b).Encode(v); err != nil {
+		return err
+	}
+	return blob.Write(path, b.Bytes())
 }
 
 func Open(dir string) (*App, error) {
@@ -44,6 +63,9 @@ func Open(dir string) (*App, error) {
 	if a.Senses, err = senses.Open(dir); err != nil {
 		return nil, err
 	}
+	if a.First, err = senses.OpenFirst(dir); err != nil {
+		return nil, err
+	}
 	if a.Examples, err = corpus.Open(filepath.Join(dir, "examples.bin")); err != nil {
 		return nil, err
 	}
@@ -53,16 +75,31 @@ func Open(dir string) (*App, error) {
 	if a.Browse, err = browse.Open(filepath.Join(dir, "browse.bin"), a.Examples); err != nil {
 		return nil, err
 	}
-	f, err := os.Open(filepath.Join(dir, "words.gob"))
-	if err != nil {
+	var w Words
+	if err := readGob(filepath.Join(dir, "words.gob"), &w); err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	var w words
-	if err := gob.NewDecoder(bufio.NewReaderSize(f, 1<<20)).Decode(&w); err != nil {
+	a.Thesaurus, a.Funny, a.Suggest = w.Thesaurus, w.Funny, w.Suggest
+	return a, readGob(filepath.Join(dir, "rhymes.gob"), &a.Rhymes)
+}
+
+var HotFiles = []string{
+	"entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.gob", "examples.hot", "browse.hot",
+}
+
+func Paged(files map[string][]byte, sizes map[string]int, p *blob.Pager) (*App, error) {
+	a := &App{First: senses.FirstFrom(files["first.bin"])}
+	var err error
+	if a.Index, err = dict.Load(func(name string) ([]byte, error) { return files[name], nil }); err != nil {
 		return nil, err
 	}
-	a.Thesaurus, a.Funny, a.Rhymes, a.Suggest = w.Thesaurus, w.Funny, w.Rhymes, w.Suggest
+	a.Examples = corpus.FromBlob(blob.Paged("examples.bin", files["examples.hot"], sizes["examples.bin"], p))
+	a.Browse = browse.FromBlob(blob.Paged("browse.bin", files["browse.hot"], sizes["browse.bin"], p), a.Examples)
+	var w Words
+	if err := gob.NewDecoder(bytes.NewReader(files["words.gob"])).Decode(&w); err != nil {
+		return nil, err
+	}
+	a.Thesaurus, a.Funny, a.Suggest = w.Thesaurus, w.Funny, w.Suggest
 	return a, nil
 }
 
@@ -84,28 +121,17 @@ func Derive(dir string) error {
 	}
 	done := make(chan error, 1)
 	go func() {
-		done <- browse.Write(filepath.Join(dir, "browse.bin"), browse.Build(ix, ss, ex))
+		done <- blob.Write(filepath.Join(dir, "browse.bin"), browse.Build(ix, ss, ex))
 	}()
-	w := words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix, ss), rhymes.Build(ix, ex), suggest.Build(ix, ss, ex)}
-	if err := <-done; err != nil {
+	if err := blob.Write(filepath.Join(dir, "first.bin"), senses.BuildFirst(ss)); err != nil {
 		return err
 	}
-	tmp := filepath.Join(dir, "words.gob.tmp")
-	f, err := os.Create(tmp)
-	if err != nil {
+	w := Words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix, ss, ex), suggest.Build(ix, ss, ex)}
+	if err := writeGob(filepath.Join(dir, "words.gob"), w); err != nil {
 		return err
 	}
-	b := bufio.NewWriterSize(f, 1<<20)
-	if err := gob.NewEncoder(b).Encode(w); err != nil {
-		f.Close()
+	if err := writeGob(filepath.Join(dir, "rhymes.gob"), rhymes.Build(ix, ex)); err != nil {
 		return err
 	}
-	if err := b.Flush(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp, filepath.Join(dir, "words.gob"))
+	return <-done
 }

@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/klauspost/compress/gzhttp"
+
 	"sana/internal/app"
 	"sana/internal/dict"
 	"sana/internal/etym"
@@ -38,6 +40,7 @@ const usage = `usage:
   sana add-sayings <sayings.jsonl> <dir>
   sana build-etym <etym.jsonl> <dir>
   sana derive <dir>
+  sana export <dir> <out>
   sana harvest <dir> <sentences.jsonl...> <out.jsonl>
   sana modernise <dir>
   sana harmony <dir> <sentences.jsonl...>
@@ -125,6 +128,12 @@ func run(args []string) error {
 		})
 	case cmd == "readings" && len(args) >= 3:
 		return readings(args[1], args[2:])
+	case cmd == "export" && len(args) == 3:
+		a, err := app.Open(args[1])
+		if err != nil {
+			return err
+		}
+		return web.Export(a, args[1], args[2])
 	case cmd == "derive" && len(args) == 2:
 		t := time.Now()
 		if err := app.Derive(args[1]); err != nil {
@@ -167,7 +176,7 @@ func serve(data string) error {
 	addr := ":" + cmp.Or(os.Getenv("PORT"), "3000")
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           web.Handler(a, data),
+		Handler:           gzhttp.GzipHandler(web.Handler(a, web.Version(data))),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

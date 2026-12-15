@@ -2,14 +2,13 @@ package corpus
 
 import (
 	"bufio"
-	"encoding/binary"
 	"encoding/json/v2"
 	"os"
 	"slices"
 	"sort"
 	"strings"
-	"unsafe"
 
+	"sana/internal/blob"
 	"sana/internal/dict"
 	"sana/internal/morph"
 )
@@ -23,71 +22,88 @@ type Ex struct {
 }
 
 type Examples struct {
-	b                   []byte
-	nLemmas, nEx        int
-	first, keys, lemmas int
-	exs                 int
+	b                        *blob.Blob
+	nLemmas, nEx             int
+	first, keys, lemmas, exs int
 }
 
-func (e *Examples) u32(at int) int { return int(binary.LittleEndian.Uint32(e.b[at:])) }
-
-func (e *Examples) str(at int) (string, int) {
-	n, k := binary.Uvarint(e.b[at:])
-	at += k
-	s := e.b[at : at+int(n)]
-	return unsafe.String(unsafe.SliceData(s), len(s)), at + int(n)
-}
-
-func parse(b []byte) *Examples {
-	e := &Examples{b: b}
-	if len(b) < 8 {
-		return &Examples{b: make([]byte, 12)}
-	}
-	e.nLemmas, e.nEx = e.u32(0), e.u32(4)
-	e.first = 8
+func parse(b *blob.Blob) *Examples {
+	e := &Examples{b: b, nLemmas: b.U32(0), nEx: b.U32(4)}
+	e.first = 16
 	e.keys = e.first + 4*(e.nLemmas+1)
-	e.lemmas = e.keys + 4*e.nLemmas
+	e.lemmas = b.U32(12)
 	e.exs = e.lemmas + 4*e.nLemmas
 	return e
 }
+
+func Hot(b []byte) int { return blob.Of(b).U32(8) }
 
 func Open(path string) (*Examples, error) {
 	b, err := dict.Map(path)
 	if err != nil {
 		return nil, err
 	}
-	return parse(b), nil
+	return parse(blob.Of(b)), nil
 }
+
+func FromBlob(b *blob.Blob) *Examples { return parse(b) }
 
 func (e *Examples) Len() int { return e.nEx }
 
 func (e *Examples) key(i int) string {
-	s, _ := e.str(e.u32(e.keys + 4*i))
+	s, _ := e.b.Str(e.b.U32(e.keys + 4*i))
 	return s
 }
 
 func (e *Examples) Lemma(i int) string {
-	s, _ := e.str(e.u32(e.lemmas + 4*i))
+	s, _ := e.b.Str(e.b.U32(e.lemmas + 4*i))
 	return s
+}
+
+func (e *Examples) at(i int) (int, int) {
+	return e.b.U32(e.exs + 4*i), e.b.U32(e.exs + 4*(i+1))
 }
 
 func (e *Examples) Ex(i int) Ex {
 	var x Ex
-	at := e.u32(e.exs + 4*i)
-	x.Text, at = e.str(at)
-	x.Original, at = e.str(at)
-	x.Source, at = e.str(at)
-	x.URL, at = e.str(at)
-	x.Sense, _ = e.str(at)
+	at, _ := e.at(i)
+	x.Text, at = e.b.Str(at)
+	x.Original, at = e.b.Str(at)
+	x.Source, at = e.b.Str(at)
+	x.URL, at = e.b.Str(at)
+	x.Sense, _ = e.b.Str(at)
 	return x
 }
 
+func (e *Examples) Fetch(is ...int) {
+	e.b.Need(func() {
+		for _, i := range is {
+			e.b.Want(e.exs+4*i, 8)
+			e.b.Want(e.lemmas+4*e.lemmaAt(i), 4)
+		}
+	})
+	e.b.Need(func() {
+		for _, i := range is {
+			from, to := e.at(i)
+			e.b.Want(from, to-from)
+			e.b.Want(e.b.U32(e.lemmas+4*e.lemmaAt(i)), 64)
+		}
+	})
+}
+
 func (e *Examples) span(l int) (int, int) {
-	return e.u32(e.first + 4*l), e.u32(e.first + 4*(l+1))
+	return e.b.U32(e.first + 4*l), e.b.U32(e.first + 4*(l+1))
 }
 
 func (e *Examples) Get(lemma string) []Ex {
 	from, to := e.Range(lemma)
+	if from == to {
+		return []Ex{}
+	}
+	e.b.Want(e.exs+4*from, 4*(to-from+1))
+	e.b.Flush()
+	e.b.Want(e.b.U32(e.exs+4*from), e.b.U32(e.exs+4*to)-e.b.U32(e.exs+4*from))
+	e.b.Flush()
 	out := make([]Ex, 0, to-from)
 	for i := from; i < to; i++ {
 		out = append(out, e.Ex(i))
@@ -104,10 +120,11 @@ func (e *Examples) Range(lemma string) (int, int) {
 	return e.span(l)
 }
 
-func (e *Examples) LemmaOf(i int) string {
-	l := sort.Search(e.nLemmas, func(l int) bool { return e.u32(e.first+4*l) > i }) - 1
-	return e.Lemma(l)
+func (e *Examples) lemmaAt(i int) int {
+	return sort.Search(e.nLemmas, func(l int) bool { return e.b.U32(e.first+4*l) > i }) - 1
 }
+
+func (e *Examples) LemmaOf(i int) string { return e.Lemma(e.lemmaAt(i)) }
 
 func (e *Examples) Each(f func(lemma string, i int)) {
 	for l := range e.nLemmas {
@@ -158,55 +175,41 @@ func ReadJSONL(path string) (*Examples, error) {
 		keys = append(keys, k)
 	}
 	slices.Sort(keys)
-	var w writer
+	var w blob.Writer
 	nEx := 0
 	for _, k := range keys {
 		nEx += len(groups[k].xs)
 	}
-	head := make([]byte, 8+4*(len(keys)+1)+8*len(keys)+4*nEx)
-	put := func(at, v int) { binary.LittleEndian.PutUint32(head[at:], uint32(v)) }
-	put(0, len(keys))
-	put(4, nEx)
-	first, keyAt, lemmaAt, exAt := 8, 8+4*(len(keys)+1), 8+4*(len(keys)+1)+4*len(keys), 8+4*(len(keys)+1)+8*len(keys)
+	w.U32(len(keys), nEx, 0, 0)
+	first, keyAt := w.Reserve(len(keys)+1), w.Reserve(len(keys))
 	i := 0
 	for l, k := range keys {
-		g := groups[k]
-		put(first+4*l, i)
-		put(keyAt+4*l, len(head)+w.str(k))
-		put(lemmaAt+4*l, len(head)+w.str(g.lemma))
-		for _, x := range g.xs {
-			at := len(head) + len(w.b)
+		w.Put(first+4*l, i)
+		i += len(groups[k].xs)
+		w.Put(keyAt+4*l, w.Str(k))
+	}
+	w.Put(first+4*len(keys), nEx)
+	w.Put(8, len(w.B))
+	lemmaAt, exAt := w.Reserve(len(keys)), w.Reserve(nEx+1)
+	w.Put(12, lemmaAt)
+	for l, k := range keys {
+		w.Put(lemmaAt+4*l, w.Str(groups[k].lemma))
+	}
+	i = 0
+	for _, k := range keys {
+		for _, x := range groups[k].xs {
+			w.Put(exAt+4*i, len(w.B))
 			for _, s := range [...]string{x.Text, x.Original, x.Source, x.URL, x.Sense} {
-				w.str(s)
+				w.Str(s)
 			}
-			put(exAt+4*i, at)
 			i++
 		}
 	}
-	put(first+4*len(keys), nEx)
-	return parse(append(head, w.b...)), nil
+	w.Put(exAt+4*nEx, len(w.B))
+	return parse(blob.Of(w.B)), nil
 }
 
-type writer struct {
-	b []byte
-}
-
-func (w *writer) str(s string) int {
-	at := len(w.b)
-	w.b = binary.AppendUvarint(w.b, uint64(len(s)))
-	w.b = append(w.b, s...)
-	return at
-}
-
-func (e *Examples) Bytes() []byte { return e.b }
-
-func (e *Examples) Write(path string) error {
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, e.b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
-}
+func (e *Examples) Write(path string) error { return blob.Write(path, e.b.Bytes()) }
 
 func FromOldBooks(source string) bool {
 	return strings.HasPrefix(source, "Elias Lönnrot") || strings.HasPrefix(source, "Raamattu 1776")

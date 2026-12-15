@@ -86,6 +86,7 @@ type Funny struct {
 	Idioms map[string][]Idiom
 	Fixed  map[string][]Fixed
 	Rude   map[string]bool
+	Quips  map[string][]Quip
 }
 
 //go:embed idioms.txt
@@ -208,8 +209,9 @@ func cutFirst(s string) (string, string, bool) {
 	return s, "", s != ""
 }
 
-func NewFunny(ix *dict.Index, ss *senses.Senses) *Funny {
+func NewFunny(ix *dict.Index, ss *senses.Senses, ex *corpus.Examples) *Funny {
 	f := &Funny{
+		Quips:  quips(ix, ex),
 		Slang:  map[string][]string{},
 		Near:   map[string][]string{},
 		Idioms: map[string][]Idiom{},
@@ -701,7 +703,7 @@ func hasAnyPrefix(s string, ps ...string) bool {
 }
 
 func (f *Funny) Rewrite(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text string, seed uint64) []Piece {
-	return newTeller(t, ix, ex, seed).tell(text, f.Swaps(t, ix, ex, text))
+	return newTeller(t, f.Quips, ix, ex, seed).tell(text, f.Swaps(t, ix, ex, text))
 }
 
 var toBeTags = map[string]string{

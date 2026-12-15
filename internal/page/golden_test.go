@@ -111,9 +111,9 @@ func TestGoldenWrite(t *testing.T) {
 				break
 			}
 			word := text[w[0]:w[1]]
-			alts = append(alts, map[string]any{"word": word, "s": a.Thesaurus.Suggest(a.Index, a.Senses, a.Examples, text, word)})
+			alts = append(alts, map[string]any{"word": word, "s": a.Thesaurus.Suggest(a.Index, a.First, a.Examples, text, word)})
 		}
-		return l, map[string]any{"text": text, "funny": funny, "marks": a.Thesaurus.Marks(a.Index, a.Senses, text), "alternatives": alts}
+		return l, map[string]any{"text": text, "funny": funny, "marks": a.Thesaurus.Marks(a.Index, a.First, text), "alternatives": alts}
 	})
 }
 

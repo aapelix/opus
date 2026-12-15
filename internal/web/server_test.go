@@ -19,7 +19,7 @@ var loaded = sync.OnceValues(func() (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	return Handler(a, data), nil
+	return Handler(a, Version(data)), nil
 })
 
 func send(t *testing.T, method, target, body string, header ...string) *httptest.ResponseRecorder {

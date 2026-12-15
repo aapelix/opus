@@ -3,12 +3,10 @@ package dict
 import (
 	"cmp"
 	"encoding/binary"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
-	"syscall"
 	"unicode/utf8"
 	"unsafe"
 
@@ -43,36 +41,24 @@ type Hit struct {
 	Form  string
 }
 
-func Map(path string) ([]byte, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	st, err := f.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if st.Size() == 0 {
-		return []byte{}, nil
-	}
-	return syscall.Mmap(int(f.Fd()), 0, int(st.Size()), syscall.PROT_READ, syscall.MAP_SHARED)
+func Open(dir string) (*Index, error) {
+	return Load(func(name string) ([]byte, error) { return Map(filepath.Join(dir, name)) })
 }
 
-func Open(dir string) (*Index, error) {
+func Load(file func(name string) ([]byte, error)) (*Index, error) {
 	ix := &Index{Tables: morph.NewTables()}
 	var err error
-	if ix.entries, err = Map(filepath.Join(dir, "entries.bin")); err != nil {
+	if ix.entries, err = file("entries.bin"); err != nil {
 		return nil, err
 	}
-	if ix.postings, err = Map(filepath.Join(dir, "postings.bin")); err != nil {
+	if ix.postings, err = file("postings.bin"); err != nil {
 		return nil, err
 	}
 	for _, f := range []struct {
 		name string
 		to   **vellum.FST
 	}{{"forms.fst", &ix.forms}, {"lemmas.fst", &ix.lemmas}} {
-		b, err := Map(filepath.Join(dir, f.name))
+		b, err := file(f.name)
 		if err != nil {
 			return nil, err
 		}

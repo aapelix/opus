@@ -317,9 +317,7 @@ templ Word(w page.WordPage) {
 					if w.Syllables != "" {
 						<span><span class="sr-only">Tavutus: </span>{ w.Syllables }</span>
 					}
-					if w.Form != "" {
-						<span>haettu muoto <b>{ w.Form }</b></span>
-					}
+					@searched(w.Form)
 					<a href={ templ.SafeURL("/esimerkit?q=" + page.PathEscape(w.Lemma)) }>Kaikki esimerkit</a>
 				</p>
 			</header>
@@ -436,4 +434,10 @@ templ quote(text, source string) {
 			<cite>{ source }</cite>
 		}
 	</blockquote>
+}
+
+templ searched(form string) {
+	if form != "" {
+		<span>haettu muoto <b>{ form }</b></span>
+	}
 }

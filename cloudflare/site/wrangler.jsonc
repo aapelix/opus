@@ -1,0 +1,15 @@
+{
+	"$schema": "https://unpkg.com/wrangler/config-schema.json",
+	"name": "aaropus",
+	"main": "index.js",
+	"compatibility_date": "2026-12-01",
+	"cache": { "enabled": true },
+	"observability": { "enabled": true },
+	"services": [{ "binding": "ENGINE", "service": "aaropus-engine" }],
+	"assets": {
+		"directory": "../../dist/site",
+		"binding": "ASSETS",
+		"run_worker_first": ["/*", "!/a/*", "!/logo.png"],
+		"html_handling": "none"
+	}
+}

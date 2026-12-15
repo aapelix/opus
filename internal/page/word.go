@@ -148,16 +148,8 @@ func sourceOf(s uint8) *Source {
 }
 
 func FirstDef(a *app.App, lemma string) (string, bool) {
-	for _, id := range a.Index.ByLemma(lemma) {
-		for _, w := range a.Senses.Get(int(id)) {
-			for _, s := range w.Senses {
-				if s.Kind == "def" && s.Text != "" {
-					return s.Text, true
-				}
-			}
-		}
-	}
-	return "", false
+	d, ok := a.First.Of(a.Index, lemma)
+	return d.Text, ok
 }
 
 func Short(s string, n int) string {
@@ -465,10 +457,14 @@ func Word(a *app.App, lemma, muoto string) (WordPage, bool) {
 			}
 		}
 	}
-	if muoto != "" && slices.ContainsFunc(ix.Exact(muoto), func(h dict.Hit) bool { return h.Lemma == p.Lemma && h.Form != h.Lemma }) {
+	if IsFormOf(a, p.Lemma, muoto) {
 		p.Form = muoto
 	}
 	return p, true
+}
+
+func IsFormOf(a *app.App, lemma, form string) bool {
+	return form != "" && slices.ContainsFunc(a.Index.Exact(form), func(h dict.Hit) bool { return h.Lemma == lemma && h.Form != h.Lemma })
 }
 
 func Search(a *app.App, q string) (SearchPage, string) {

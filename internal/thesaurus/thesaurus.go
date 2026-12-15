@@ -291,18 +291,7 @@ func (t *Thesaurus) Inflect(ix *dict.Index, synonym string, pos uint16, a dict.A
 	return out
 }
 
-func firstDef(ws []senses.Wikt) (senses.Sense, bool) {
-	for _, w := range ws {
-		for _, s := range w.Senses {
-			if s.Kind == "def" && s.Text != "" {
-				return s, true
-			}
-		}
-	}
-	return senses.Sense{}, false
-}
-
-func (t *Thesaurus) Readings(ix *dict.Index, ss *senses.Senses, word string) []Reading {
+func (t *Thesaurus) Readings(ix *dict.Index, first *senses.First, word string) []Reading {
 	var out []Reading
 	nw := morph.Norm(word)
 	for _, a := range ix.Analyse(word) {
@@ -327,12 +316,8 @@ func (t *Thesaurus) Readings(ix *dict.Index, ss *senses.Senses, word string) []R
 			if len(forms) == 0 {
 				continue
 			}
-			var all []senses.Wikt
-			for _, id := range ix.ByLemma(s) {
-				all = append(all, ss.Get(int(id))...)
-			}
 			reg := []string{}
-			if d, ok := firstDef(all); ok && d.Register != nil {
+			if d, ok := first.Of(ix, s); ok && d.Register != nil {
 				reg = d.Register
 			}
 			syns = append(syns, Synonym{s, forms, reg})
@@ -340,7 +325,7 @@ func (t *Thesaurus) Readings(ix *dict.Index, ss *senses.Senses, word string) []R
 		slices.SortStableFunc(syns, func(a, b Synonym) int { return cmp.Compare(b2i(len(a.Register) > 0), b2i(len(b.Register) > 0)) })
 		syns = syns[:min(len(syns), maxSynonyms)]
 		def := ""
-		if d, ok := firstDef(ss.Get(int(a.ID))); ok {
+		if d, ok := first.Get(a.ID); ok {
 			def = d.Text
 		}
 		if syns == nil {
@@ -437,7 +422,7 @@ func utf16Len(s string) int {
 	return n
 }
 
-func (t *Thesaurus) Marks(ix *dict.Index, ss *senses.Senses, text string) []Mark {
+func (t *Thesaurus) Marks(ix *dict.Index, first *senses.First, text string) []Mark {
 	out := []Mark{}
 	type entry struct {
 		synonyms bool
@@ -450,7 +435,7 @@ func (t *Thesaurus) Marks(ix *dict.Index, ss *senses.Senses, text string) []Mark
 		for _, s := range spans {
 			w := sentence[s[0]:s[1]]
 			if _, ok := cache[w]; !ok {
-				rs := t.Readings(ix, ss, w)
+				rs := t.Readings(ix, first, w)
 				syn := slices.ContainsFunc(rs, func(r Reading) bool { return len(r.Synonyms) > 0 })
 				cache[w] = entry{syn, lemmas(ix, w)}
 			}
@@ -479,7 +464,7 @@ func (t *Thesaurus) Marks(ix *dict.Index, ss *senses.Senses, text string) []Mark
 	return out
 }
 
-func (t *Thesaurus) Suggest(ix *dict.Index, ss *senses.Senses, ex *corpus.Examples, sentence, word string) Suggestions {
+func (t *Thesaurus) Suggest(ix *dict.Index, first *senses.First, ex *corpus.Examples, sentence, word string) Suggestions {
 	var bags [][]string
 	for _, s := range Words(sentence) {
 		bags = append(bags, lemmas(ix, sentence[s[0]:s[1]]))
@@ -489,7 +474,7 @@ func (t *Thesaurus) Suggest(ix *dict.Index, ss *senses.Senses, ex *corpus.Exampl
 		s := t.Sayings[i]
 		return IdiomHit{s.Phrase, s.Gloss, s.Lemma}
 	}
-	readings := t.Readings(ix, ss, word)
+	readings := t.Readings(ix, first, word)
 	meant := t.meaningOf(own, bags)
 	var names []string
 	for _, r := range readings {

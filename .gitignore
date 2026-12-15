@@ -9,6 +9,11 @@ __pycache__/
 .claude
 /data/examples.bin
 /data/browse.bin
+/data/first.bin
+/data/rhymes.gob
 /data/words.gob
 /data/*.tmp
 /bin
+/dist
+.wrangler
+node_modules
