@@ -1,3 +1,4 @@
+import { version } from '$app/env';
 import type {
 	BrowsePage,
 	Daily,
@@ -29,10 +30,9 @@ async function json<T>(res: Response): Promise<T> {
 }
 
 function get<T>(f: Fetch, path: string, params: Record<string, string | undefined> = {}): Promise<T> {
-	const q = new URLSearchParams();
+	const q = new URLSearchParams({ v: version });
 	for (const [k, v] of Object.entries(params)) if (v) q.set(k, v);
-	const s = q.toString();
-	return f(s ? `${path}?${s}` : path).then(json<T>);
+	return f(`${path}?${q}`).then(json<T>);
 }
 
 function post<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
