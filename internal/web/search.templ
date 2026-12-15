@@ -1,0 +1,67 @@
+package web
+
+import "sana/internal/page"
+
+templ Search(r page.SearchPage) {
+	@Base(Meta{Title: or(r.Q, "Haku") + " – aaropus", Query: r.Q, NoIndex: true}) {
+		<section aria-labelledby="results-title">
+			<h1 id="results-title">{ or(r.Q, "Haku") }</h1>
+			if r.Note != "" {
+				<p role="status">
+					{ r.Note }
+					if len(r.Hits) == 0 {
+						Tarkista kirjoitusasu tai kokeile lyhyempää hakua.
+					}
+				</p>
+			}
+			if len(r.Parts) > 0 {
+				@compound(r.Parts)
+			}
+			if len(r.Hits) > 0 {
+				<ul aria-label="Hakutulokset" class="hits">
+					for _, h := range r.Hits {
+						<li>
+							<a href={ wordURL(h.Lemma) }>
+								<b>{ h.Lemma }</b>
+								if h.Form != h.Lemma {
+									<span class="chip">muoto { h.Form }</span>
+								}
+								if h.Pos != "" {
+									<span class="chip">{ h.Pos }</span>
+								}
+							</a>
+							if h.Def != "" {
+								<p>{ h.Def }</p>
+							}
+						</li>
+					}
+				</ul>
+			} else if r.Q == "" {
+				<p>Haes ny jotai ees.</p>
+			} else if r.Note == "" && len(r.Parts) == 0 {
+				<p>Ei löytyny mitään.</p>
+			}
+		</section>
+	}
+}
+
+templ compound(parts []page.PartView) {
+	<section>
+		<h2>Yhdyssana</h2>
+		<p class="sum">
+			@sum(parts)
+		</p>
+		<dl class="parts">
+			for _, p := range parts {
+				<div>
+					<dt><a href={ wordURL(p.Lemma) }>{ p.Lemma }</a></dt>
+					if p.Def != nil {
+						<dd>{ *p.Def }</dd>
+					} else {
+						<dd>ei vielä määritelmää</dd>
+					}
+				</div>
+			}
+		</dl>
+	</section>
+}

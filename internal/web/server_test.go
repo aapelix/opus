@@ -1,0 +1,129 @@
+package web
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"sana/internal/app"
+)
+
+var loaded = sync.OnceValues(func() (http.Handler, error) {
+	data := os.Getenv("SANA_DATA")
+	a, err := app.Open(data)
+	if err != nil {
+		return nil, err
+	}
+	return Handler(a, data), nil
+})
+
+func send(t *testing.T, method, target, body string, header ...string) *httptest.ResponseRecorder {
+	t.Helper()
+	if os.Getenv("SANA_DATA") == "" {
+		t.Skip("SANA_DATA not set")
+	}
+	h, err := loaded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(method, target, strings.NewReader(body))
+	for i := 0; i < len(header); i += 2 {
+		r.Header.Set(header[i], header[i+1])
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+func TestRoutes(t *testing.T) {
+	for _, c := range []struct {
+		path, has string
+		status    int
+	}{
+		{"/", "otter", 200},
+		{"/w/p%C3%A4iv%C3%A4", "<h1>päivä</h1>", 200},
+		{"/w/eiolesana", "/s?q=eiolesana", 302},
+		{"/s?q=kissalle", "/w/kissa?muoto=kissalle", 302},
+		{"/s?q=kisss", "kissa", 200},
+		{"/esimerkit?q=kala&sivu=2", "kala", 200},
+		{"/tietoa", "Tietoa", 200},
+		{"/tietoa/", "/tietoa", 301},
+		{"/tyhmennys", "Arvo uudestaan", 200},
+		{"/tyhmennys/kasin", "Kopioi", 200},
+		{"/api/suggest?q=ka", ">kala</b>", 200},
+		{"/robots.txt", "https://example.com/sitemap.xml", 200},
+		{"/sitemap.xml", "https://example.com/sitemap/0.xml", 200},
+		{"/sitemap/0.xml", "<loc>https://example.com/w/", 200},
+		{"/sitemap/99.xml", "", 404},
+		{"/a/00000000/logo.png", "", 404},
+		{asset("logo.png"), "PNG", 200},
+		{"/ei/ole", "", 404},
+	} {
+		w := send(t, "GET", c.path, "")
+		if w.Code != c.status || !strings.Contains(w.Body.String()+w.Header().Get("Location"), c.has) {
+			t.Errorf("%s: %d %s %.200s", c.path, w.Code, w.Header().Get("Location"), w.Body)
+		}
+	}
+}
+
+func TestEscapes(t *testing.T) {
+	for _, p := range []string{"/s?q=", "/esimerkit?q=", "/api/suggest?q=", "/w/kissa?muoto="} {
+		w := send(t, "GET", p+"%22%3E%3Cimg+src%3Dx%3E", "")
+		if strings.Contains(w.Body.String(), "<img src=x>") {
+			t.Errorf("%s is not escaped", p)
+		}
+	}
+	w := send(t, "POST", "/api/alternatives", `{"sentence":"<img src=x>","word":"<img src=x>"}`)
+	if w.Code != 200 || strings.Contains(w.Body.String(), "<img src=x>") {
+		t.Errorf("alternatives: %d %.200s", w.Code, w.Body)
+	}
+}
+
+func TestRevalidates(t *testing.T) {
+	for _, p := range []string{"/", "/w/kissa", "/tietoa"} {
+		first := send(t, "GET", p, "")
+		again := send(t, "GET", p, "", "If-None-Match", first.Header().Get("ETag"))
+		if first.Header().Get("ETag") == "" || again.Code != 304 || again.Body.Len() != 0 {
+			t.Errorf("%s: %q %d", p, first.Header().Get("ETag"), again.Code)
+		}
+		if !strings.Contains(first.Header().Get("Cloudflare-CDN-Cache-Control"), "max-age=") {
+			t.Errorf("%s has no edge caching", p)
+		}
+	}
+}
+
+func TestLimitsText(t *testing.T) {
+	long := `{"text":"` + strings.Repeat("ä", maxText) + `"}`
+	for body, want := range map[string]int{
+		`{"text":"Kissa nukkuu."}`: 200,
+		long:                       200,
+		`{"text":"a` + long[9:]:    413,
+		`{"text":"` + strings.Repeat("a", 1<<20) + `"}`: 413,
+		`{`: 400,
+	} {
+		if w := send(t, "POST", "/api/marks", body); w.Code != want {
+			t.Errorf("%.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
+		}
+	}
+}
+
+func TestSheds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := &server{busy: make(chan struct{}, 1)}
+		release := make(chan struct{})
+		h := s.heavy(func(http.ResponseWriter, *http.Request) { <-release })
+		go h(httptest.NewRecorder(), httptest.NewRequest("POST", "/", nil))
+		synctest.Wait()
+		w, start := httptest.NewRecorder(), time.Now()
+		h(w, httptest.NewRequest("POST", "/", nil))
+		if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") == "" || time.Since(start) != patience {
+			t.Errorf("%d after %v", w.Code, time.Since(start))
+		}
+		close(release)
+	})
+}

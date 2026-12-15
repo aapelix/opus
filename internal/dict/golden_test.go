@@ -116,7 +116,7 @@ func TestGoldenSearch(t *testing.T) {
 		return map[string]any{
 			"exact": hitsJSON(ix.Exact(q)), "hits": hitsJSON(hits), "note": note,
 			"lookup": orEmpty(ix.Lookup(q)), "lookupAll": orEmpty(ix.LookupAll(q)),
-			"split": split, "unknown": unknown, "suggest50": orEmpty(ix.Suggest(q, 50)),
+			"split": split, "unknown": unknown,
 		}
 	})
 }

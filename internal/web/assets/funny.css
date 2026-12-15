@@ -1,0 +1,35 @@
+textarea {
+	min-height: 9rem;
+	resize: vertical;
+	margin-top: 1rem;
+}
+
+#out {
+	margin-top: 1rem;
+	min-height: 9rem;
+	padding: 0.5rem 0.875rem;
+	border: 2px dashed var(--line);
+	border-radius: 1rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+#out span {
+	cursor: pointer;
+	border-radius: 0.375rem;
+	padding-inline: 0.125rem;
+	background: var(--mark);
+	transition: background-color 150ms ease;
+}
+
+@media (hover: hover) {
+	#out span:hover {
+		background: var(--mark-strong);
+	}
+}
+
+#out [data-original] {
+	background: transparent;
+	text-decoration: underline dashed color-mix(in srgb, currentColor 35%, transparent);
+	text-underline-offset: 3px;
+}

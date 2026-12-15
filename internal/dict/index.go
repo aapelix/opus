@@ -23,6 +23,7 @@ type Index struct {
 	postings, entries []byte
 	n                 int
 	Tables            *morph.Tables
+	kept              formsCache
 }
 
 type Rec struct {
@@ -307,32 +308,11 @@ func (ix *Index) Paradigm(id uint32) (Rec, morph.Out, bool) {
 	return r, EntryForms(ix.Tables, r.Lemma, r.Cut, r.Specs, r.Front), true
 }
 
-func (ix *Index) Suggest(q string, n int) []string {
-	key := morph.Norm(q)
-	if morph.Runes(key) < 2 {
-		return nil
-	}
-	type cand struct {
-		n int
-		k string
-		v uint64
-	}
-	var found []cand
+func (ix *Index) Complete(key string, f func(key []byte, id uint32)) {
 	prefix(ix.lemmas, key, func(k []byte, v uint64) bool {
-		s := string(k)
-		found = append(found, cand{morph.Runes(s), s, v})
-		return len(found) < 5000
+		f(k, uint32(v))
+		return true
 	})
-	slices.SortFunc(found, func(a, b cand) int {
-		return cmp.Or(cmp.Compare(a.n, b.n), strings.Compare(a.k, b.k), cmp.Compare(a.v, b.v))
-	})
-	var out []string
-	for _, c := range found[:min(n, len(found))] {
-		if r, ok := ix.Rec(uint32(c.v)); ok {
-			out = append(out, r.Lemma)
-		}
-	}
-	return out
 }
 
 func (ix *Index) ByLemma(lemma string) []uint32 {

@@ -1,11 +1,4 @@
-FROM oven/bun:1 AS web
-WORKDIR /web
-COPY web/package.json web/bun.lock ./
-RUN bun install --frozen-lockfile
-COPY web/ ./
-RUN bun run build
-
-FROM golang:1.27 AS go
+FROM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -17,9 +10,8 @@ RUN /sana derive /data && rm /data/examples.jsonl
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-COPY --from=go /sana /usr/local/bin/sana
-COPY --from=go /data/ /app/data/
-COPY --from=web /web/build/ /app/web/
+COPY --from=build /data/ /app/data/
+COPY --from=build /sana /usr/local/bin/sana
 ENV PORT=3000
 EXPOSE 3000
-CMD ["/usr/local/bin/sana", "serve", "data", "web"]
+CMD ["/usr/local/bin/sana", "serve", "data"]

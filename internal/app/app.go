@@ -12,6 +12,7 @@ import (
 	"sana/internal/etym"
 	"sana/internal/rhymes"
 	"sana/internal/senses"
+	"sana/internal/suggest"
 	"sana/internal/thesaurus"
 )
 
@@ -24,12 +25,14 @@ type App struct {
 	Funny     *thesaurus.Funny
 	Rhymes    *rhymes.Rhymes
 	Etym      *etym.Etym
+	Suggest   *suggest.Words
 }
 
 type words struct {
 	Thesaurus *thesaurus.Thesaurus
 	Funny     *thesaurus.Funny
 	Rhymes    *rhymes.Rhymes
+	Suggest   *suggest.Words
 }
 
 func Open(dir string) (*App, error) {
@@ -59,7 +62,7 @@ func Open(dir string) (*App, error) {
 	if err := gob.NewDecoder(bufio.NewReaderSize(f, 1<<20)).Decode(&w); err != nil {
 		return nil, err
 	}
-	a.Thesaurus, a.Funny, a.Rhymes = w.Thesaurus, w.Funny, w.Rhymes
+	a.Thesaurus, a.Funny, a.Rhymes, a.Suggest = w.Thesaurus, w.Funny, w.Rhymes, w.Suggest
 	return a, nil
 }
 
@@ -83,7 +86,7 @@ func Derive(dir string) error {
 	go func() {
 		done <- browse.Write(filepath.Join(dir, "browse.bin"), browse.Build(ix, ss, ex))
 	}()
-	w := words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix, ss), rhymes.Build(ix, ex)}
+	w := words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix, ss), rhymes.Build(ix, ex), suggest.Build(ix, ss, ex)}
 	if err := <-done; err != nil {
 		return err
 	}

@@ -1,7 +1,9 @@
 package dict
 
 import (
+	"slices"
 	"strings"
+	"sync"
 
 	"sana/internal/morph"
 )
@@ -21,7 +23,32 @@ func IsVerb(r Rec) bool {
 	return false
 }
 
+const keptForms = 1024
+
+type formsCache struct {
+	sync.Mutex
+	m map[uint32][]morph.Tagged
+}
+
 func (ix *Index) AllForms(id uint32) []morph.Tagged {
+	c := &ix.kept
+	c.Lock()
+	forms, ok := c.m[id]
+	c.Unlock()
+	if ok {
+		return forms
+	}
+	forms = slices.Clip(ix.allForms(id))
+	c.Lock()
+	defer c.Unlock()
+	if c.m == nil || len(c.m) >= keptForms {
+		c.m = make(map[uint32][]morph.Tagged, keptForms)
+	}
+	c.m[id] = forms
+	return forms
+}
+
+func (ix *Index) allForms(id uint32) []morph.Tagged {
 	r, out, ok := ix.Paradigm(id)
 	if !ok {
 		return nil

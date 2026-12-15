@@ -1,35 +1,25 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
 BIN := bin/sana
+TEMPL := go run github.com/a-h/templ/cmd/templ@v0.3.1118
 
-.PHONY: all sana web types derive run dev check test lexicon senses harvest sayings etym clean
+.PHONY: all sana html derive run check test lexicon senses harvest sayings etym clean
 
-all: web derive
+all: derive
 
-sana:
+sana: html
 	go build -trimpath -ldflags="-s -w" -o $(BIN) ./cmd/sana
 
-web/node_modules: web/package.json web/bun.lock
-	cd web && bun install --frozen-lockfile
-	touch $@
-
-web: types web/node_modules
-	cd web && bun run build
-
-types:
-	go run ./cmd/tsgen
+html:
+	$(TEMPL) generate -path internal/web
 
 derive: sana
 	$(BIN) derive data
 
 run: all
-	$(BIN) serve data web/build
+	$(BIN) serve data
 
-dev: sana
-	$(BIN) serve data web/build & cd web && bun run dev
-
-check: types web/node_modules
+check: html
 	go vet ./...
-	cd web && bun run check
 
 test:
 	go test ./...
@@ -51,4 +41,4 @@ etym: sana
 	$(BIN) build-etym sources/etym.jsonl data
 
 clean:
-	rm -rf bin web/build web/.svelte-kit data/examples.bin data/browse.bin data/words.gob
+	rm -rf bin data/examples.bin data/browse.bin data/words.gob

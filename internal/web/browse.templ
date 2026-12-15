@@ -1,0 +1,76 @@
+package web
+
+import "sana/internal/page"
+
+templ Browse(r page.BrowsePage) {
+	@Base(Meta{Title: browseTitle(r) + " – aaropus", Path: "/esimerkit", NoIndex: r.Query != "", CSS: browseCSS}) {
+		<section>
+			<h1>Esimerkit ja sanonnat</h1>
+			<form action="/esimerkit" method="get" role="search" class="filter">
+				<label for="browse-q" class="sr-only">Hae esimerkeistä</label>
+				<input id="browse-q" type="search" name="q" value={ r.Query } placeholder="Hae esimerkeistä" autocomplete="off" enterkeyhint="search"/>
+				if r.Kind != "" {
+					<input type="hidden" name="lahde" value={ r.Kind }/>
+				}
+				<label for="browse-sort" class="sr-only">Järjestys</label>
+				<select id="browse-sort" name="jarj" data-submit>
+					for _, s := range sorts {
+						<option value={ s[0] } selected?={ s[0] == r.Sort }>{ s[1] }</option>
+					}
+				</select>
+				<button type="submit">Hae</button>
+			</form>
+			<p class="hint">Sana löytyy kaikissa taivutusmuodoissaan. Tarkka haku <code>"pitkin matkaa"</code>, sanan alku <code>kala*</code></p>
+			<nav aria-label="Lähde" class="pills">
+				for _, t := range r.Tabs {
+					<a href={ browseURL(r, t.Kind, 1) } aria-current={ current(t.Kind == r.Kind) }>{ t.Label } <span class="count">{ number(t.Count) }</span></a>
+				}
+			</nav>
+			if len(r.Items) == 0 {
+				<p>Ei löytyny mitään.</p>
+			} else {
+				<p role="status" class="hint">{ number(r.Total) } tulosta, sivu { number(r.Page) }/{ number(r.Pages) }</p>
+				<ul class="finds">
+					for _, f := range r.Items {
+						<li>
+							<p class="text">
+								@hl(f.Text)
+							</p>
+							if f.Gloss != "" {
+								<p class="gloss">{ f.Gloss }</p>
+							} else if f.En != "" {
+								<p class="gloss">englanniksi: <span lang="en">{ f.En }</span></p>
+							}
+							<p class="by">
+								<a href={ wordURL(f.Lemma) }>{ f.Lemma }</a>
+								if f.URL != "" {
+									<a href={ templ.URL(f.URL) }>{ f.Source }</a>
+								} else {
+									<span>{ or(f.Source, "Wikisanakirja") }</span>
+								}
+								if f.Original != "" {
+									<span>Alkuperäinen: <i>{ f.Original }</i></span>
+								}
+							</p>
+						</li>
+					}
+				</ul>
+			}
+			if r.Pages > 1 {
+				<nav aria-label="Sivut" class="pager">
+					<div>
+						if r.Page > 1 {
+							<a href={ browseURL(r, r.Kind, min(r.Page-1, r.Pages)) } rel="prev">← Edellinen</a>
+						}
+					</div>
+					<span>{ number(r.Page) } / { number(r.Pages) }</span>
+					<div>
+						if r.Page < r.Pages {
+							<a href={ browseURL(r, r.Kind, r.Page+1) } rel="next">Seuraava →</a>
+						}
+					</div>
+				</nav>
+			}
+		</section>
+	}
+}

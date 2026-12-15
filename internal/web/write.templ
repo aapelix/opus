@@ -1,0 +1,112 @@
+package web
+
+import "sana/internal/thesaurus"
+
+templ writeHead(manual bool) {
+	<h1>Tyhmennys</h1>
+	<nav aria-label="Tapa" class="pills">
+		<a href="/tyhmennys" aria-current={ current(!manual) }>Automaattinen</a>
+		<a href="/tyhmennys/kasin" aria-current={ current(manual) }>Käsin</a>
+	</nav>
+}
+
+templ Funny() {
+	@Base(Meta{Title: "Tyhmennys – aaropus", Path: "/tyhmennys", CSS: funnyCSS, JS: funnyJS}) {
+		<section>
+			@writeHead(false)
+			<p>Kirjoita tai liitä teksti, niin sanat vaihtuvat. Klikkaa vaihtunutta sanaa, niin saat seuraavan vaihtoehdon.</p>
+			<label for="text" class="sr-only">Teksti</label>
+			<textarea id="text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
+			<div id="out" lang="fi" role="region" aria-label="Uusi teksti" aria-live="polite" data-empty="Uusi teksti tulee tähän."></div>
+			<div class="actions">
+				<button type="button" id="again">Arvo uudestaan</button>
+				<button type="button" id="copy">Kopioi</button>
+				<p role="status" id="status"></p>
+			</div>
+		</section>
+	}
+}
+
+templ Manual() {
+	@Base(Meta{Title: "Tyhmennys käsin – aaropus", Path: "/tyhmennys/kasin", CSS: manualCSS, JS: manualJS}) {
+		<section class="manual">
+			@writeHead(true)
+			<p>Klikkaa tekstistä sanaa, niin näet millä sen voisi korvata. Viiva: sanalle on synonyymejä. Pisteet: samaa tarkoittava sanonta.</p>
+			<div class="cols">
+				<div>
+					<label for="text" class="sr-only">Teksti</label>
+					<div class="editor">
+						<div aria-hidden="true" id="mirror"></div>
+						<textarea id="text" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
+					</div>
+					<div class="actions">
+						<button type="button" id="copy">Kopioi</button>
+						<p role="status" id="status"></p>
+					</div>
+				</div>
+				<aside id="found" aria-label="Ehdotukset" aria-live="polite" data-empty="Valitse sana tekstistä."></aside>
+			</div>
+		</section>
+	}
+}
+
+templ sayings(title string, items []thesaurus.IdiomHit) {
+	if len(items) > 0 {
+		<h3>{ title }</h3>
+		<ul>
+			for _, i := range items {
+				<li><b>{ i.Phrase }</b> <small>{ i.Gloss }</small></li>
+			}
+		</ul>
+	}
+}
+
+templ Alternatives(word string, s thesaurus.Suggestions) {
+	<h2>{ word }</h2>
+	for _, r := range s.Readings {
+		<p>
+			<a href={ wordURL(r.Lemma) } target="_blank">{ r.Lemma }</a>
+			if r.Def != "" {
+				– { r.Def }
+			}
+		</p>
+		if len(r.Synonyms) > 0 {
+			<ul class="swaps">
+				for _, x := range r.Synonyms {
+					for _, form := range x.Forms {
+						<li>
+							<button type="button" title={ x.Lemma } data-form={ form }>
+								{ form }
+								if len(x.Register) > 0 {
+									<small>{ join(x.Register) }</small>
+								}
+							</button>
+						</li>
+					}
+				}
+			</ul>
+		}
+	}
+	@sayings("Sama sanontana", s.Idioms)
+	@sayings("Sanontoja tästä sanasta", s.Sayings)
+	if len(s.Examples) > 0 {
+		<h3>Esimerkkejä</h3>
+		<ul>
+			for _, x := range s.Examples {
+				<li>
+					@hl(x.Text)
+					<small>
+						if x.URL != "" {
+							<a href={ templ.URL(x.URL) } target="_blank">{ x.Source }</a>
+						} else {
+							{ x.Source }
+						}
+					</small>
+				</li>
+			}
+		</ul>
+	}
+	if len(s.Readings)+len(s.Idioms)+len(s.Sayings)+len(s.Examples) == 0 {
+		<p>Ei löytyny mitään.</p>
+	}
+}

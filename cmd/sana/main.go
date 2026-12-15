@@ -16,12 +16,12 @@ import (
 	"syscall"
 	"time"
 
-	"sana/internal/api"
 	"sana/internal/app"
 	"sana/internal/dict"
 	"sana/internal/etym"
 	"sana/internal/harvest"
 	"sana/internal/senses"
+	"sana/internal/web"
 )
 
 func main() {
@@ -32,7 +32,7 @@ func main() {
 }
 
 const usage = `usage:
-  sana serve [data] [web]
+  sana serve [data]
   sana build <tsv...> <dir>
   sana build-senses <jsonl...> <dir>
   sana add-sayings <sayings.jsonl> <dir>
@@ -56,7 +56,7 @@ func run(args []string) error {
 	}
 	switch cmd := args[0]; {
 	case cmd == "serve":
-		return serve(arg(1, "data"), arg(2, "web/build"))
+		return serve(arg(1, "data"))
 	case cmd == "build" && len(args) >= 3:
 		return build(args[1:len(args)-1], args[len(args)-1])
 	case cmd == "build-senses" && len(args) >= 3:
@@ -157,7 +157,7 @@ func build(files []string, dir string) error {
 	return nil
 }
 
-func serve(data, web string) error {
+func serve(data string) error {
 	t := time.Now()
 	a, err := app.Open(data)
 	if err != nil {
@@ -167,7 +167,7 @@ func serve(data, web string) error {
 	addr := ":" + cmp.Or(os.Getenv("PORT"), "3000")
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.Handler(a, web),
+		Handler:           web.Handler(a, data),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

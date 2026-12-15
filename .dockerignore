@@ -4,10 +4,6 @@ bin
 sources
 scripts
 fiwiki-latest-pages-articles.xml.bz2
-web/node_modules
-web/build
-web/.svelte-kit
-web/fonts
 data/examples.bin
 data/browse.bin
 data/words.gob
