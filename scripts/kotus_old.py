@@ -2,7 +2,7 @@
 """Kotus's Vanhan kirjasuomen sanakirja (VKS) and Suomen murteiden sanakirja (SMS) -> extra headwords.
 
   curl -sfLO https://kaino.kotus.fi/lataa/vks.zip; curl -sfLO https://kaino.kotus.fi/lataa/sms.zip  (CC BY 4.0)
-  kotus_old.py <vks dir> <sms dir> <base data dir> <sana-build> <out dir>
+  kotus_old.py <vks dir> <sms dir> <base data dir> <sana> <out dir>
 
 <base data dir> is an index built from sources/kotus.tsv and sources/kaikki.tsv only: words it already
 knows (as a lemma or as a form) are left out. Writes to <out dir>:
@@ -11,7 +11,7 @@ knows (as a lemma or as a form) are left out. Writes to <out dir>:
                        when the guess is at least CONFIDENT sure. A compound marked in SMS (lammas|risku)
                        whose last part is typed gets that part's type. Words whose guess is unsure stay
                        untyped: the build reads them as compounds if it can, else shows them uninflected.
-  old_senses.jsonl     their definitions and a few examples, for `sana-build build-senses`
+  old_senses.jsonl     their definitions and a few examples, for `sana build-senses`
 """
 import json
 import os

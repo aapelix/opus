@@ -1,20 +1,17 @@
-FROM rust:1-bookworm AS build
+FROM golang:1.27 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd/ cmd/
+COPY internal/ internal/
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /sana ./cmd/sana
+COPY data/ /data/
+RUN /sana derive /data && rm /data/examples.jsonl
 
+FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
-COPY . .
-RUN cargo build --locked --release -p sana-web
-
-FROM debian:bookworm-slim
-
-RUN groupadd --system app \
-    && useradd --system --gid app --home-dir /app app \
-    && mkdir -p /app/data /app/crates/web/assets \
-    && chown -R app:app /app
-
-WORKDIR /app
-COPY --from=build --chown=app:app /app/target/release/sana-web /usr/local/bin/sana-web
-COPY --chown=app:app data/ /app/data/
-COPY --from=build --chown=app:app /app/crates/web/assets/ /app/crates/web/assets/
-
-USER app
-CMD ["/usr/local/bin/sana-web"]
+COPY --from=build /data/ /app/data/
+COPY --from=build /sana /usr/local/bin/sana
+ENV PORT=3000
+EXPOSE 3000
+CMD ["/usr/local/bin/sana", "serve", "data"]

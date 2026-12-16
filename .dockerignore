@@ -1,6 +1,13 @@
 .git
-target
-scripts/*.jsonl
-fiwiki-latest-pages-articles.xml.bz2
+.claude
+bin
 sources
 scripts
+fiwiki-latest-pages-articles.xml.bz2
+data/examples.bin
+data/browse.bin
+data/first.bin
+data/rhymes.gob
+data/words.gob
+dist
+cloudflare
