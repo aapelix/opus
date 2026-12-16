@@ -1,13 +1,13 @@
+import { DurableObject } from 'cloudflare:workers';
+import { Store } from '../store.js';
 import wasm from '../../dist/engine.wasm';
 import data from '../../dist/data.json';
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const ROUNDS = 40;
-const PATIENCE = 10_000;
 const GARBAGE_KB = 6 * 1024;
-
-let ready;
+const AWAKE = 60_000;
 
 function wasi(memory) {
 	const view = () => new DataView(memory().buffer);
@@ -47,11 +47,17 @@ function wasi(memory) {
 	};
 }
 
-class Engine {
-	constructor() {
+class Go {
+	constructor(peek) {
+		const read = (name, length, block, at, size) => {
+			const body = peek(`${decoder.decode(new Uint8Array(this.go.memory.buffer, name >>> 0, length))}/${block}`);
+			if (body?.byteLength !== size) return 0;
+			new Uint8Array(this.go.memory.buffer, at >>> 0, size).set(new Uint8Array(body));
+			return 1;
+		};
 		const imports = wasi(() => this.go.memory);
-		for (const { name } of WebAssembly.Module.imports(wasm)) imports[name] ??= () => 52;
-		this.go = new WebAssembly.Instance(wasm, { wasi_snapshot_preview1: imports }).exports;
+		for (const { module, name } of WebAssembly.Module.imports(wasm)) if (module !== 'host') imports[name] ??= () => 52;
+		this.go = new WebAssembly.Instance(wasm, { wasi_snapshot_preview1: imports, host: { read } }).exports;
 		this.go._initialize();
 	}
 
@@ -59,16 +65,6 @@ class Engine {
 		const b = encoder.encode(text);
 		const at = this.go.input(b.length) >>> 0;
 		new Uint8Array(this.go.memory.buffer, at, b.length).set(b);
-	}
-
-	async fill(at, size, response) {
-		if (!response.ok) throw new Error(`data: HTTP ${response.status}`);
-		let done = 0;
-		for await (const chunk of response.body) {
-			new Uint8Array(this.go.memory.buffer, at + done, chunk.length).set(chunk);
-			done += chunk.length;
-		}
-		if (done !== size) throw new Error(`data: ${done} bytes instead of ${size}`);
 	}
 
 	handle(request) {
@@ -93,69 +89,77 @@ class Engine {
 	}
 }
 
-const asset = (env, name) => env.ASSETS.fetch(`https://data/${name}`);
+export class Engine extends DurableObject {
+	constructor(ctx, env) {
+		super(ctx, env);
+		this.store = new Store(ctx.storage, env.ASSETS, '', data.files);
+		setInterval(() => {}, AWAKE);
+	}
 
-async function boot(env) {
-	const engine = new Engine();
-	await Promise.all(
-		data.hot.map(async (name, i) => {
-			const response = await asset(env, name);
-			const size = data.sizes[name];
-			await engine.fill(engine.go.file(i, size) >>> 0, size, response);
-		})
-	);
-	engine.write(JSON.stringify({ version: data.version, sizes: data.sizes }));
-	engine.go.start();
-	return engine;
-}
-
-function start(env, ctx) {
-	if (!ready) {
-		const mine = boot(env);
-		ready = mine;
-		mine.catch(() => {
-			if (ready === mine) ready = undefined;
+	start() {
+		this.ready ??= this.boot().catch((error) => {
+			this.ready = undefined;
+			throw error;
 		});
-		ctx.waitUntil(mine);
+		return this.ready;
 	}
-	return ready;
-}
 
-async function answer(env, ctx, request) {
-	const url = new URL(request.url);
-	let engine = await Promise.race([start(env, ctx), new Promise((done) => setTimeout(done, PATIENCE))]);
-	if (!engine) {
-		ready = undefined;
-		engine = await start(env, ctx);
+	async boot() {
+		if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + AWAKE);
+		const go = new Go((name) => this.store.peek(name));
+		const parts = data.hot.flatMap((name, i) => {
+			const size = data.sizes[name];
+			const at = go.go.file(i, size) >>> 0;
+			return Array.from({ length: Math.ceil(size / data.part) }, (_, k) => ({ name: `hot/${name}/${k}`, at: at + k * data.part }));
+		});
+		await this.store.each(parts, async ({ name, at }) => {
+			const part = new Uint8Array(await this.store.get(name));
+			new Uint8Array(go.go.memory.buffer, at, part.length).set(part);
+		});
+		go.write(JSON.stringify({ version: data.version, sizes: data.sizes }));
+		go.go.start();
+		return go;
 	}
-	if (url.pathname === '/warm') return new Response(null, { status: 204 });
-	const q = JSON.stringify({ method: request.method, url: request.url, body: request.body ? await request.text() : '' });
-	for (let i = 0; i < ROUNDS; i++) {
-		let result;
+
+	async alarm() {
+		let wait = 5_000;
 		try {
-			result = engine.handle(q);
+			await this.start();
+			wait = (await this.store.fill()) ? AWAKE : 0;
 		} catch (error) {
-			ready = undefined;
+			console.error(error);
+		}
+		await this.ctx.storage.setAlarm(Date.now() + wait);
+	}
+
+	async fetch(request) {
+		const go = await this.start();
+		const q = JSON.stringify({ method: request.method, url: request.url, body: request.body ? await request.text() : '' });
+		for (let i = 0; i < ROUNDS; i++) {
+			const result = this.run(go, q);
+			if (!result.missing?.length) {
+				setTimeout(() => go.tidy());
+				return new Response(result.body, { status: result.status, headers: result.headers });
+			}
+			go.tidy();
+			await Promise.all(result.missing.map(async (m) => go.put(m, new Uint8Array(await this.store.get(`${m.name}/${m.block}`)))));
+		}
+		throw new Error('too many rounds');
+	}
+
+	run(go, q) {
+		try {
+			return go.handle(q);
+		} catch (error) {
+			console.error(error);
+			this.ctx.abort('engine crashed');
 			throw error;
 		}
-		if (!result.missing?.length) {
-			ctx.waitUntil(new Promise((done) => setTimeout(done)).then(() => engine.tidy()));
-			return new Response(result.body, { status: result.status, headers: result.headers });
-		}
-		engine.tidy();
-		await Promise.all(
-			result.missing.map(async (m) => {
-				const response = await asset(env, `${m.name}/${m.block}`);
-				if (!response.ok) throw new Error(`data: HTTP ${response.status}`);
-				engine.put(m, new Uint8Array(await response.arrayBuffer()));
-			})
-		);
 	}
-	throw new Error('too many rounds');
 }
 
 export default {
-	async fetch(request, env, ctx) {
-		return answer(env, ctx, request);
+	fetch(request, env) {
+		return env.ENGINE.get(env.ENGINE.idFromName('main'), { locationHint: 'eeur' }).fetch(request);
 	}
 };

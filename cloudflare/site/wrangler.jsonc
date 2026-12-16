@@ -2,9 +2,12 @@
 	"$schema": "https://unpkg.com/wrangler/config-schema.json",
 	"name": "aaropus",
 	"main": "index.js",
+	"workers_dev": false,
+	"routes": [{ "pattern": "a.aapelix.dev", "custom_domain": true }],
 	"compatibility_date": "2026-12-01",
-	"cache": { "enabled": true },
 	"observability": { "enabled": true },
+	"durable_objects": { "bindings": [{ "name": "LIBRARY", "class_name": "Library" }] },
+	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Library"] }],
 	"services": [{ "binding": "ENGINE", "service": "aaropus-engine" }],
 	"assets": {
 		"directory": "../../dist/site",

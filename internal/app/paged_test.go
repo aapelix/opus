@@ -19,7 +19,7 @@ import (
 
 const rounds = 30
 
-func paged(t *testing.T, dir string) (http.Handler, func() ([]blob.Ref, bool)) {
+func paged(t *testing.T, dir string, local func(r blob.Ref) bool) (http.Handler, func() ([]blob.Ref, bool)) {
 	files, sizes, whole := map[string][]byte{}, map[string]int{}, map[string][]byte{}
 	read := func(name string) []byte {
 		b, err := os.ReadFile(filepath.Join(dir, name))
@@ -41,6 +41,13 @@ func paged(t *testing.T, dir string) (http.Handler, func() ([]blob.Ref, bool)) {
 		sizes[full] = len(whole[full])
 	}
 	p := blob.NewPager(128)
+	part := func(r blob.Ref) []byte {
+		b := whole[r.Name]
+		return b[r.Block*blob.Block : min(len(b), (r.Block+1)*blob.Block)]
+	}
+	p.Read = func(r blob.Ref, b []byte) bool {
+		return local(r) && copy(b, part(r)) == len(b)
+	}
 	a, err := app.Paged(files, sizes, p)
 	if err != nil {
 		t.Fatal(err)
@@ -48,8 +55,7 @@ func paged(t *testing.T, dir string) (http.Handler, func() ([]blob.Ref, bool)) {
 	return web.Handler(a, "v"), func() ([]blob.Ref, bool) {
 		m := p.Missing()
 		for _, r := range m {
-			b := whole[r.Name]
-			b = b[r.Block*blob.Block : min(len(b), (r.Block+1)*blob.Block)]
+			b := part(r)
 			copy(p.Put(r, len(b)), b)
 		}
 		return m, len(m) > 0
@@ -57,6 +63,19 @@ func paged(t *testing.T, dir string) (http.Handler, func() ([]blob.Ref, bool)) {
 }
 
 func TestPagedMatchesWhole(t *testing.T) {
+	t.Run("remote", func(t *testing.T) { match(t, func(blob.Ref) bool { return false }) })
+	t.Run("local", func(t *testing.T) { match(t, func(blob.Ref) bool { return true }) })
+	t.Run("mixed", func(t *testing.T) {
+		seen := map[blob.Ref]bool{}
+		match(t, func(r blob.Ref) bool {
+			ok := seen[r] || r.Block%3 > 0
+			seen[r] = true
+			return ok
+		})
+	})
+}
+
+func match(t *testing.T, local func(r blob.Ref) bool) {
 	dir := os.Getenv("SANA_DATA")
 	if dir == "" {
 		t.Skip("SANA_DATA not set")
@@ -66,7 +85,7 @@ func TestPagedMatchesWhole(t *testing.T) {
 		t.Fatal(err)
 	}
 	whole := web.Handler(a, "v")
-	part, load := paged(t, dir)
+	part, load := paged(t, dir, local)
 	type call struct{ method, path, body string }
 	var calls []call
 	long := ""

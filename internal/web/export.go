@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json/v2"
 	"fmt"
 	"hash/fnv"
@@ -32,10 +34,12 @@ const (
 	gap       = "\x00"
 	anySite   = "https://site.invalid"
 	wordSlots = 4
+	hotPart   = 1 << 20
 )
 
 type shell struct {
 	Version string   `json:"version"`
+	Files   string   `json:"files"`
 	Packs   int      `json:"packs"`
 	Word    []string `json:"word"`
 	Home    []string `json:"home"`
@@ -45,9 +49,10 @@ type shell struct {
 
 type data struct {
 	Version string         `json:"version"`
+	Files   string         `json:"files"`
 	Hot     []string       `json:"hot"`
 	Sizes   map[string]int `json:"sizes"`
-	Block   int            `json:"block"`
+	Part    int            `json:"part"`
 }
 
 type out struct {
@@ -55,6 +60,7 @@ type out struct {
 	mu    sync.Mutex
 	n     int
 	bytes int64
+	sums  map[string]string
 }
 
 func (o *out) write(name string, b []byte) error {
@@ -65,11 +71,47 @@ func (o *out) write(name string, b []byte) error {
 	o.mu.Lock()
 	o.n++
 	o.bytes += int64(len(b))
+	o.sums[name] = digest(b)
 	o.mu.Unlock()
 	if old, err := os.ReadFile(p); err == nil && bytes.Equal(old, b) {
 		return nil
 	}
 	return os.WriteFile(p, b, 0o644)
+}
+
+func digest(b []byte) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:8])
+}
+
+func (o *out) manifest(root string) (string, error) {
+	m := map[string]string{}
+	for name, s := range o.sums {
+		if rest, ok := strings.CutPrefix(name, root); ok && !strings.Contains(name, "sitemap") && !strings.HasSuffix(name, "robots.txt") {
+			m[rest] = s
+		}
+	}
+	b, err := json.Marshal(m, json.Deterministic(true))
+	if err != nil {
+		return "", err
+	}
+	return digest(b), o.write(root+"manifest", b)
+}
+
+func (o *out) prune() error {
+	return filepath.WalkDir(o.dir, func(p string, e fs.DirEntry, err error) error {
+		if err != nil || e.IsDir() {
+			return err
+		}
+		name, err := filepath.Rel(o.dir, p)
+		if err != nil {
+			return err
+		}
+		if name = filepath.ToSlash(name); o.sums[name] != "" || strings.HasPrefix(name, "a/") {
+			return nil
+		}
+		return os.Remove(p)
+	})
 }
 
 func markup(c templ.Component) (string, error) {
@@ -198,7 +240,7 @@ func cutHome(s string) (parts []string, daily string) {
 }
 
 func Export(a *app.App, src, dir string) error {
-	site, engine := &out{dir: filepath.Join(dir, "site")}, &out{dir: filepath.Join(dir, "engine")}
+	site, engine := &out{dir: filepath.Join(dir, "site"), sums: map[string]string{}}, &out{dir: filepath.Join(dir, "engine"), sums: map[string]string{}}
 	sh := shell{Version: Version(src), Packs: packs, Day: int(time.Now().Unix()/86400) - 1}
 	var n int
 	var err error
@@ -257,7 +299,7 @@ func Export(a *app.App, src, dir string) error {
 	if err := site.write("_headers", []byte("/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/logo.png\n  Cache-Control: public, max-age=86400\n")); err != nil {
 		return err
 	}
-	d := data{Version: sh.Version, Hot: app.HotFiles, Sizes: map[string]int{}, Block: blob.Block}
+	d := data{Version: sh.Version, Hot: app.HotFiles, Sizes: map[string]int{}, Part: hotPart}
 	hot := map[string]func([]byte) int{"browse.bin": browse.Hot, "examples.bin": corpus.Hot}
 	for _, name := range app.HotFiles {
 		full := strings.Replace(name, ".hot", ".bin", 1)
@@ -275,7 +317,20 @@ func Export(a *app.App, src, dir string) error {
 			b = b[:f(b)]
 		}
 		d.Sizes[name] = len(b)
-		if err := engine.write(name, b); err != nil {
+		for i := 0; i < len(b); i += hotPart {
+			if err := engine.write(fmt.Sprintf("hot/%s/%d", name, i/hotPart), b[i:min(i+hotPart, len(b))]); err != nil {
+				return err
+			}
+		}
+	}
+	if sh.Files, err = site.manifest("_/"); err != nil {
+		return err
+	}
+	if d.Files, err = engine.manifest(""); err != nil {
+		return err
+	}
+	for _, o := range []*out{site, engine} {
+		if err := o.prune(); err != nil {
 			return err
 		}
 	}

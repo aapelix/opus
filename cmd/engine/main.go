@@ -64,6 +64,9 @@ var (
 
 func main() {}
 
+//go:wasmimport host read
+func read(name unsafe.Pointer, length, block uint32, b unsafe.Pointer, size uint32) uint32
+
 func address(b []byte) uint32 { return uint32(uintptr(unsafe.Pointer(unsafe.SliceData(b)))) }
 
 //go:wasmexport input
@@ -92,6 +95,9 @@ func start() uint32 {
 	var s setup
 	if err := json.Unmarshal(in, &s); err != nil {
 		panic(err)
+	}
+	pager.Read = func(r blob.Ref, b []byte) bool {
+		return read(unsafe.Pointer(unsafe.StringData(r.Name)), uint32(len(r.Name)), uint32(r.Block), unsafe.Pointer(unsafe.SliceData(b)), uint32(len(b))) == 1
 	}
 	a, err := app.Paged(files, s.Sizes, pager)
 	if err != nil {

@@ -109,6 +109,7 @@ const (
 	remember  = 32
 	telling   = 12
 	keptItems = 256
+	chunk     = 4096
 )
 
 func Open(path string, ex *corpus.Examples) (*Browse, error) {
@@ -589,14 +590,23 @@ func (b *Browse) walk(order int, down bool, skip, take int, good func(i int) boo
 		if order != 0 {
 			b.b.Need(func() { b.b.Want(order+4*from, 4*n) })
 		}
+		var v []byte
 		for end := k + n; k < end && len(is) < take; k++ {
 			i := k
 			if order != 0 {
-				at := k
-				if down {
-					at = b.nItems - 1 - k
+				j := (k - end + n) % chunk
+				size := min(chunk, end-k+j)
+				if j == 0 {
+					at := k
+					if down {
+						at = b.nItems - k - size
+					}
+					v = b.b.At(order+4*at, 4*size)
 				}
-				i = b.b.U32(order + 4*at)
+				if down {
+					j = size - 1 - j
+				}
+				i = int(binary.LittleEndian.Uint32(v[4*j:]))
 			}
 			if !good(i) {
 				continue

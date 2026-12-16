@@ -22,6 +22,8 @@ type page struct {
 }
 
 type Pager struct {
+	Read    func(r Ref, b []byte) bool
+	spare   []byte
 	slab    []byte
 	missing []Ref
 	misses  int
@@ -64,6 +66,22 @@ func (p *Pager) Put(r Ref, size int) []byte {
 	x.b, x.used = x.b[:size], p.clock
 	p.pages[r] = x
 	return x.b
+}
+
+func (p *Pager) read(r Ref, size int) bool {
+	if p.Read == nil {
+		return false
+	}
+	if p.spare == nil {
+		p.spare = make([]byte, Block)
+	}
+	if !p.Read(r, p.spare[:size]) {
+		return false
+	}
+	p.Put(r, size)
+	x := p.pages[r]
+	x.b, p.spare = p.spare[:size], x.b[:Block]
+	return true
 }
 
 func (p *Pager) Missing() []Ref {
@@ -125,7 +143,7 @@ func (x *Blob) Want(at, n int) (missing bool) {
 	}
 	for i := max(at, len(x.b)) / Block; i <= (min(at+n, x.n)-1)/Block; i++ {
 		r := Ref{x.name, i}
-		if x.p.get(r) != nil {
+		if x.p.get(r) != nil || x.p.read(r, min(Block, x.n-i*Block)) {
 			continue
 		}
 		missing = true

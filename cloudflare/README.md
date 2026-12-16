@@ -3,25 +3,19 @@
 - `site`: every page, from files built in advance
 - `engine`: search, suggestions, Esimerkit searches and Tyhmennys (Go as WebAssembly)
 
-Needs the Workers Paid plan ($5/month).
+Both keep a copy of their files in a Durable Object near Finland, because rarely used static
+files take about 250 ms to fetch. After a deploy the objects copy the changed files in the
+background and read the rest straight from the static files until they are done.
+
+Needs the Workers Paid plan ($5/month). The engine is always awake, which uses about 332,000 of
+the plan's 400,000 GB-s of Durable Object time each month.
 
 ## Deploy
 
     npx wrangler@4.173.1 login
     make deploy
 
-The first deploy uploads about 1 GB. Later ones upload only files that changed.
-Try it at the `aaropus.<account>.workers.dev` address that the command prints.
-
-## Move the domain
-
-Add this to `site/wrangler.jsonc` and run `make deploy`:
-
-    "workers_dev": false,
-    "routes": [{ "pattern": "DOMAIN/*", "zone_name": "DOMAIN" }]
-
-The DNS record to Railway stays as it is. To go back, delete the route in the Cloudflare
-dashboard (Workers & Pages > aaropus > Settings > Domains & Routes).
+The address is set in `site/wrangler.jsonc`.
 
 ## Local
 
