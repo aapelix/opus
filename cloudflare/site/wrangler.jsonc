@@ -3,7 +3,7 @@
 	"name": "aaropus",
 	"main": "index.js",
 	"workers_dev": false,
-	"routes": [{ "pattern": "a.aapelix.dev", "custom_domain": true }],
+	"routes": [{ "pattern": "s.aapelix.dev", "custom_domain": true }],
 	"compatibility_date": "2026-12-01",
 	"observability": { "enabled": true },
 	"durable_objects": { "bindings": [{ "name": "LIBRARY", "class_name": "Library" }] },
