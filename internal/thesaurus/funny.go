@@ -3,35 +3,16 @@ package thesaurus
 import (
 	"cmp"
 	_ "embed"
+	"regexp"
 	"slices"
 	"strings"
 
 	"sana/internal/corpus"
 	"sana/internal/dict"
 	"sana/internal/morph"
-	"sana/internal/senses"
 )
 
-const (
-	weightIdiom = 10
-	weightSlang = 5
-	weightPlain = 1
-	maxOptions  = 12
-	few         = 3
-)
-
-var keep = []string{
-	"olla", "voida", "saada", "tulla", "pitää", "täytyä", "alkaa", "jäädä", "kuulua", "tehdä", "ottaa",
-	"antaa", "panna", "käydä", "mennä", "asettaa", "hyvin", "niin", "itse", "vain", "myös", "yksi",
-	"kaksi", "kaikki", "moni", "muu", "sama", "ensimmäinen", "esimerkki", "koko",
-}
-
-var rude = []string{
-	"narttu", "ämmä", "akka", "huora", "lutka", "horo", "homo", "hintti", "neekeri", "ryssä",
-	"mustalainen", "manne", "mutakuono", "vammainen", "mongoloidi", "retardi", "kana", "hurri",
-	"suttura", "skitso", "syöpäinen", "vajakki", "uros", "sikiö",
-	"palveluspaikka", "savu", "päänsärky", "murre", "koukku", "hellapoliisi",
-}
+const maxOptions = 48
 
 var slots = []string{"joku", "jokin", "jku", "jkin", "jk", "jnk", "jnkn", "jtk", "jstk", "jkn", "tms", "esim"}
 
@@ -42,22 +23,12 @@ var negations = []string{
 	"älä", "älkää", "älköön", "älkäämme", "älkööt",
 }
 
-var doubled = []string{
-	"kävellä", "juosta", "mennä", "tulla", "lähteä", "kulkea", "ajaa", "istua", "seistä", "seisoa", "maata",
-	"nukkua", "syödä", "juoda", "puhua", "nauraa", "itkeä", "huutaa", "laulaa", "katsoa", "katsella", "tanssia",
-	"sataa", "pudota", "kaatua", "hypätä", "lentää", "uida", "kiivetä", "odottaa", "levätä", "laiskotella",
-}
-
-var intransitive = []string{"olla", "tulla", "mennä", "nousta", "jäädä", "käydä", "alkaa", "lähteä", "päästä"}
-
-type Choice struct {
-	Text   string `json:"text"`
-	Weight uint32 `json:"weight"`
-}
+var intransitive = []string{"olla", "tulla", "mennä", "nousta", "jäädä", "käydä", "alkaa", "lähteä", "päästä", "juosta", "hiihtää", "kävellä", "painella", "painua", "kulkea", "seistä", "istua", "nukkua", "maata"}
 
 type Piece struct {
 	Text    string   `json:"text"`
-	Options []Choice `json:"options"`
+	Options []string `json:"options"`
+	At      int      `json:"at"`
 }
 
 type Way uint8
@@ -73,24 +44,51 @@ const (
 type Idiom struct {
 	Phrase, Then []string
 	Way          Way
+	Like         string
+	Rude         bool
 }
 
 type Fixed struct {
 	Then    []string
 	Instead string
+	Rude    bool
+}
+
+type Lexicon struct {
+	Idioms map[string][]Idiom
+	Fixed  map[string][]Fixed
 }
 
 type Funny struct {
-	Slang  map[string][]string
-	Near   map[string][]string
-	Idioms map[string][]Idiom
-	Fixed  map[string][]Fixed
-	Rude   map[string]bool
-	Quips  map[string][]Quip
+	Shared Lexicon
+	Dark   Lexicon
+	Styles map[string]Lexicon
 }
 
 //go:embed idioms.txt
 var idiomsTxt string
+
+//go:embed dark.txt
+var darkTxt string
+
+//go:embed wrong.txt
+var wrongTxt string
+
+var tied = func() map[string][]string {
+	out := map[string][]string{}
+	for line := range strings.Lines(wrongTxt) {
+		if w := strings.Fields(line); len(w) > 1 {
+			out[w[0]] = w[1:]
+		}
+	}
+	return out
+}()
+
+var rude = regexp.MustCompile(`(?i)pers[ei]|pask|pieru|piere|\bkus|helvet|perkel|saatan|jumalaut|turpa|\bpiru|munassa`)
+
+func simile(i Idiom) bool {
+	return slices.Contains(i.Phrase, "kuin") || slices.Contains(i.Phrase, "niin")
+}
 
 func isSlot(ix *dict.Index, w string) bool {
 	if slices.Contains(slots, w) {
@@ -136,25 +134,6 @@ func withoutBrackets(s string) string {
 	return b.String()
 }
 
-func explanations(gloss string) [][]string {
-	plain := strings.ReplaceAll(strings.ReplaceAll(withoutBrackets(gloss), " tai ", ","), " eli ", ",")
-	var out [][]string
-	for _, c := range strings.FieldsFunc(plain, func(r rune) bool { return strings.ContainsRune(",;./:", r) }) {
-		if strings.ContainsAny(c, "!?") {
-			continue
-		}
-		if w := morph.Tokens(c); len(w) > 0 {
-			out = append(out, w)
-		}
-	}
-	slices.SortFunc(out, slices.Compare)
-	return slices.CompactFunc(out, slices.Equal)
-}
-
-func insulting(s senses.Sense) bool {
-	return slices.ContainsFunc(s.Register, func(r string) bool { return r == "halventava" || r == "alatyyli" })
-}
-
 func idiomIn(ix *dict.Index, phrase, about string, then []string, longest int) (Idiom, bool) {
 	if len(ix.ByLemma(about)) == 0 {
 		return Idiom{}, false
@@ -171,6 +150,10 @@ func idiomIn(ix *dict.Index, phrase, about string, then []string, longest int) (
 		p[0] = morph.Norm(p[0])
 	}
 	pos, first, last := posOf(ix, about), posOf(ix, p[0]), posOf(ix, p[len(p)-1])
+	if last == 0 {
+		_, base := compound(ix, p[len(p)-1])
+		last = posOf(ix, base)
+	}
 	var way Way
 	switch {
 	case pos&morph.Verb != 0:
@@ -184,6 +167,8 @@ func idiomIn(ix *dict.Index, phrase, about string, then []string, longest int) (
 		way = WaySimile
 	case len(p) > 1 && p[1] == "kuin":
 		return Idiom{}, false
+	case pos&morph.Adj != 0 && (last&morph.Adj != 0 || participle(ix, p[len(p)-1])):
+		way = WayNoun
 	case pos == morph.Subst:
 		if last&morph.Subst == 0 || first&morph.Verb != 0 {
 			return Idiom{}, false
@@ -197,7 +182,25 @@ func idiomIn(ix *dict.Index, phrase, about string, then []string, longest int) (
 	default:
 		return Idiom{}, false
 	}
-	return Idiom{p, slices.Clone(then), way}, true
+	return Idiom{Phrase: p, Then: slices.Clone(then), Way: way}, true
+}
+
+func compound(ix *dict.Index, w string) (string, string) {
+	if posOf(ix, w) != 0 {
+		return "", w
+	}
+	for i := range w {
+		if i > 2 && len(w)-i > 3 && posOf(ix, w[i:])&(morph.Subst|morph.Adj) != 0 {
+			return w[:i], w[i:]
+		}
+	}
+	return "", w
+}
+
+func participle(ix *dict.Index, w string) bool {
+	return slices.ContainsFunc(ix.Analyse(w), func(a dict.Analysis) bool {
+		return slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return strings.HasPrefix(t.Form, "pcp") && t.Case == "nom.sg" })
+	})
 }
 
 func cutFirst(s string) (string, string, bool) {
@@ -209,85 +212,29 @@ func cutFirst(s string) (string, string, bool) {
 	return s, "", s != ""
 }
 
-func NewFunny(ix *dict.Index, ss *senses.Senses, ex *corpus.Examples) *Funny {
+func newLexicon(ix *dict.Index, lines []string) Lexicon {
+	l := Lexicon{map[string][]Idiom{}, map[string][]Fixed{}}
+	for _, line := range lines {
+		l.learn(ix, line)
+	}
+	return l
+}
+
+func NewFunny(ix *dict.Index) *Funny {
+	parts := strings.Split(idiomsTxt, "\n[")
 	f := &Funny{
-		Quips:  quips(ix, ex),
-		Slang:  map[string][]string{},
-		Near:   map[string][]string{},
-		Idioms: map[string][]Idiom{},
-		Fixed:  map[string][]Fixed{},
-		Rude:   map[string]bool{},
+		Shared: newLexicon(ix, strings.Split(parts[0], "\n")),
+		Dark:   newLexicon(ix, strings.Split(darkTxt, "\n")),
+		Styles: map[string]Lexicon{},
 	}
-	for _, r := range rude {
-		f.Rude[r] = true
-	}
-	funny := []string{"arkikieli", "slangi", "murre", "leikkimielinen", "ylätyyli", "vanhentunut"}
-	seen := map[string]bool{}
-	for id := range uint32(ix.Len()) {
-		r, _ := ix.Rec(id)
-		lemma := r.Lemma
-		for _, w := range ss.Get(int(id)) {
-			var defs []senses.Sense
-			for _, s := range w.Senses {
-				if s.Kind == "def" {
-					defs = append(defs, s)
-				}
-			}
-			if len(defs) > 0 && (insulting(defs[0]) || slices.ContainsFunc(defs[1:], func(s senses.Sense) bool {
-				return slices.Contains(s.Register, "halventava")
-			})) {
-				f.Rude[morph.Norm(lemma)] = true
-			}
-			for _, s := range defs {
-				if insulting(s) {
-					continue
-				}
-				if !slices.ContainsFunc(s.Register, func(r string) bool { return slices.Contains(funny, r) }) {
-					if e := explanations(s.Text); len(e) == 1 && len(e[0]) == 1 {
-						own, other := morph.Norm(lemma), e[0][0]
-						f.Near[own] = append(f.Near[own], other)
-						f.Near[other] = append(f.Near[other], own)
-					}
-					continue
-				}
-				for _, e := range explanations(s.Text) {
-					if len(e) == 1 && !slices.Contains(f.Slang[e[0]], lemma) {
-						f.Slang[e[0]] = append(f.Slang[e[0]], lemma)
-					}
-				}
-			}
-			for _, i := range w.Idioms {
-				k := morph.Norm(i.Phrase)
-				fresh := !seen[k]
-				seen[k] = true
-				if !fresh || i.Phrase == "tulla mieleen" || strings.Contains(i.Gloss, "alatyyl") || strings.Contains(i.Gloss, "halvent") {
-					continue
-				}
-				for _, e := range explanations(i.Gloss) {
-					if len(e) > 3 || slices.ContainsFunc(e, func(w string) bool { return isSlot(ix, w) }) {
-						continue
-					}
-					then := e[1:]
-					if !slices.ContainsFunc(then, func(w string) bool { return posOf(ix, w) != morph.Adv }) {
-						then = nil
-					}
-					if slices.Contains(keep, e[0]) && len(then) == 0 {
-						continue
-					}
-					if x, ok := idiomIn(ix, i.Phrase, e[0], then, 6); ok {
-						f.Idioms[e[0]] = append(f.Idioms[e[0]], x)
-					}
-				}
-			}
-		}
-	}
-	for _, line := range strings.Split(idiomsTxt, "\n") {
-		f.learn(ix, line)
+	for _, part := range parts[1:] {
+		name, words, _ := strings.Cut(part, "]")
+		f.Styles[name] = newLexicon(ix, strings.Split(words, "\n"))
 	}
 	return f
 }
 
-func (f *Funny) learn(ix *dict.Index, line string) bool {
+func (f *Lexicon) learn(ix *dict.Index, line string) bool {
 	line = strings.TrimSpace(line)
 	if line == "" || strings.HasPrefix(line, "#") {
 		return true
@@ -297,7 +244,7 @@ func (f *Funny) learn(ix *dict.Index, line string) bool {
 		if len(p) != 2 || slices.ContainsFunc(p, func(w string) bool { return posOf(ix, w)&morph.Verb == 0 }) {
 			return false
 		}
-		f.Idioms[p[0]] = append(f.Idioms[p[0]], Idiom{p, nil, WayDouble})
+		f.Idioms[p[0]] = append(f.Idioms[p[0]], Idiom{Phrase: p, Way: WayDouble})
 		return true
 	}
 	left, right, ok := strings.Cut(line, " | ")
@@ -333,7 +280,7 @@ func (f *Funny) learn(ix *dict.Index, line string) bool {
 			if words == nil {
 				words = []string{}
 			}
-			f.Fixed[first] = append(f.Fixed[first], Fixed{words, r})
+			f.Fixed[first] = append(f.Fixed[first], Fixed{words, r, rude.MatchString(r)})
 		}
 		return true
 	}
@@ -341,9 +288,17 @@ func (f *Funny) learn(ix *dict.Index, line string) bool {
 	if len(l) == 0 {
 		return false
 	}
+	word, like, borrowed := strings.Cut(right, "=")
+	if borrowed {
+		right = like
+	}
 	i, ok := idiomIn(ix, right, l[0], l[1:], 9)
 	if !ok {
 		return false
+	}
+	i.Rude = rude.MatchString(line)
+	if borrowed {
+		i.Phrase, i.Like = []string{word}, like
 	}
 	f.Idioms[l[0]] = append(f.Idioms[l[0]], i)
 	return true
@@ -356,7 +311,17 @@ func first(v []string) (string, bool) {
 	return v[0], true
 }
 
-func (f *Funny) say(t *Thesaurus, ix *dict.Index, i Idiom, word, about string, a dict.Analysis, not string, negated bool) (string, bool) {
+func say(t *Thesaurus, ix *dict.Index, i Idiom, word, about string, a dict.Analysis, not string, negated bool) (string, bool) {
+	if i.Like != "" {
+		model, own := i.Like, i.Phrase[0]
+		i.Phrase, i.Like = []string{model}, ""
+		s, ok := say(t, ix, i, morph.Norm(word), about, a, not, negated)
+		for model != "" && own != "" && model[len(model)-1] == own[len(own)-1] && len(model) > 1 {
+			model, own = model[:len(model)-1], own[:len(own)-1]
+		}
+		rest, fits := strings.CutPrefix(s, model)
+		return MatchCase(word, own+rest), ok && fits
+	}
 	p := slices.Clone(i.Phrase)
 	if (i.Way == WayVerb || i.Way == WayDouble) && strings.HasPrefix(a.Tags[0].Form, "pcp") && a.Tags[0].Case != "" {
 		return "", false
@@ -459,39 +424,57 @@ func (f *Funny) say(t *Thesaurus, ix *dict.Index, i Idiom, word, about string, a
 		}
 	case WayNoun:
 		n := len(p) - 1
-		v, ok := first(t.Inflect(ix, p[n], morph.Subst, a))
+		if n > 0 && a.Endings.Possessive != "" && len(a.Tags) > 1 {
+			return "", false
+		}
+		start, base := compound(ix, p[n])
+		v, ok := first(t.Inflect(ix, base, morph.Subst, a))
+		if posOf(ix, base)&morph.Subst == 0 {
+			v, ok = agree(t, ix, base, a)
+		}
 		if !ok {
 			return "", false
 		}
-		p[n] = v
+		p[n] = start + v
 		bare := dict.Analysis{ID: a.ID, Tags: a.Tags}
 		for k := n - 1; k >= 0; k-- {
-			s, ok := agree(t, ix, p[k], bare)
+			start, base := "", p[k]
+			s, ok := agree(t, ix, base, bare)
 			if !ok {
-				break
+				start, base = compound(ix, p[k])
+				s, ok = agree(t, ix, base, bare)
 			}
-			p[k] = s
+			if !ok {
+				if strings.HasSuffix(base, "nen") {
+					return "", false
+				}
+				continue
+			}
+			p[k] = start + s
 		}
 	}
 	return MatchCase(word, strings.Join(p, " ")), true
 }
 
-func (f *Funny) offer(t *Thesaurus, ix *dict.Index, lemma, word string, pos uint16, a dict.Analysis, synonym string, weight uint32, options *[]Choice) {
-	ns := morph.Norm(synonym)
-	if f.Rude[ns] || strings.IndexFunc(synonym, func(c rune) bool { return morph.IsUpper(c) || c == '-' }) >= 0 || strings.HasSuffix(ns, lemma) {
-		return
-	}
-	if s, ok := first(t.Inflect(ix, synonym, pos, a)); ok && morph.Norm(s) != morph.Norm(word) {
-		add(options, MatchCase(word, s), weight)
-	}
-}
-
 type Swap struct {
 	From, To int
-	Options  []Choice
+	Lemma    string
+	Options  []string
+	Keys     []string
+	own      int
+	dark     int
+	deed     bool
 }
 
-func (f *Funny) Swaps(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text string) []Swap {
+func (s *Swap) add(text, key string) {
+	if !slices.Contains(s.Options, text) && len(s.Options) < maxOptions {
+		s.Options, s.Keys = append(s.Options, text), append(s.Keys, key)
+	}
+}
+
+func (s *Swap) clear() { s.Options, s.Keys = nil, nil }
+
+func swaps(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, own, rest []Lexicon, dark Lexicon, clean bool, text string, known map[int]string) []Swap {
 	var out []Swap
 	done := 0
 	spans := Words(text)
@@ -513,6 +496,9 @@ func (f *Funny) Swaps(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text st
 		if morph.StartsUpper(word) && !starts && strings.IndexFunc(word, morph.IsLower) >= 0 {
 			continue
 		}
+		if starts && slices.Contains(topics[morph.Norm(word)], "nimi") || counted(ix, text[b:]) || k > 0 && instructive(at(k-1), at(k)) {
+			continue
+		}
 		follows := func(then []string) (int, bool) {
 			if k+1+len(then) > len(spans) {
 				return 0, false
@@ -529,168 +515,244 @@ func (f *Funny) Swaps(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text st
 			}
 			return to, !strings.ContainsAny(text[a:to], ".,;!?\n")
 		}
-		end := b
-		var options []Choice
-		for _, x := range f.Fixed[morph.Norm(word)] {
-			to, ok := follows(x.Then)
-			if !ok || to < end {
-				continue
+		swap := Swap{From: a, To: b, Lemma: morph.Norm(word)}
+		measured := k > 0 && slices.Contains([]string{"liian", "kovin", "niin", "yhtä", "näin"}, morph.Norm(text[spans[k-1][0]:spans[k-1][1]]))
+		fixed := func(l Lexicon) {
+			if measured {
+				return
 			}
-			if to > end {
-				options = options[:0]
-				end = to
-			}
-			s := MatchCase(word, x.Instead)
-			if strings.HasPrefix(text[to:], ",") || !strings.HasPrefix(text[to:], " ") {
-				s = strings.TrimRight(s, ",")
-			}
-			add(&options, s, weightIdiom)
-		}
-		found := cache[word]
-		var lemma string
-		var readings []dict.Analysis
-		if tag, ok := toBe(morph.Norm(word)); ok {
-			lemma, readings = "olla", []dict.Analysis{{Tags: []morph.Tag{{Form: tag}}}}
-		} else if l, rs, ok := likeliest(ix, ex, found); ok {
-			lemma, readings = l, rs
-		} else {
-			if len(options) > 0 {
-				out = append(out, Swap{a, end, options})
-				done = end
-			}
-			continue
-		}
-		from, to := clauseAround(text, spans, k)
-		finite := false
-		for j := from; j < to && !finite; j++ {
-			if j == k {
-				continue
-			}
-			for _, x := range at(j) {
-				if r, ok := ix.Rec(x.ID); ok && r.Pos&morph.Neg != 0 {
-					finite = true
+			for _, x := range l.Fixed[morph.Norm(word)] {
+				to, ok := follows(x.Then)
+				if !ok || to < swap.To || clean && x.Rude {
+					continue
 				}
-				if !slices.ContainsFunc(x.Tags, func(t morph.Tag) bool {
-					return t.Case != "" || !hasAnyPrefix(t.Form, "pres.", "past.", "cond.", "pot.", "imp.")
-				}) {
-					finite = true
+				if to > swap.To {
+					swap.clear()
+					swap.To = to
+				}
+				s := MatchCase(word, x.Instead)
+				if strings.HasPrefix(text[to:], ",") || !strings.HasPrefix(text[to:], " ") {
+					s = strings.TrimRight(s, ",")
+				}
+				swap.add(s, x.Instead)
+			}
+		}
+		idioms := func(Lexicon) {}
+		if lemma, readings, ok := meant(ix, ex, word, at(k)); ok {
+			swap.Lemma = lemma
+			rec, found := ix.Rec(readings[0].ID)
+			swap.deed = found && dict.IsVerb(rec)
+			ctx := around(ix, text, spans, k, at)
+			if bound := tied[lemma]; bound != nil {
+				_, end := clauseAround(text, spans, k)
+				if slices.ContainsFunc(spans[k+1:max(end, k+1)], func(s [2]int) bool { return slices.Contains(bound, morph.Norm(text[s[0]:s[1]])) }) {
+					continue
 				}
 			}
-		}
-		joined := false
-		if k > from {
-			switch morph.Norm(text[spans[k-1][0]:spans[k-1][1]]) {
-			case "ja", "tai", "sekä":
-				for j := k - 2; j >= from; j-- {
-					var verbs []dict.Analysis
-					for _, x := range at(j) {
-						if r, ok := ix.Rec(x.ID); ok && dict.IsVerb(r) {
-							verbs = append(verbs, x)
-						}
+			for i := range readings {
+				readings[i] = settle(readings[i], ctx.finite)
+				if tag, ok := known[a]; ok && slices.Contains(readings[i].Tags, morph.Tag{Form: tag}) {
+					readings[i].Tags = []morph.Tag{{Form: tag}}
+				}
+				if readings[i].Endings.Possessive != "" && len(readings[i].Tags) > 1 {
+					if tag := role(ix, text, spans, k, at); slices.Contains(readings[i].Tags, tag) {
+						readings[i].Tags = []morph.Tag{tag}
 					}
-					if len(verbs) > 0 {
-						joined = !slices.ContainsFunc(verbs, func(x dict.Analysis) bool {
-							return !slices.Equal(x.Tags, []morph.Tag{{Form: "inf1"}})
-						})
+				}
+			}
+			idioms = func(l Lexicon) {
+				for _, i := range l.Idioms[lemma] {
+					to, ok := follows(i.Then)
+					if !ok || to < swap.To || clean && i.Rude {
+						continue
+					}
+					if simile(i) && (!closes(text[to:]) || ctx.not != "") || i.Way == WayNoun && len(i.Phrase) > 1 && k > 0 && posOf(ix, lemma)&morph.Adj != 0 && adverb(ix, at(k-1)) || i.Way == WaySimile && (!ctx.being || k > 0 && adverb(ix, at(k-1))) {
+						continue
+					}
+					for _, r := range readings {
+						s, ok := say(t, ix, i, word, lemma, r, ctx.not, ctx.not != "")
+						if !ok {
+							continue
+						}
+						if to > swap.To {
+							swap.clear()
+							swap.To = to
+						}
+						if at := strings.LastIndexByte(s, ' '); i.Way == WayDouble && at >= 0 {
+							s = MatchCase(word, s[at+1:])
+						}
+						swap.add(s, strings.Join(i.Phrase, " "))
 						break
 					}
 				}
 			}
 		}
-		not, negated := "", false
-		for j := k - 1; j >= from; j-- {
-			w := morph.Norm(text[spans[j][0]:spans[j][1]])
-			neg := slices.Contains(negations, w) || slices.ContainsFunc(at(j), func(x dict.Analysis) bool {
-				r, ok := ix.Rec(x.ID)
-				return ok && r.Pos&morph.Neg != 0
+		for _, l := range own {
+			fixed(l)
+			idioms(l)
+		}
+		swap.own = len(swap.Options)
+		fixed(dark)
+		idioms(dark)
+		swap.dark = len(swap.Options) - swap.own
+		for _, l := range rest {
+			fixed(l)
+			idioms(l)
+		}
+		orig := morph.Norm(text[a:swap.To])
+		if i := slices.IndexFunc(swap.Options, func(o string) bool { return morph.Norm(o) == orig }); i >= 0 {
+			swap.Options, swap.Keys = slices.Delete(swap.Options, i, i+1), slices.Delete(swap.Keys, i, i+1)
+			if i < swap.own {
+				swap.own--
+			}
+		}
+		swap.own = min(swap.own, len(swap.Options))
+		if len(swap.Options) > 0 {
+			out = append(out, swap)
+			done = swap.To
+		}
+	}
+	return out
+}
+
+func role(ix *dict.Index, text string, spans [][2]int, k int, at func(int) []dict.Analysis) morph.Tag {
+	if k+1 < len(spans) && text[spans[k][1]:spans[k+1][0]] == " " {
+		next := at(k + 1)
+		word := morph.Norm(text[spans[k+1][0]:spans[k+1][1]])
+		is := func(person string) bool {
+			if tag, ok := toBe(word); ok {
+				return strings.HasSuffix(tag, person)
+			}
+			return slices.ContainsFunc(next, func(a dict.Analysis) bool {
+				return slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return finiteTag(t) && strings.HasSuffix(t.Form, person) })
 			})
-			if neg {
-				not, negated = w, true
-				break
+		}
+		switch {
+		case word == "ei" || is(".3sg"):
+			return morph.Tag{Form: "nom.sg"}
+		case word == "eivät" || is(".3pl"):
+			return morph.Tag{Form: "nom.pl"}
+		case slices.ContainsFunc(next, func(a dict.Analysis) bool {
+			r, ok := ix.Rec(a.ID)
+			return ok && r.Pos&(morph.Postp|morph.Subst) != 0
+		}):
+			return morph.Tag{Form: "gen.sg"}
+		}
+	}
+	from, _ := clauseAround(text, spans, k)
+	for j := k - 1; j >= from; j-- {
+		if tag, ok := certain(at(j)); ok {
+			if strings.HasSuffix(tag, ".1sg") || strings.HasSuffix(tag, ".1pl") {
+				return morph.Tag{Form: "gen.sg"}
+			}
+			return morph.Tag{Form: "nom.sg"}
+		}
+	}
+	return morph.Tag{}
+}
+
+func meant(ix *dict.Index, ex *corpus.Examples, word string, found []dict.Analysis) (string, []dict.Analysis, bool) {
+	if tag, ok := toBe(morph.Norm(word)); ok {
+		return "olla", []dict.Analysis{{Tags: []morph.Tag{{Form: tag}}}}, true
+	}
+	return likeliest(ix, ex, found)
+}
+
+func counted(ix *dict.Index, rest string) bool {
+	rest, ok := strings.CutPrefix(rest, " ")
+	if !ok || rest == "" {
+		return false
+	}
+	if rest[0] >= '0' && rest[0] <= '9' {
+		return true
+	}
+	w := Words(rest)
+	if len(w) == 0 || w[0][0] != 0 {
+		return false
+	}
+	return slices.ContainsFunc(ix.Analyse(rest[:w[0][1]]), func(a dict.Analysis) bool {
+		r, ok := ix.Rec(a.ID)
+		return ok && r.Pos&morph.Num != 0 && r.Pos&(morph.Pron|morph.Subst) == 0
+	})
+}
+
+func instructive(before, now []dict.Analysis) bool {
+	plural := func(found []dict.Analysis) bool {
+		return slices.ContainsFunc(found, func(a dict.Analysis) bool {
+			return slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return t.Form == "ins.pl" || t.Case == "ins.pl" })
+		})
+	}
+	return plural(before) && plural(now)
+}
+
+func adverb(ix *dict.Index, found []dict.Analysis) bool {
+	return slices.ContainsFunc(found, func(a dict.Analysis) bool {
+		r, ok := ix.Rec(a.ID)
+		return ok && r.Pos&morph.Adv != 0
+	})
+}
+
+type context struct {
+	finite, being bool
+	not           string
+}
+
+func around(ix *dict.Index, text string, spans [][2]int, k int, at func(int) []dict.Analysis) context {
+	from, to := clauseAround(text, spans, k)
+	var c context
+	for j := from; j < to && !c.finite; j++ {
+		if j == k {
+			continue
+		}
+		for _, x := range at(j) {
+			r, ok := ix.Rec(x.ID)
+			if ok && r.Pos&morph.Neg != 0 || !slices.ContainsFunc(x.Tags, func(t morph.Tag) bool {
+				return t.Case != "" || !hasAnyPrefix(t.Form, "pres.", "past.", "cond.", "pot.", "imp.")
+			}) {
+				c.finite = true
 			}
 		}
-		for i := range readings {
-			readings[i] = settle(readings[i], finite || joined)
-		}
-		predicate := k+1 >= len(spans)
-		if !predicate {
-			n := spans[k+1]
-			switch text[n[0]:n[1]] {
-			case "ja", "mutta", "koska", "kun", "että", "eikä", "tai":
-				predicate = true
-			default:
-				predicate = text[b:n[0]] != " "
-			}
-		}
-		for _, i := range f.Idioms[lemma] {
-			if i.Way == WaySimile && !predicate {
-				continue
-			}
-			to, ok := follows(i.Then)
-			if !ok || to < end {
-				continue
-			}
-			for _, r := range readings {
-				if s, ok := f.say(t, ix, i, word, lemma, r, not, negated); ok {
-					if to > end {
-						options = options[:0]
-						end = to
+	}
+	if k > from && !c.finite {
+		switch morph.Norm(text[spans[k-1][0]:spans[k-1][1]]) {
+		case "ja", "tai", "sekä":
+			for j := k - 2; j >= from; j-- {
+				var verbs []dict.Analysis
+				for _, x := range at(j) {
+					if r, ok := ix.Rec(x.ID); ok && dict.IsVerb(r) {
+						verbs = append(verbs, x)
 					}
-					if at := strings.LastIndexByte(s, ' '); i.Way == WayDouble && at >= 0 {
-						if slices.Contains(doubled, i.Phrase[0]) {
-							add(&options, s, weightSlang)
-						}
-						s = MatchCase(word, s[at+1:])
-					}
-					add(&options, s, weightIdiom)
+				}
+				if len(verbs) > 0 {
+					c.finite = !slices.ContainsFunc(verbs, func(x dict.Analysis) bool {
+						return !slices.Equal(x.Tags, []morph.Tag{{Form: "inf1"}})
+					})
 					break
 				}
 			}
 		}
-		if end == b && !slices.Contains(keep, lemma) {
-			for _, r := range readings {
-				var pos uint16
-				if rec, ok := ix.Rec(r.ID); ok {
-					pos = rec.Pos
-				}
-				if pos&morph.Adj != 0 && len(ix.AllForms(r.ID)) < 2 {
-					continue
-				}
-				for _, s := range f.Slang[lemma] {
-					f.offer(t, ix, lemma, word, pos, r, s, weightSlang, &options)
-				}
-				for _, s := range t.Synonyms[r.ID] {
-					f.offer(t, ix, lemma, word, pos, r, s, weightPlain, &options)
-				}
-				for _, s := range f.Near[lemma] {
-					f.offer(t, ix, lemma, word, pos, r, s, weightPlain, &options)
-				}
-				if len(options) < few {
-					for _, s := range append(slices.Clip(t.Synonyms[r.ID]), f.Slang[lemma]...) {
-						var further []string
-						for _, id := range ix.ByLemma(s) {
-							further = append(further, t.Synonyms[id]...)
-						}
-						further = append(further, f.Slang[morph.Norm(s)]...)
-						for _, x := range further {
-							if len(options) < few {
-								f.offer(t, ix, lemma, word, pos, r, x, weightPlain, &options)
-							}
-						}
-					}
-				}
-			}
-		}
-		orig := morph.Norm(text[a:end])
-		options = slices.DeleteFunc(options, func(o Choice) bool { return morph.Norm(o.Text) == orig })
-		slices.SortStableFunc(options, func(x, y Choice) int { return cmp.Compare(y.Weight, x.Weight) })
-		options = options[:min(len(options), maxOptions)]
-		if len(options) > 0 {
-			out = append(out, Swap{a, end, options})
-			done = end
+	}
+	for j := k - 1; j >= from; j-- {
+		w := morph.Norm(text[spans[j][0]:spans[j][1]])
+		if slices.Contains(negations, w) {
+			c.not = w
+			break
 		}
 	}
-	return out
+	for j := from; j < k; j++ {
+		if _, ok := toBe(morph.Norm(text[spans[j][0]:spans[j][1]])); ok {
+			c.being = true
+		}
+	}
+	return c
+}
+
+func closes(rest string) bool {
+	if rest == "" || strings.IndexByte(".!?;\n", rest[0]) >= 0 {
+		return true
+	}
+	rest, ok := strings.CutPrefix(rest, ",")
+	return hasAnyPrefix(rest, " ja ", " mutta ") || ok && !hasAnyPrefix(rest, " että ", " koska ", " joka ", " jotka ")
 }
 
 func hasAnyPrefix(s string, ps ...string) bool {
@@ -702,26 +764,17 @@ func hasAnyPrefix(s string, ps ...string) bool {
 	return false
 }
 
-func (f *Funny) Rewrite(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, text string, seed uint64) []Piece {
-	return newTeller(t, f.Quips, ix, ex, seed).tell(text, f.Swaps(t, ix, ex, text))
-}
-
 var toBeTags = map[string]string{
 	"olen": "pres.1sg", "olet": "pres.2sg", "on": "pres.3sg", "olemme": "pres.1pl", "olette": "pres.2pl",
 	"ovat": "pres.3pl", "olin": "past.1sg", "olit": "past.2sg", "oli": "past.3sg", "olimme": "past.1pl",
 	"olitte": "past.2pl", "olivat": "past.3pl", "olisin": "cond.1sg", "olisit": "cond.2sg",
-	"olisi": "cond.3sg", "olisimme": "cond.1pl", "olisivat": "cond.3pl",
+	"olisi": "cond.3sg", "olisimme": "cond.1pl", "olisitte": "cond.2pl", "olisivat": "cond.3pl",
+	"ollaan": "pres.pass", "oltiin": "past.pass",
 }
 
 func toBe(w string) (string, bool) {
 	t, ok := toBeTags[w]
 	return t, ok
-}
-
-func add(options *[]Choice, text string, weight uint32) {
-	if !slices.ContainsFunc(*options, func(o Choice) bool { return o.Text == text }) {
-		*options = append(*options, Choice{text, weight})
-	}
 }
 
 func inPerson(ix *dict.Index, w, possessive string) (string, bool) {

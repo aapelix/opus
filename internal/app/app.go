@@ -126,7 +126,7 @@ func Derive(dir string) error {
 	if err := blob.Write(filepath.Join(dir, "first.bin"), senses.BuildFirst(ss)); err != nil {
 		return err
 	}
-	w := Words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix, ss, ex), suggest.Build(ix, ss, ex)}
+	w := Words{thesaurus.New(ix, ss), thesaurus.NewFunny(ix), suggest.Build(ix, ss, ex)}
 	if err := writeGob(filepath.Join(dir, "words.gob"), w); err != nil {
 		return err
 	}

@@ -33,3 +33,25 @@ textarea {
 	text-decoration: underline dashed color-mix(in srgb, currentColor 35%, transparent);
 	text-underline-offset: 3px;
 }
+
+#style {
+	margin-top: 1rem;
+}
+
+summary {
+	width: fit-content;
+	cursor: pointer;
+}
+
+#style label {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 14rem) 4rem;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 0.5rem;
+}
+
+#style input {
+	width: 100%;
+	accent-color: currentColor;
+}

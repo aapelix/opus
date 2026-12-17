@@ -1,21 +1,26 @@
 const out = el('out');
-const FEW = 3;
+const knobs = [...document.querySelectorAll('#style input')];
+const SEEN = 'sana-seen';
+const STYLE = 'sana-style';
 let pieces = [];
 let nodes = [];
-let last = new Map();
-let told = new Set();
+let seen = [];
 let timer;
 let request;
 
-const shown = (p) => p.options[p.at]?.text ?? p.text;
+try {
+	seen = JSON.parse(localStorage.getItem(SEEN)) ?? [];
+	const kept = JSON.parse(localStorage.getItem(STYLE)) ?? {};
+	for (const k of knobs) k.value = kept[k.name] ?? 0;
+	el('style').open = knobs.some((k) => k.value !== '0');
+} catch {}
 
-function keepChance(p, near) {
-	const top = Math.max(...p.options.map((o) => o.weight));
-	return (top >= 10 ? 0.4 : top >= 5 ? 0.5 : 0.75) + (near ? 0.25 : 0);
-}
+const style = () => Object.fromEntries(knobs.map((k) => [k.name, k.valueAsNumber]));
+
+const shown = (p) => p.options[p.at] ?? p.text;
 
 function compose(ps) {
-	const words = ps.map((p) => (p.options.length ? shown(p) : p.text));
+	const words = ps.map(shown);
 	const at = (i) => words[i] ?? '';
 	const following = (i) => {
 		let j = i + 1;
@@ -23,44 +28,22 @@ function compose(ps) {
 		return j;
 	};
 	let trail = '';
-	let before = -1;
 	ps.forEach((p, i) => {
 		if (at(i) || !p.options.length) {
-			if (at(i)) {
-				trail = (trail + at(i)).slice(-40);
-				before = i;
-			}
+			trail = (trail + at(i)).slice(-40);
 			return;
 		}
 		let next = following(i);
 		if (next >= words.length) return;
-		const prev = at(before);
-		if ((before < 0 || /\s$/.test(prev)) && at(next).startsWith(' ')) {
-			words[next] = at(next).slice(1);
-			next = following(next - 1);
-		} else if (prev.endsWith(' ') && /^[.,!?;:)]/.test(at(next))) {
-			words[before] = prev.slice(0, -1);
+		if (!trail || /\s$/.test(trail)) {
+			words[next] = at(next).trimStart();
+			if (!at(next)) next = following(next);
 		}
-		if (next < words.length && (!trail.trim() || /[.!?]["”)]?\s*$/.test(trail))) {
+		if (next < words.length && (!trail.trim() || /[.!?…]["”)]?\s*$/.test(trail))) {
 			words[next] = at(next).charAt(0).toUpperCase() + at(next).slice(1);
 		}
 	});
 	return words;
-}
-
-function roll(p, near) {
-	const key = p.text && p.text.toLowerCase().replace(/p[aä]$/, '');
-	const before = key ? last.get(key) : undefined;
-	if (p.text && before !== p.options.length && Math.random() < keepChance(p, near)) {
-		p.at = p.options.length;
-		return key ? [key, p.at] : undefined;
-	}
-	const ways = p.options.map((o, i) => ({ at: i, weight: o.weight }));
-	if (key && before !== undefined && ways.length < FEW) ways.push({ at: ways.length, weight: 1 });
-	const others = ways.filter((w) => w.at !== before && !(p.text === '' && told.has(p.options[w.at]?.text ?? '')));
-	let left = Math.random() * others.reduce((sum, w) => sum + w.weight, 0);
-	p.at = (others.find((w) => (left -= w.weight) < 0) ?? others[0] ?? ways[0])?.at ?? 0;
-	return key ? [key, p.at] : undefined;
 }
 
 function refresh() {
@@ -77,7 +60,7 @@ function draw() {
 		const s = document.createElement('span');
 		s.role = 'button';
 		s.tabIndex = 0;
-		s.title = p.text ? `Alun perin: ${p.text}` : 'Lisätty';
+		s.title = p.text ? `Ilman vaihtoa: ${p.text}` : 'Lisäys';
 		s.onclick = () => {
 			p.at = (p.at + 1) % (p.options.length + 1);
 			refresh();
@@ -93,6 +76,13 @@ function draw() {
 	out.replaceChildren(...nodes);
 }
 
+function remember(told) {
+	seen = [...new Set([...told, ...seen])].slice(0, 300);
+	try {
+		localStorage.setItem(SEEN, JSON.stringify(seen));
+	} catch {}
+}
+
 function change(wait) {
 	clearTimeout(timer);
 	request?.abort();
@@ -106,24 +96,11 @@ function change(wait) {
 	timer = setTimeout(async () => {
 		request = new AbortController();
 		try {
-			const res = await post('/api/funny', { text, seed: Math.floor(Math.random() * 2 ** 32) }, request.signal);
-			const got = (await res.json()).map((p) => ({ ...p, at: 0 }));
-			status.textContent = got.some((p) => p.options.length) ? '' : 'Tästä ei keksitty mitään.';
-			const now = [];
-			let near = false;
-			for (const p of got) {
-				if (!p.options.length) {
-					if (/\S/.test(p.text)) near = false;
-					continue;
-				}
-				const r = roll(p, near && !!p.text);
-				if (r) now.push(r);
-				if (p.text) near = p.at < p.options.length;
-			}
-			last = new Map(now);
-			const added = got.filter((p) => p.options.length && !p.text).map(shown);
-			told = new Set([...added, ...[...told].slice(0, 20)]);
-			pieces = got;
+			const body = { text, seed: Math.floor(Math.random() * 2 ** 32), seen, ...style() };
+			const told = await (await post('/api/funny', body, request.signal)).json();
+			pieces = told.pieces;
+			status.textContent = pieces.some((p) => p.options.length) ? '' : 'Tästä ei keksitty mitään.';
+			remember(told.told ?? []);
 			draw();
 		} catch (error) {
 			if (error.name === 'AbortError') return;
@@ -136,6 +113,12 @@ function change(wait) {
 area.oninput = () => {
 	keep();
 	change(300);
+};
+el('style').oninput = () => {
+	try {
+		localStorage.setItem(STYLE, JSON.stringify(style()));
+	} catch {}
+	change(150);
 };
 el('again').onclick = () => change(0);
 el('copy').onclick = () => copy(compose(pieces).join(''));

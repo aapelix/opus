@@ -1,0 +1,581 @@
+[jälkeen ruoka]
+{Ruoka} ei osannut odottaa tätä.
+{Ruoka:ela} voisi sanoa paljonkin, mutta suu on täynnä.
+{Ruoka:par} ei ole koskaan liikaa, sanoi vatsa ennen iltaa.
+{Ruoka} on vastaus. Kysymys unohtui.
+Kilohinnasta vaietaan.
+Puolet jäi matkalle, siis suuhun.
+{Ruoka:par} pitäisi syödä kohtuudella. Kohtuutta ei ollut kaupassa.
+Ravintoympyrästä tuli taas ravintopiste.
+Laihdutus alkaa huomenna, kuten joka päivä.
+Parasta ennen -päiväys on lähinnä haaste.
+{Ruoka} katsoi ensin.
+Lautanen on tunnetusti vain suositus.
+Martat eivät hyväksyisi tätä, mutta Martat eivät olekaan täällä.
+{Ruoka:par} on kahdenlaista: syötyä ja piilotettua.
+Näin syntyvät legendat ja närästys.
+Reseptissä luki jotain aivan muuta.
+[jälkeen ruoka minä]
+En jakanut {ruoka:par} kenenkään kanssa. En myöskään kadu.
+Tämä ei ollut nälkää vaan luonteenpiirre.
+Vatsa kiitti. Vyö ei.
+Seisoin jääkaapin valossa ja mietin elämää. Sitten söin.
+[jälkeen ruoka rento]
+{Ruoka} naamaan ja menoksi.
+Ei mikään viiden tähden homma, mutta maha tuli täyteen.
+Ähky tuli, ja ihan syystä.
+[jälkeen ruoka juhlava]
+{Ruoka} on sivistyksen peruspilari, joskin hieman murea.
+Makuelämys oli sekin, eräänlainen.
+Jälkiruoasta päätetään erikseen.
+
+[jälkeen juoma]
+{Juoma} oli lasissa vain hetken.
+{Juoma:par} kului enemmän kuin oli tarkoitus myöntää.
+Lasi oli puoliksi täynnä. Sitten se ei ollut.
+{Juoma:ela} tulee viisaaksi, ainakin omasta mielestään.
+Ilman {juoma:par} tästä ei selvittäisi.
+Kolmas kuppi ei enää auta, mutta neljättä on silti kokeiltava.
+[jälkeen juoma minä]
+Yhden piti riittää. Yksi on joustava käsite.
+Kädet tärisivät enää vähän.
+[jälkeen juoma rento]
+{Juoma} upposi kuin vesi hanhen kurkkuun.
+
+[jälkeen eläin]
+{Eläin} kiistää kaiken.
+{Eläin} ei ole vieläkään pyytänyt anteeksi.
+{Eläin:gen} mielipidettä ei kysytty, mutta se tuli silti.
+{Eläin:ela} ei tiedä, onko se viisas vai tyhjä katseensa takana.
+{Eläin} tuijotti seinää niin kuin seinä olisi ollut sille velkaa.
+(Kysyttäessä {eläin} nuoli itseään.)
+{Eläin:all} maksetaan tästä ruokaa ja asunto.
+Talossa asuu yksi järkevä olento, ja se on {eläin}.
+{Eläin} tiesi tämän koko ajan.
+{Eläin} on kotona ainoa, jolla ei ole töitä eikä huonoa omaatuntoa.
+Jos {eläin} osaisi puhua, se valittaisi.
+{Eläin:gen} ilme kertoi kaiken eikä mitään.
+Toisin kuin ihmisillä, {eläin:ade} on suunnitelma.
+{Eläin} lähti paikalta hitaasti, arvokkaasti ja väärään suuntaan.
+[jälkeen eläin ruoka]
+{Eläin} pyyhki suupielensä ja vetosi nälkään.
+{Ruoka:ela} ei jäänyt todisteita, paitsi {eläin:gen} viikset.
+Teoriassa {eläin} on ruokavaliolla.
+Syyllinen löytyi helposti: {eläin} oli {ruoka:gen} muotoinen.
+{Ruoka} oli kuulemma jo valmiiksi syöty, kun {eläin} tuli paikalle.
+[jälkeen eläin minä]
+Keskustelin {eläin:gen} kanssa vakavasti. {Eläin} nukahti.
+Yritin katsoa tiukasti. {Eläin} katsoi tiukemmin.
+[jälkeen eläin rento]
+{Eläin} ei ollut moksiskaan.
+{Eläin} vaan tollotti.
+[jälkeen eläin juhlava]
+{Eläin} pidättää itsellään oikeuden olla kommentoimatta.
+{Eläin:gen} käytöksessä on toivomisen varaa, mikä todettiin yksimielisesti.
+
+[jälkeen kulkuneuvo]
+{Kulkuneuvo} oli eri mieltä suunnasta.
+{Kulkuneuvo:ine} haisi märkä villa ja luovuttaminen.
+Aikataulu on kaunokirjallisuutta.
+{Kulkuneuvo:all} ei kannata puhua kovaa, se loukkaantuu ja piiputtaa.
+Perille pääsee aina, mutta ei aina samana päivänä.
+Matka taittui. Niin meinasi taittua hermokin.
+{Kulkuneuvo} piti ääntä, jota ei löydy käsikirjasta.
+Takapenkillä joku söi kananmunaa. Sellaista ei unohda.
+Navigaattori huokaisi ensimmäisen kerran ääneen.
+Vilkku on nähtävästi lisävaruste.
+[jälkeen kulkuneuvo odotus]
+Taulussa luki kolme minuuttia. Se on lukenut siinä jo varttitunnin.
+Siinä ajassa olisi ehtinyt kävellä, mutta nyt se oli jo periaatekysymys.
+[jälkeen kulkuneuvo kiire]
+Kello ei jousta, eikä {kulkuneuvo}.
+[jälkeen kulkuneuvo rento]
+{Kulkuneuvo} kulki kuin mummo mäessä.
+
+[jälkeen laite]
+{Laite} teki parhaansa, eikä se riittänyt.
+{Laite} vaatii päivityksen. Niin vaatisi omistajakin.
+{Laite} toimi moitteettomasti siihen asti, kunnes sitä tarvittiin.
+{Laite} aistii kiireen ja hidastaa.
+Käyttöohje on {14|22|31} kielellä, eikä mikään niistä auta.
+Sammuttaminen ja uudelleen käynnistäminen toimii kaikkeen muuhun paitsi elämään.
+Takuu päättyi tietenkin eilen.
+Akkua jäljellä {2|3|4} prosenttia, toivoa vähemmän.
+{Laite} piippasi. Kukaan ei tiedä miksi, eikä kukaan uskalla kysyä.
+Salasana oli väärin. Uusi salasana ei saa olla sama kuin vanha.
+[jälkeen laite minä]
+Puhuin laitteelle ensin kauniisti. Sitten en enää.
+Painoin kaikkia nappeja. Yhtä kahdesti, ihan periaatteesta.
+
+[jälkeen kaluste]
+{Kaluste} on nähnyt pahempaakin.
+{Kaluste} ei tuomitse.
+{Kaluste:ine} on muhkura, joka muistaa kaiken.
+{Kaluste:gen} alta löytyi kolikko, pölyä ja yksi nuoruudenunelma.
+Pikkuvarvas löytää {kaluste:gen} pimeässäkin.
+{Kaluste} tuli koottavana. Niin tuli avioerokin.
+
+[jälkeen huone]
+{Huone:all} ei ole tehty mitään vuosiin, ja sen huomaa.
+{Huone:ine} on oma ilmastonsa ja todennäköisesti myös oma eliöstönsä.
+{Huone} näytti siltä, että siellä oli ajateltu liikaa.
+{Huone:ill} mentiin asialla. Asia unohtui kynnykselle.
+
+[jälkeen vaate]
+{Vaate} oli muodissa viimeksi, kun markka kellui.
+{Vaate} on kutistunut kaapissa. Muuta selitystä ei ole.
+{Vaate:ine} on reikä, mutta se on hyvässä paikassa.
+Pesulapussa on {5|6|7} merkkiä, joista yksikään ei tarkoita mitään.
+{Vaate} löytyy aina sieltä, mistä sitä ei viitsinyt etsiä.
+{Vaate:gen} pari lähti kiertämään maailmaa.
+
+[jälkeen ihminen]
+{Ihminen} ei ole tiettävästi lukenut tätä.
+{Ihminen} nyökkäsi sillä tavalla, josta ei tiedä, kuunteliko.
+{Ihminen:ela} on kaksi versiota, ja toinen on hiljaa.
+{Ihminen} tarkoitti varmaan hyvää. Se selittää kaiken.
+{Ihminen} muistaa asian toisin ja väärin.
+{Ihminen:gen} ilmeestä olisi voinut keittää sopan.
+{Ihminen} yritti näyttää siltä, että tämä oli suunniteltu.
+Täydellisessä maailmassa {ihminen} olisi vaiti.
+{Ihminen} sanoi vielä jotain, mutta siihen kohtaan osui onneksi rekka.
+Kukaan ei tunnusta kutsuneensa {ihminen:par}.
+{Ihminen:ade} on tähän oma teoriansa. Se kestää puoli tuntia.
+[jälkeen ihminen minä]
+{Ihminen} katsoi minua niin kuin minä olisin tehnyt jotain. No, olin.
+En väittänyt vastaan. Väitin sitten kotona peilille.
+
+[jälkeen perhe]
+Sukua ei voi valita, mutta puhelimen voi laittaa äänettömälle.
+Asiasta puhutaan vielä ensi jouluna, ja sitä seuraavana.
+Suvussa tätä ominaisuutta kutsutaan luonteeksi.
+Omena ei putoa kauas puusta, mutta pomppii ikävästi.
+Perheneuvottelu päättyi tasan: kaikki hävisivät.
+[jälkeen perhe ruoka]
+Suku kokoontuu syömään ja lähtee loukkaantuneena. Se on perinne.
+
+[jälkeen kauppa]
+Ostoslistalla oli kolme asiaa. Yksikään niistä ei päätynyt kassiin.
+Kuitti on yhtä pitkä kuin kadunpätkä.
+Jono valittiin huolella. Se oli väärä.
+Muovikassi maksaa nykyään saman kuin muovikassillinen ennen.
+Bonusta kertyi {11|14|23} senttiä. Vaurastuminen alkaa jostain.
+Tarjouksessa säästää sitä enemmän, mitä vähemmän tarvitsee.
+Poistuttiin mukana kaikkea paitsi se, mitä lähdettiin hakemaan.
+[jälkeen kauppa minä]
+Kassa kysyi, onko kaikki hyvin. Hänellä oli viisi sekuntia aikaa, joten sanoin että on.
+Ostin myös kynttilän. En tiedä, kuka minusta on tullut.
+[jälkeen kauppa rento]
+Tili kiljaisi, mutta kortti vinkui läpi.
+
+[jälkeen paikka]
+{Paikka} on siitä hyvä paikka, että sieltä pääsee pois.
+{Paikka:ine} tuoksuu aina samalta, eikä kukaan sano sitä ääneen.
+{Paikka} oli vielä pystyssä, mikä yllätti monet.
+{Paikka:ela} on jäänyt eloon lähes jokainen.
+
+[jälkeen luonto]
+{Luonto} oli siinä ennenkin eikä tehnyt siitä numeroa.
+{Luonto:ine} ei ole kuuluvuutta, mikä on sen paras puoli.
+Hyttyset pitivät tilaisuutta onnistuneena.
+Luonto on lähellä, usein sukassa.
+{Luonto} ei kysynyt mitään. Siksi siellä käydään.
+Raitista ilmaa oli tarjolla enemmän kuin kukaan pyysi.
+
+[jälkeen sää]
+Sääennuste lupasi ihan muuta, kuten aina.
+Ilma oli sellainen, ettei siitä kehdata puhua edes hississä.
+Pukeutuminen meni väärin molempiin suuntiin.
+Kesä on tänä vuonna tiistaina.
+Suomessa on neljä vuodenaikaa, ja ne osuivat kaikki samaan iltapäivään.
+Sää ei ole huono, sillä on vain huono maine. Ja syystä.
+Taivas näytti siltä, että sillä olisi ollut asiaa.
+[jälkeen sää minä]
+Sukat luovuttivat ensin. Sitten minä.
+Kastuin paikoista, joita en tiennyt minulla olevan.
+[jälkeen sää rento]
+Keli oli suoraan sanottuna syvältä.
+
+[jälkeen työ]
+Asiasta sovittiin uusi palaveri, jossa sovitaan palaverista.
+Kukaan ei tiennyt, kenen vastuulla se on, joten kaikki nyökkäsivät.
+Lopputulos oli kalvo, jossa on nuoli ylöspäin.
+Työ tekijäänsä neuvoo, mutta ei kuuntele itse.
+Tähän olisi riittänyt yksi sähköposti tai yksi huokaus.
+Tauko oli päivän tuottavin osuus.
+Työhyvinvoinnista tulee kysely. Vastauksia ei lueta.
+Deadline meni ohi ja vilkutti.
+[jälkeen työ minä]
+Nyökkäsin kokouksessa väärässä kohdassa, ja nyt vedän projektia.
+Näytin kiireiseltä. Se vei koko päivän.
+[jälkeen työ rento]
+Hommat seisoo, mutta palkka juoksee. Kävelee ainakin.
+[jälkeen työ juhlava]
+Asia jätettiin pöydälle, missä se on edelleen.
+
+[jälkeen raha]
+Raha ei tuo onnea, mutta lasku tuo surun.
+Summa pyöristettiin ylöspäin, kyynel alaspäin.
+Säästöön jäi opetus.
+Sijoitusneuvoja neuvoisi istumaan alas.
+Rahat riittävät kuun loppuun, kunhan kuu loppuu {torstaina|kahdeksas päivä|huomenna}.
+[jälkeen raha minä]
+Katsoin tilin saldoa. Saldo katsoi pois.
+
+[jälkeen politiikka]
+Asia on nyt hyvissä käsissä, joten siihen palataan kymmenen vuoden päästä.
+Kaikki osapuolet ilmoittivat voittaneensa.
+Työryhmä asetetaan. Työryhmä istuu. Työryhmä on yhä siellä.
+Kansaa kuultiin, mutta linja oli huono.
+Päätös tehtiin yksissä tuumin ja kolmessa eri suunnassa.
+Vastuu kannettiin ulos salista.
+Lehdistötilaisuudessa vastattiin johonkin, mitä ei kysytty.
+[jälkeen politiikka juhlava]
+Valmistelua jatketaan virkatyönä, siis toistaiseksi ei mitenkään.
+[jälkeen politiikka rento]
+Puhetta riitti, järkeä piti lainata naapurista.
+
+[jälkeen koulu]
+Tästä tulee kokeeseen juuri se osa, joka jäi lukematta.
+Koira olisi syönyt läksyt, mutta silläkin on rajansa.
+Oppia ikä kaikki, unohtaa yhdessä yössä.
+Sivistys karttui noin {kolmeksi|neljäksi} vartiksi.
+[jälkeen urheilu]
+Hiki tuli jo kengännauhoista.
+Pohje ilmoitti eroavansa.
+Kunto nousi. Se nousi ja lähti.
+Vastustaja oli parempi, mutta selitykset olivat omaa luokkaansa.
+Palautusjuoma nautittiin varmuuden vuoksi etukäteen.
+Liikunta pidentää elämää, ainakin se tuntuu siltä.
+[jälkeen uni]
+Uni tuli heti, kun piti herätä.
+Tyyny kuunteli, koska sillä ei ollut vaihtoehtoa.
+Torkku on lyhyt uni, joka kestää puolille päivin.
+Herätyskello on keksinnöistä julmin.
+Unessa kaikki meni hyvin, mikä olisi pitänyt ymmärtää varoitukseksi.
+[jälkeen uni minä]
+Makasin hereillä ja mietin, mitä sanoin vuonna {2009|2011|2014}.
+Päätin nousta ajoissa. Päätös oli hyvä. Toteutus ei.
+[jälkeen siivous]
+Pöly laskeutui. Sitten se laskeutui takaisin samaan paikkaan.
+Sotku on järjestys, jota muut eivät ymmärrä.
+Siivotusta kohdasta näkee nyt, miltä muualla pitäisi näyttää.
+Imurin alle jäi todennäköisesti jotain tärkeää.
+Kaikki mahtui kaappiin, kunhan ovea ei avata enää koskaan.
+[jälkeen siivous minä]
+Siirsin tavarat paikasta A paikkaan sänky.
+[jälkeen terveys]
+Netin mukaan vaihtoehtoja on kaksi: allergia tai kuolema.
+Vaiva meni ohi heti odotushuoneessa, kuten vaivoilla on tapana.
+Buranaa, lepoa ja marttyyrin ääni.
+Lääkäri kysyi, montako annosta viikossa. Kaikki valehtelevat siinä kohdassa.
+Elimistö on ihmeellinen. Se keksii aina uuden paikan, johon sattuu.
+[jälkeen juhla]
+Juhlat olivat onnistuneet: kukaan ei muista mitään, ja sohva on rikki.
+Kakkua jäi, ystäviä vähemmän.
+Puhe kesti {12|17|25} minuuttia. Asiaa oli kolme sanaa.
+Lahja oli hyödyllinen, siis pettymys.
+Viimeinen vieras lähti, kun valot sammutettiin kolmannen kerran.
+[jälkeen matka]
+Laukkuun pakattiin kaikki paitsi se tärkein.
+Maailma avartuu, jalat turpoavat.
+Kotiin palattiin lepäämään lomasta.
+Valokuvissa kaikki näyttävät onnellisilta. Kuvia otettiin {40|60|90}.
+[jälkeen rakkaus]
+Rakkaus on sokea, mutta kuulo toimii yllättävän hyvin.
+Romantiikka kesti siihen asti, kun puhuttiin tiskeistä.
+Sydän hakkasi. Tai sitten se oli yläkerran remontti.
+Tunteista puhuttiin suomalaisittain, siis lumen määrästä.
+[jälkeen kulttuuri]
+Taide herätti kysymyksiä, kuten missä täällä on vessa.
+Loppu jäi avoimeksi. Niin jäi suukin.
+Kriitikko antaisi tälle kolme tähteä ja pitkän katseen.
+Joku itki. Joku muu rapisteli karkkipussia.
+[jälkeen kiire]
+Hitaammin olisi ehtinyt paremmin, mutta kenellä siihen on aikaa.
+Kiire loppui heti, kun oli liian myöhäistä.
+Minuutti on yllättävän lyhyt, jos sen käyttää avainten etsimiseen.
+[jälkeen odotus]
+Odottavan aika on pitkä, ja tuoli on kova.
+Siinä ajassa olisi oppinut viroa.
+Jono liikahti. Se oli vain tuuli.
+Parta ehti kasvaa, myös niille joilla sitä ei ole.
+[jälkeen viesti]
+Viesti luettiin. Siihen ei vastattu. Kaikki tietävät sen.
+Vastaus tuli: ”ok”. Sitä on nyt tulkittu {kaksi|neljä} päivää.
+Asia olisi selvinnyt puhelulla, mutta niin epätoivoisia ei vielä oltu.
+Kolme pistettä ilmestyi ruutuun ja katosi. Samoin toivo.
+[jälkeen hukassa]
+Se löytyy sitten, kun tilalle on ostettu uusi.
+Viimeksi se oli siinä, missä se aina on. Siellä se ei ole.
+Kadonneet tavarat asuvat kaikki samassa paikassa ja pitävät siellä hauskaa.
+[jälkeen hukassa minä]
+Etsin samasta paikasta {neljä|seitsemän} kertaa, jos se vaikka häpeäisi.
+[jälkeen rikki]
+Se oli ehjä, kunnes se ei ollut.
+Korjausohje alkoi sanoilla ”hanki uusi”.
+Ilmastointiteippi pitää maailman koossa, mutta tämän kanssa sekin epäröi.
+Ääni oli kallis.
+Nyt siinä on kaksi osaa enemmän kuin ennen.
+[jälkeen viha]
+Verenpaine kävi katsomassa maisemia.
+Asiasta päätettiin olla hiljaa erittäin äänekkäästi.
+Ovi paiskattiin. Ovi oli automaattinen, joten se kesti hetken.
+Kymmeneen laskeminen auttaa. Tällä kertaa laskettiin neljäänsataan.
+[jälkeen viha minä]
+Hengitin syvään. Hengitin vielä syvemmin. Nyt huimaa, ja suututtaa silti.
+[jälkeen koti]
+Koti on siellä, missä tiskit odottavat.
+Koti on paikka, jossa saa olla oma itsensä, valitettavasti.
+Naapurikin kuuli, mutta esitti tv:tä.
+Oma koti kullan kallis, sanoi pankki.
+[jälkeen paha]
+Tästä toivutaan, mutta siitä jää jälki tapettiin.
+Huonomminkin olisi voinut mennä, mutta siihen olisi tarvittu hakija ja lupa.
+Elämä opettaa, mutta numerot se antaa heti.
+Murphy lähetti terveisiä.
+Tämäkin kääntyy vielä voitoksi, ehkä jonkun muun.
+Hopeareunusta etsitään yhä taskulampun kanssa.
+Positiivista on se, että tämäkin loppuu joskus.
+[jälkeen paha minä]
+Pidin ilmeeni. Se putosi vasta portaissa.
+Kerron tästä vielä hauskan tarinan. En tänä vuonna.
+[jälkeen paha rento]
+Meni syteen, saveen ja vähän sukkaankin.
+[jälkeen paha juhlava]
+Tapahtunutta voidaan pitää valitettavana, ja pidetäänkin.
+[jälkeen hyvä]
+Hetken kaikki oli hyvin, mikä herätti epäilyksiä.
+Ilo oli aito, ainakin siihen asti kun joku kysyi syytä.
+Suomalaisittain tätä kutsutaan sanalla ”ihan kiva”.
+Tästä joudutaan vielä maksamaan, mutta ei tänään.
+Suupielissä havaittiin liikettä.
+[jälkeen hyvä minä]
+Melkein hymyilin. Onneksi kukaan ei nähnyt.
+[jälkeen hyvä rento]
+Siis ihan sairaan hyvä meininki.
+
+[jälkeen kuolema]
+Elämä on lyhyt, mutta tämä oli jo liioittelua.
+Kahvit juodaan joka tapauksessa.
+Kiire loppui ainakin.
+Enää ei tarvitse miettiä, mitä laittaisi päälle.
+Viikatemies ei varaa aikaa etukäteen. Se on huonoa palvelua.
+Voileipäkakku on jo tilattu, {katkarapuja|savukalaa} ja surua.
+Lähtö oli äkillinen, ja tiskit jäivät.
+Asiasta ei ole valitusoikeutta.
+Perikunta on jo mitannut sohvan.
+Kukkakauppias kiittää.
+Hautapaikka on rauhallinen, naapurit hiljaisia.
+Eläkettä ehti kertyä, mutta ei kulua.
+Tähän vaivaan ei auta enää edes Burana.
+Se on sitten siinä, kirjaimellisesti.
+Muistopuheessa kehutaan. Ajoissa olisi voinut kehua.
+Kirjastokirjat jäivät palauttamatta. Sakko juoksee ikuisuuteen.
+Kanta-asiakaspisteet menivät hukkaan.
+Salasanoja ei saatu. Netflix jatkuu ikuisesti.
+Hammaslääkäriaika peruttiin, joten jotain hyvääkin.
+Huonommastakin on noustu, mutta ei tästä.
+[jälkeen kuolema rento]
+Sinne meni, eikä edes heippaa sanonut.
+Kaikkia ei ole tehty kestämään.
+Seuraava kierros juodaan sitten vainajan piikkiin.
+[jälkeen kuolema juhlava]
+Poismeno tapahtui ilman asianmukaista ilmoitusta.
+Osanotot otetaan vastaan arkisin yhdeksästä neljään.
+Iäisyyspalvelut laskuttavat erikseen.
+[jälkeen kuolema törkeä]
+Viimeiset sanat olivat ilmeisesti pieru.
+Ei se ilmeestä heti huomannut, perkele.
+
+[jälkeen kysymys]
+Vastauksen voi kirjoittaa lapulle ja syödä.
+Vastauksia on kaksi, ja molemmat ovat väärin.
+Kysyn kaverin puolesta.
+Oikea vastaus palkitaan hiljaisuudella.
+Ei tarvitse vastata heti. Tai no, tarvitsee.
+[jälkeen käsky]
+Helpommin sanottu kuin tehty, siksi se sanottiin.
+Tämän osaa kuka tahansa, joten ei paineita.
+Kuulostaa helpolta. Siihen se sitten yleensä kaatuu.
+Jos jotain menee pieleen, näytä siltä, että niin oli tarkoitus.
+Väärinkin sen voi tehdä, mutta siihen on jo tekijänsä.
+[jälkeen käsky ruoka]
+{Ruoka} aistii pelon.
+Viiniä voi lisätä. Ruokaankin.
+Sormet pidetään tässä vaiheessa mielellään tallessa.
+Maista välillä. Maista uudestaan. Nyt sitä on puolet.
+Jos kärähtää, sano että se on karamellisoitu.
+Tässä kohdassa ohjevideolla kaikki näytti helpolta.
+Palohälytin ilmoittaa, kun on valmista.
+[jälkeen toteamus]
+Tämä on mitattu, mutta mitta katosi.
+Asiaa ei tarvitse ymmärtää, riittää kun nyökkää.
+Tähän kohtaan kuuluisi musiikkia.
+Siitä voisi tehdä elokuvan, mutta sitä ei pidä tehdä.
+Joku on tästäkin tehnyt gradun.
+Tilastollisesti näin käy joka {kolmas|seitsemäs} {tiistai|torstai}.
+Faktat on tarkistettu kerran, silmät kiinni.
+Puolet tästä on totta, ja toinenkin puoli.
+Tunnelma oli kuin hississä, joka ei liiku.
+Naapuripöydässä laskettiin haarukka alas.
+Siitä olisi voinut jäädä kuvakin, mutta kukaan ei kehdannut.
+Kaikki menee niin kuin suunniteltiin, paitsi että ei suunniteltu.
+Tähän vedotaan vielä oikeudessa.
+Ruotsissa tämä olisi hoidettu keskustelemalla.
+Kukaan ei taputtanut.
+Näin on käynyt ennenkin, eikä siitäkään opittu mitään.
+Tästä voi jokainen ottaa opikseen tai olla ottamatta.
+Asialla on kaksi puolta, ja molemmat ovat takapuolia.
+Fysiikan laeilla on tähän oma selityksensä, mutta se on tylsä.
+Suomessa on {5,5|5,6} miljoonaa ihmistä, ja juuri tässä kävi näin.
+Todisteita on, mutta ne ovat noloja.
+[jälkeen toteamus mennyt]
+Historia ei tule muistamaan tätä.
+Jälkeenpäin ajatellen se oli virhe. Etukäteen ajatellen myös.
+Paikalla olleet ovat sopineet, ettei tästä puhuta.
+Suunnitelma oli toinen, mutta se oli huonompi.
+Silloin se tuntui vielä järkevältä.
+[jälkeen toteamus minä]
+Äiti varoitti tästä.
+En ole ylpeä, mutta en ole oppinutkaan mitään.
+Esitin, että näin oli tarkoitus.
+Tätä ei kerrota ansioluettelossa.
+[jälkeen toteamus rento]
+Semmosta se on.
+Ei siinä sitten auttanut kuin jatkaa.
+Että näin meillä.
+[jälkeen toteamus juhlava]
+Mainittakoon tämä vain täydellisyyden vuoksi.
+Tieteellistä selitystä odotetaan edelleen.
+Jälkipolvet päättäkööt, oliko se viisasta.
+Seikkaa ei sovi vähätellä eikä varsinkaan liioitella.
+
+[jälkeen ruoka törkeä]
+{Ruoka} tulee takaisin vielä ennen aamua, ja silloin ei naurata vessaakaan.
+Seuraukset kuuluivat housuista jo iltapäivällä.
+[jälkeen eläin törkeä]
+{Eläin} pieraisi ja poistui paikalta voittajana.
+[jälkeen sää törkeä]
+Ilma oli kuin märkä perse.
+[jälkeen työ törkeä]
+Paskaa tuli, mutta aikataulussa.
+[jälkeen politiikka törkeä]
+Päätös haisi, ja kaikki katsoivat vierustoveria.
+[jälkeen rikki törkeä]
+Paskaksi meni, ja vieläpä kerralla.
+[jälkeen viha törkeä]
+Perkele sanottiin {kolme|seitsemän} kertaa, joka kerta eri painolla.
+[jälkeen paha törkeä]
+Että voi yhdellä ihmisellä olla paska tuuri.
+Elämä potkaisi perseelle, ja sillä oli uudet kengät.
+[jälkeen hyvä törkeä]
+Kerrankin jokin ei mennyt päin persettä.
+[jälkeen toteamus törkeä]
+Ei siitä sen enempää, perkele.
+Joku päästi pierun. Se tuntui sopivalta.
+Näin se paska taas valui alamäkeen.
+[jälkeen urheilu törkeä]
+Perse tuli kipeäksi jo pelkästä ajatuksesta.
+[jälkeen kulkuneuvo törkeä]
+{Kulkuneuvo:ine} joku pieraisi, ja ikkuna oli jumissa.
+
+[ennen toteamus]
+Ja sitten se paras osa.
+Tässä kohtaa olisi voinut vielä perääntyä.
+Istukaa.
+Tähän asti kaikki oli vielä selitettävissä.
+[ennen toteamus rento]
+No niin, pitäkää hatusta kiinni.
+[ennen toteamus juhlava]
+Siirrytään itse asiaan.
+
+[johdanto]
+Usko tai älä, mutta
+Kuten arvata saattaa,
+Totuuden nimissä on sanottava, että
+Ei siinä mitään, mutta
+Olkoon tämä varoitus muille:
+Tiivistetysti:
+Kenenkään pyytämättä
+[johdanto mennyt]
+Sitten kävi niin, että
+Eikä aikaakaan, kun
+Siinä ennen kuin kukaan ehti estää,
+Vastoin kaikkea järkeä
+[johdanto rento]
+Siis kuulkaa,
+Ei vitsi,
+Hei oikeesti,
+[johdanto juhlava]
+Mainittakoon, että
+Merkille pantavaa on, että
+Kaikella kunnioituksella:
+
+[paluu]
+{Ruoka:ela} ei puhuta enää.
+Ja se {eläin} nukkuu tyytyväisenä edelleen.
+{Laite} on muuten yhä samassa tilassa.
+Ja {kulkuneuvo} meni menojaan.
+{Vaate} on yhä teillä tietymättömillä.
+{Ihminen} ei ole vieläkään toipunut.
+Siihen {kaluste:ill} ei ole sittemmin koskettu.
+{Paikka} on tästä huolimatta edelleen auki.
+{Ihminen} väittää muuten yhä, ettei ollut paikalla.
+{Juoma} auttaisi nyt.
+Muistatteko vielä sen {ruoka:gen}? Se muistaa teidät.
+Ja jossain {eläin} suunnittelee jo seuraavaa.
+
+[pila]
+Naapuri porasi. || Naapuri porasi yhä. || Naapuri lopetti. Hiljaisuus oli jotenkin pahempi.
+Jossain haukkui koira. || Koira haukkui nyt lähempänä. || Koira oli ovella ja sillä oli asiaa.
+Alkoi tehdä mieli pullaa. || Pulla ei lähtenyt mielestä. || Pullaa ei ollut.
+Lamppu välkkyi. || Lamppu välkkyi uudestaan. || Lamppu sammui. Se oli varmaan viisainta.
+Jokin haisi. || Haju voimistui. || Se oli biojäte. Se on aina biojäte.
+Puhelin soi. || Puhelin soi taas. || Se oli väärä numero, mutta juteltiin silti.
+Ikkunan takana istui varis. || Varis oli edelleen siinä. || Varis pudisti päätään ja lähti.
+Kahvi jäähtyi. || Kahvi oli nyt kylmää. || Kahvi juotiin silti.
+Tästä ei tehdä numeroa. || Vielä ei ole tehty numeroa. || Numero on {seitsemän|neljätoista}.
+
+[loppu]
+Loppu on historiaa, eikä kovin hyvää sellaista.
+Kiitos ja anteeksi.
+Tämän enempää ei ole, vaikka kuinka selaisi.
+Siihen se sitten päättyi, eikä kukaan huomannut.
+Jos jäi kysyttävää, niin jääköön.
+Lopputekstit voi jättää katsomatta.
+Että sellaista.
+Opetus: ei ole.
+Jatkoa seuraa, valitettavasti.
+Siinäpä se. Voitte palata omiin ongelmiinne.
+Kaikki yhtäläisyydet todellisuuteen ovat todellisuuden vika.
+Ja he elivät elämänsä jokseenkin loppuun asti.
+Tarinan sankari on yhä hakusessa.
+[loppu minä]
+Muuten kuuluu ihan hyvää.
+Huomenna yritän uudestaan, tai sitten en.
+Tämän jälkeen en vastaa kysymyksiin.
+[loppu eläin]
+Viimeisen sanan sai {eläin}, kuten aina.
+[loppu ruoka]
+Onko kellään muulla nälkä?
+[loppu kuolema]
+Lepo tuli tarpeeseen.
+Kukkien sijasta toivotaan käteistä.
+[loppu hyvä]
+Loppu hyvin, kaikki epäilyttävää.
+[loppu rento]
+Se siitä sitten.
+Morjens.
+[loppu juhlava]
+Näin on ja näin pysyköön, ellei toisin ilmoiteta.
+[loppu törkeä]
+Ja perse edellä kohti huomista.
+
+[toisto]
+kyseinen
+kuuluisa
+legendaarinen
+[toisto juhlava]
+mainittu
+asianomainen

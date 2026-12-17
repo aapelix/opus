@@ -4,590 +4,473 @@ import (
 	"cmp"
 	"slices"
 	"strings"
-	"unicode/utf8"
 
 	"sana/internal/corpus"
 	"sana/internal/dict"
 	"sana/internal/morph"
 )
 
-var (
-	joints = []string{
-		"ja", "mutta", "koska", "että", "kun", "jos", "vaikka", "sekä", "tai", "vaan", "joka", "jotka",
-		"jossa", "jonka", "eikä", "kunnes", "jotta", "kuin", "eli", "sillä", "niin",
-	}
-	questions = []string{
-		"kuka", "mikä", "mitä", "missä", "mihin", "mistä", "miksi", "miten", "milloin", "kuinka", "onko",
-		"kumpi", "kenen",
-	}
-	negative  = []string{"en", "et", "ei", "emme", "ette", "eivät"}
-	toBeWords = []string{
-		"olen", "olet", "on", "olemme", "olette", "ovat", "olin", "olit", "oli", "olimme", "olitte", "olivat",
-	}
-	dull = []string{
-		"olla", "tulla", "mennä", "saada", "pitää", "voida", "tehdä", "ottaa", "antaa", "sanoa", "panna",
-		"hyvä", "paha", "oma", "iso", "pieni", "uusi", "vuosi", "asia", "käydä", "jäädä", "haluta",
-	}
-)
-
-type unit struct {
-	piece Piece
-	key   string
-	gap   string
+type Request struct {
+	Text   string   `json:"text"`
+	Seed   uint64   `json:"seed"`
+	Seen   []uint32 `json:"seen"`
+	Amount int      `json:"amount"`
+	Tone   int      `json:"tone"`
+	Rude   int      `json:"rude"`
 }
 
-type verbKind struct {
-	third, past, plural bool
+type Telling struct {
+	Pieces []Piece  `json:"pieces"`
+	Told   []uint32 `json:"told"`
 }
 
 type teller struct {
-	t            *Thesaurus
-	quips        map[string][]Quip
-	ix           *dict.Index
-	ex           *corpus.Examples
-	seed         uint64
-	used         map[string]bool
-	count        map[string]int
-	history      []map[string]bool
-	sinceProverb int
+	t                    *Thesaurus
+	ix                   *dict.Index
+	ex                   *corpus.Examples
+	own, rest            []Lexicon
+	dark                 Lexicon
+	amount               int
+	tone                 string
+	crude, clean, strict bool
+	seed                 uint64
+	past                 bool
+	used                 map[string]bool
+	seen                 map[uint32]int
+	told                 []uint32
+	topicUse             map[string]int
+	chosen               map[string]string
+	met                  map[string]int
+	again                int
+	calm                 bool
 }
 
-type Quip struct {
-	Old  bool
-	Text string
-}
-
-func quips(ix *dict.Index, ex *corpus.Examples) map[string][]Quip {
-	out := map[string][]Quip{}
-	r := &teller{ix: ix, ex: ex}
-	ex.Each(func(lemma string, i int) {
-		x := ex.Ex(i)
-		old := corpus.FromOldBooks(x.Source)
-		if !old && !(strings.HasPrefix(x.Source, "Aleksis Kivi") && strings.Contains(x.Source, "), ")) {
-			return
+var knownTopics = func() map[string]bool {
+	out := map[string]bool{}
+	for _, of := range topics {
+		for _, t := range of {
+			out[t] = true
 		}
-		text := strings.ReplaceAll(x.Text, "**", "")
-		if morph.Runes(text) > 70 || strings.ContainsAny(text, "\"”»;:") || strings.HasPrefix(x.Source, "Raamattu") || !r.readable(text) {
-			return
-		}
-		l := morph.Norm(lemma)
-		out[l] = append(out[l], Quip{old, text})
-	})
+	}
 	return out
-}
+}()
 
-func newTeller(t *Thesaurus, quips map[string][]Quip, ix *dict.Index, ex *corpus.Examples, seed uint64) *teller {
-	return &teller{t: t, quips: quips, ix: ix, ex: ex, seed: seed, used: map[string]bool{}, count: map[string]int{}, sinceProverb: 2}
-}
-
-func (r *teller) random(n int) int {
-	r.seed += 0x9e3779b97f4a7c15
-	z := r.seed
-	z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9
-	z = (z ^ (z >> 27)) * 0x94d049bb133111eb
-	return int((z ^ (z >> 31)) % uint64(max(n, 1)))
-}
-
-func (r *teller) tell(text string, swaps []Swap) []Piece {
-	type said struct {
-		lead     string
-		units    []unit
-		original string
-		ok       bool
+func (f *Funny) Rewrite(t *Thesaurus, ix *dict.Index, ex *corpus.Examples, q Request) Telling {
+	r := &teller{
+		t: t, ix: ix, ex: ex, seed: q.Seed,
+		used: map[string]bool{}, seen: map[uint32]int{}, topicUse: map[string]int{}, chosen: map[string]string{}, met: map[string]int{},
 	}
-	var all []said
-	for _, s := range sentences(text) {
-		var own []Swap
-		for len(swaps) > 0 && swaps[0].From < s[1] {
-			own = append(own, swaps[0])
-			swaps = swaps[1:]
-		}
-		lead, units := units(text, s, own)
-		original := strings.TrimSpace(text[s[0]:s[1]])
-		end, _ := morph.LastRune(original)
-		quoted := strings.ContainsAny(original, "\"”()«:/@")
-		all = append(all, said{lead, units, original, len(units) >= 3 && !quoted && (end == '.' || end == '!' || end == '?')})
-	}
-	first, last, count := -1, -1, 0
-	marks := make([]traits, len(all))
-	whole := traits{}
-	for i, s := range all {
-		if !s.ok {
-			continue
-		}
-		if first < 0 {
-			first = i
-		}
-		last = i
-		count++
-		marks[i] = r.traits(s.units, s.original)
-		for _, k := range []string{"past", "me", "bad", "good", "grim"} {
-			whole[k] = whole[k] || marks[i][k]
+	for i, id := range q.Seen[:min(len(q.Seen), 400)] {
+		if r.seen[id] == 0 {
+			r.seen[id] = i + 1
 		}
 	}
-	var ending []Choice
-	if count >= 3 && !whole["grim"] && r.random(5) < 2 {
-		ending = r.choose("end", whole, 4, nil)
+	r.dark = f.Dark
+	r.choose(q, f)
+	var scenes []*scene
+	for _, s := range sentences(q.Text) {
+		scenes = append(scenes, r.read(q.Text[s[0]:s[1]]))
+	}
+	pieces := r.tell(scenes)
+	return Telling{pieces, r.told}
+}
+
+type part struct {
+	intro, before, after, gag *Piece
+}
+
+func (r *teller) tell(scenes []*scene) []Piece {
+	pasts, all := 0, 0
+	for _, s := range scenes {
+		if s.traits["mennyt"] {
+			pasts++
+		}
+		if s.traits["mennyt"] || s.traits["nyt"] {
+			all++
+		}
+	}
+	r.past = pasts*2 > all
+	if r.past {
+		for _, s := range scenes {
+			r.recall(s)
+		}
+	}
+	if slices.ContainsFunc(scenes, func(s *scene) bool { return s.traits["käsky"] }) {
+		for _, s := range scenes {
+			if len(s.tokens) > 0 && slices.ContainsFunc(s.tokens[0].found, func(a dict.Analysis) bool {
+				return slices.Contains(a.Tags, morph.Tag{Form: "imp.2sg"})
+			}) {
+				s.traits["käsky"], s.traits["toteamus"], s.traits["mennyt"], s.traits["nyt"] = true, false, false, false
+			}
+		}
+	}
+	text := r.together(scenes)
+	for _, s := range scenes {
+		s.traits["minä"] = text.traits["minä"]
+	}
+	for t, n := range text.weight {
+		if n < text.top-1 {
+			delete(text.traits, t)
+		}
+	}
+	text.things = slices.DeleteFunc(text.things, func(x thing) bool {
+		return !slices.ContainsFunc(x.topics, func(t string) bool { return text.traits[t] })
+	})
+	parts := make([]part, len(scenes))
+	var open []int
+	for i, s := range scenes {
+		if s.whole {
+			open = append(open, i)
+		}
+	}
+	n := len(open)
+	var end *Piece
+	if n > 0 {
+		r.comment(scenes, parts, open)
+		r.introduce(scenes, parts, open)
+	}
+	if n > 2 && r.random(4) < 1+r.amount {
+		if p, ok := r.added("loppu", text); ok {
+			end = &p
+		}
 	}
 	var out []Piece
-	for i, s := range all {
-		out = append(out, plain(s.lead))
-		if !s.ok || whole["grim"] {
-			out = append(out, join(s.units)...)
-			if i == last && ending != nil {
-				out = attach(out, ending)
-			}
-			continue
+	for i, s := range scenes {
+		out = append(out, r.perform(s, parts[i])...)
+	}
+	if end != nil {
+		last := &out[len(out)-1]
+		text := strings.TrimRight(last.Text, " \n\t\r")
+		if len(last.Options) == 0 {
+			last.Text = text
 		}
-		tr := marks[i]
-		tr["first"], tr["later"], tr["last"] = i == 0, i > 0, i == last && i > first
-		var end []Choice
-		if i == last {
-			end = ending
+		gap := " "
+		if slices.ContainsFunc(scenes, func(s *scene) bool { return strings.Contains(s.trail, "\n\n") }) {
+			gap = "\n\n"
 		}
-		out = append(out, r.dress(s.units, s.original, tr, end, count <= 2)...)
+		out = append(out, plain(gap), *end)
 	}
 	return slices.DeleteFunc(out, func(p Piece) bool { return p.Text == "" && len(p.Options) == 0 })
 }
 
-func (r *teller) isName(u unit) bool {
-	for _, a := range r.ix.Analyse(u.key) {
-		rec, ok := r.ix.Rec(a.ID)
-		if !ok || !morph.StartsUpper(rec.Lemma) {
-			return false
+func (r *teller) together(scenes []*scene) *scene {
+	out := &scene{traits: map[string]bool{}, weight: map[string]int{}}
+	top := 0
+	for _, s := range scenes {
+		for t, on := range s.traits {
+			out.traits[t] = out.traits[t] || on
 		}
+		for t, n := range s.weight {
+			out.weight[t] += n
+			top = max(top, out.weight[t])
+		}
+		out.things = append(out.things, s.things...)
+		out.deeds = append(out.deeds, s.deeds...)
 	}
-	return !slices.Contains(toBeWords, u.key)
+	out.traits["lyhyt"] = len(scenes) < 3
+	out.traits["pitkä"] = len(scenes) > 5
+	out.top = top
+	return out
 }
 
-func finiteTag(t morph.Tag) bool {
-	return t.Case == "" && hasAnyPrefix(t.Form, "pres.", "past.", "cond.")
-}
-
-func (r *teller) verb(u unit) (verbKind, bool) {
-	k := u.key
-	if slices.Contains(negative, k) {
-		return verbKind{}, true
+func (r *teller) comment(scenes []*scene, parts []part, open []int) {
+	n := len(open)
+	budget := (n*[]int{0, 15, 30, 50, 80}[r.amount+2] + r.random(60)) / 100
+	if r.amount >= 0 {
+		budget = max(budget, 1)
 	}
-	if slices.Contains(toBeWords, k) {
-		return verbKind{past: strings.HasPrefix(k, "oli")}, true
+	if r.amount < -1 {
+		return
 	}
-	found := r.ix.Analyse(k)
-	if len(found) == 0 {
-		return verbKind{}, false
+	taken := map[int]bool{}
+	if n >= 5 && r.amount >= 0 && r.random(7) == 0 {
+		budget -= r.gag(scenes, parts, open, taken)
 	}
-	first := found[0].Tags[0]
-	for _, a := range found {
-		if !finiteTag(a.Tags[0]) {
-			return verbKind{}, false
+	type place struct{ at, score int }
+	var places []place
+	for k, i := range open {
+		best := 0
+		for _, p := range r.picks("jälkeen", scenes[i]) {
+			best = max(best, p.spec)
 		}
+		places = append(places, place{k, best*4 + r.random(8)})
 	}
-	for _, a := range found {
-		if slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return t.Form == "inf1" }) {
-			return verbKind{}, false
-		}
-	}
-	pres := false
-	for _, a := range found {
-		pres = pres || slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return strings.HasPrefix(t.Form, "pres") })
-	}
-	past := strings.HasPrefix(first.Form, "past") && !pres
-	mood, person, _ := strings.Cut(first.Form, ".")
-	if mood == "pres" || mood == "past" {
-		switch person {
-		case "3sg":
-			return verbKind{third: true, past: past}, true
-		case "3pl":
-			return verbKind{third: true, past: past, plural: true}, true
-		}
-	}
-	return verbKind{past: past}, true
-}
-
-func (r *teller) isSubject(units []unit) bool {
-	if len(units) < 1 || len(units) > 3 {
-		return false
-	}
-	noun := false
-	for _, a := range r.ix.Analyse(units[len(units)-1].key) {
-		rec, ok := r.ix.Rec(a.ID)
-		if ok && rec.Pos&morph.Subst != 0 && slices.ContainsFunc(a.Tags, func(t morph.Tag) bool {
-			return t.Form == "nom.sg" || t.Form == "nom.pl"
-		}) {
-			noun = true
-		}
-	}
-	if !noun {
-		return false
-	}
-	for _, u := range units {
-		found := r.ix.Analyse(u.key)
-		if len(found) > 0 && !slices.ContainsFunc(found, func(a dict.Analysis) bool {
-			rec, ok := r.ix.Rec(a.ID)
-			return !ok || rec.Pos&morph.Adv == 0
-		}) {
-			return false
-		}
-	}
-	return true
-}
-
-func (r *teller) swapClauses(units []unit) []unit {
-	var commas []int
-	for i := 0; i+1 < len(units); i++ {
-		if strings.Contains(units[i].gap, ",") {
-			commas = append(commas, i)
-		}
-	}
-	if len(commas) != 1 {
-		return units
-	}
-	c := commas[0]
-	if r.random(3) != 0 || units[c].gap != ", " {
-		return units
-	}
-	sub := func(u unit) bool {
-		switch u.key {
-		case "koska", "kun", "jos", "vaikka":
-			return true
-		}
-		return false
-	}
-	if sub(units[c+1]) == sub(units[0]) {
-		return units
-	}
-	end := len(units) - 1
-	gap := units[end].gap
-	units[end].gap = ", "
-	units[c].gap = gap
-	return append(units[c+1:], units[:c+1]...)
-}
-
-func (r *teller) turn(units []unit) (bool, []unit) {
-	end := len(units)
-	for i := 1; i < len(units); i++ {
-		if slices.Contains(joints, units[i].key) {
-			end = i
+	slices.SortStableFunc(places, func(a, b place) int { return cmp.Compare(b.score, a.score) })
+	for _, p := range places {
+		if budget <= 0 {
 			break
 		}
-	}
-	for i := 0; i < end; i++ {
-		if units[i].gap != " " {
-			end = i + 1
-			break
-		}
-	}
-	odd := func(u unit) bool { return slices.Contains(joints, u.key) || slices.Contains(questions, u.key) }
-	v := -1
-	var verb verbKind
-	for i := 0; i < end; i++ {
-		if k, ok := r.verb(units[i]); ok {
-			v, verb = i, k
-			break
-		}
-	}
-	if v < 0 || odd(units[0]) || v > 3 {
-		return false, units
-	}
-	ways := []int{0}
-	subject := v > 0 && r.isSubject(units[:v])
-	if subject && verb.third {
-		ways = append(ways, 1)
-		if end-v >= 2 && !verb.plural && !r.used["mitä teki"] {
-			ways = append(ways, 2)
-		}
-	}
-	if v == 1 && end == 3 && !subject && r.isPlace(units[2]) {
-		ways = []int{3, 3, 0}
-	}
-	switch ways[r.random(len(ways))] {
-	case 0:
-		suffix(r.ix, &units[v].piece)
-		gaps := make([]string, v+1)
-		for i := range gaps {
-			gaps[i] = units[i].gap
-		}
-		head := slices.Clone(units[:v+1])
-		copy(units[1:v+1], head[:v])
-		units[0] = head[v]
-		for i, g := range gaps {
-			units[i].gap = g
-		}
-	case 1:
-		se := "se"
-		if verb.plural {
-			se = "ne"
-		}
-		units = slices.Insert(units, v, unit{plain(se), "", " "})
-	case 2:
-		did := "ja mitä tekee"
-		if verb.past {
-			did = "ja mitä teki"
-		}
-		r.used["mitä teki"] = true
-		units[v-1].gap = "? "
-		recase(&units[v].piece, true)
-		units = slices.Insert(units, 0, unit{plain(did), "", " "})
-	default:
-		gap := units[2].gap
-		units[0], units[2] = units[2], units[0]
-		units[0].gap = " "
-		units[2].gap = gap
-	}
-	return true, units
-}
-
-func (r *teller) isPlace(u unit) bool {
-	found := r.ix.Analyse(u.key)
-	if len(found) == 0 {
-		return false
-	}
-	for _, a := range found {
-		c, _, _ := strings.Cut(a.Tags[0].Form, ".")
-		switch c {
-		case "ine", "ela", "ill", "ade", "abl", "all":
-		default:
-			return false
-		}
-	}
-	return true
-}
-
-func (r *teller) proverbs(sentence string, tr traits) []Choice {
-	var lemmas []string
-	for _, s := range Words(sentence) {
-		found := r.ix.Analyse(sentence[s[0]:s[1]])
-		if len(found) == 0 || slices.ContainsFunc(found, func(a dict.Analysis) bool { return IsEmptyWord(r.ix, a.ID) }) {
+		if taken[p.at] || n > 3 && r.amount < 2 && (taken[p.at-1] || taken[p.at+1]) {
 			continue
 		}
-		for _, a := range found {
-			rec, ok := r.ix.Rec(a.ID)
-			if !ok {
-				continue
+		i := open[p.at]
+		section, to := "jälkeen", &parts[i].after
+		switch {
+		case p.at >= 2 && r.random(4) == 0:
+			section = "paluu"
+		case p.at > 0 && r.random(5) == 0:
+			section, to = "ennen", &parts[i].before
+		}
+		about := scenes[i]
+		if section == "paluu" {
+			about = r.together(scenes[open[0] : open[p.at-1]+1])
+			for t := range about.traits {
+				if !knownTopics[t] {
+					about.traits[t] = scenes[i].traits[t]
+				}
 			}
-			l := morph.Norm(rec.Lemma)
-			if rec.Pos&(morph.Subst|morph.Adj|morph.Verb) != 0 && !slices.Contains(dull, l) && !slices.Contains(lemmas, l) {
-				lemmas = append(lemmas, l)
-			}
+			about.things = slices.DeleteFunc(about.things, func(x thing) bool {
+				return slices.ContainsFunc(scenes[i].things, func(y thing) bool { return x.lemma == y.lemma })
+			})
+		}
+		got, ok := r.added(section, about)
+		if !ok && section != "jälkeen" {
+			to = &parts[i].after
+			got, ok = r.added("jälkeen", scenes[i])
+		}
+		if ok {
+			*to = &got
+			taken[p.at] = true
+			budget--
 		}
 	}
-	type note struct {
-		score int
-		text  string
+}
+
+func (r *teller) gag(scenes []*scene, parts []part, open []int, taken map[int]bool) int {
+	n := len(open)
+	from := r.random(max(1, n/3))
+	first := scenes[open[from]]
+	ps := r.draw(r.picks("pila", first), 1)
+	if len(ps) == 0 {
+		return 0
 	}
-	var found []note
-	add := func(score int, s string) {
-		if !r.hasVerb(s) {
+	text := ps[0].line.text
+	stages := strings.Split(r.fill(text, first), " || ")
+	if len(stages) > n-from {
+		return 0
+	}
+	r.use(text, ps[0].topic)
+	for k, stage := range stages {
+		at := from
+		if k > 0 {
+			at = from + k*(n-1-from)/(len(stages)-1)
+		}
+		p := Piece{Options: []string{stage}}
+		parts[open[at]].after = &p
+		taken[at] = true
+	}
+	return len(stages) - 1
+}
+
+func (r *teller) introduce(scenes []*scene, parts []part, open []int) {
+	left := (len(open)*(1+max(r.amount, 0)) + r.random(6)) / 7
+	if r.amount < 0 {
+		return
+	}
+	for _, k := range r.shuffled(len(open)) {
+		i := open[k]
+		s := scenes[i]
+		if left == 0 {
 			return
 		}
-		for i := range found {
-			if found[i].text == s {
-				found[i].score += 2
-				return
-			}
+		if !s.traits["toteamus"] || parts[i].before != nil || parts[i].after != nil && len(open) > 2 || slices.Contains(joints, s.tokens[0].key) || slices.Contains(greetings, s.tokens[0].key) {
+			continue
 		}
-		found = append(found, note{score, s})
+		if p, ok := r.added("johdanto", s); ok {
+			parts[i].intro = &p
+			left--
+		}
 	}
-	for _, l := range lemmas {
-		score := 1
-		for _, id := range r.ix.ByLemma(l) {
-			if rec, ok := r.ix.Rec(id); ok && rec.Pos&morph.Subst != 0 {
-				score = 2
+}
+
+func (r *teller) shuffled(n int) []int {
+	out := make([]int, n)
+	for i := range out {
+		j := r.random(i + 1)
+		out[i], out[j] = out[j], i
+	}
+	return out
+}
+
+func (r *teller) perform(s *scene, p part) []Piece {
+	body := r.reword(s)
+	if p.intro != nil && len(body) > 0 && len(s.tokens) > 0 && !r.isName(s, 0) {
+		for i := range body {
+			if body[i].Text != "" || len(body[i].Options) > 0 {
+				recase(&body[i], false)
 				break
 			}
 		}
-		for _, q := range r.quips[l] {
-			if q.Old {
-				add(score, q.Text)
-			} else {
-				add(0, q.Text)
+	}
+	out := []Piece{plain(s.lead)}
+	if p.before != nil {
+		out = append(out, *p.before, plain(" "))
+	}
+	if p.intro != nil {
+		out = append(out, *p.intro, plain(" "))
+	}
+	out = append(out, body...)
+	if p.after != nil {
+		out = append(out, plain(" "), *p.after)
+	}
+	return append(out, plain(s.trail))
+}
+
+func (r *teller) reword(s *scene) []Piece {
+	var dark Lexicon
+	if s.traits["kuolema"] {
+		dark = r.dark
+	}
+	found := swaps(r.t, r.ix, r.ex, r.own, r.rest, dark, r.clean, s.text, s.known)
+	n := len(s.tokens)
+	left := []int{r.random(2), 1, 1 + n/5, 1 + n/3, n}[r.amount+2]
+	order := r.shuffled(len(found))
+	slices.SortStableFunc(order, func(a, b int) int { return cmp.Compare(b2i(found[a].own == 0), b2i(found[b].own == 0)) })
+	on := map[int]int{}
+	for _, i := range order {
+		x := found[i]
+		near := func(j int) bool { _, ok := on[j]; return ok && absent(s.text, found, i, j) }
+		at := slices.Index(x.Keys, r.chosen[x.Lemma])
+		if x.dark > 0 && (at < 0 || x.deed) {
+			at = r.option(x)
+		} else if at < 0 && left > 0 && (r.amount > 1 || !near(i-1) && !near(i+1)) {
+			chance := []int{50, 55, 65, 80, 100}[r.amount+2]
+			if x.own == 0 && r.strict {
+				chance /= 5
+			}
+			if r.random(100) < chance {
+				if at = r.option(x); at >= 0 {
+					left--
+				}
 			}
 		}
-		for _, i := range r.t.OfWord[l] {
-			s := r.t.Sayings[i]
-			w := strings.Fields(s.Phrase)
-			for k := range w {
-				w[k] = morph.Norm(w[k])
-			}
-			infinitive := len(w) > 0 && slices.ContainsFunc(r.ix.ByLemma(w[0]), func(id uint32) bool {
-				rec, ok := r.ix.Rec(id)
-				return ok && rec.Pos&morph.Verb != 0
-			})
-			if len(w) >= 4 && len(w) <= 7 && !infinitive && !strings.ContainsAny(s.Phrase, "(/[~'\"”“") && !strings.Contains(s.Phrase, "jo") {
-				p := plain(strings.TrimRight(s.Phrase, "."))
-				recase(&p, true)
-				add(score, p.Text+".")
-			}
+		if at >= 0 {
+			on[i] = at
+			r.chosen[x.Lemma] = x.Keys[at]
 		}
 	}
-	type ranked struct {
-		score, random int
-		text          string
-	}
-	var rs []ranked
-	for _, f := range found {
-		if f.score > 0 && !r.used[f.text] {
-			rs = append(rs, ranked{-f.score, r.random(1 << 20), f.text})
+	var out []Piece
+	at := 0
+	say := func(to int) {
+		if to <= at {
+			return
 		}
+		for _, t := range s.tokens {
+			if t.from < at || t.to > to {
+				continue
+			}
+			if again, ok := r.mentioned(s, t); ok {
+				out = append(out, plain(s.text[at:t.from]), again, plain(" "))
+				at = t.from
+			}
+		}
+		out = append(out, plain(s.text[at:to]))
+		at = to
 	}
-	slices.SortFunc(rs, func(a, b ranked) int {
-		return cmp.Or(cmp.Compare(a.score, b.score), cmp.Compare(a.random, b.random), strings.Compare(a.text, b.text))
-	})
-	rs = rs[:min(len(rs), 4)]
-	frames := r.choose("proverb", tr, len(rs), nil)
-	var out []Choice
-	for i, f := range frames {
-		r.used[rs[i].text] = true
-		out = append(out, Choice{strings.Replace(f.Text, "{}", rs[i].text, 1), uint32(len(frames) - i)})
+	for i, x := range found {
+		say(x.From)
+		if k := slices.IndexFunc(s.tokens, func(t token) bool { return t.from == x.From }); k >= 0 {
+			if again, ok := r.mentioned(s, s.tokens[k]); ok {
+				out = append(out, again, plain(" "))
+			}
+		}
+		p := Piece{Text: s.text[x.From:x.To], Options: x.Options, At: len(x.Options)}
+		if k, ok := on[i]; ok {
+			p.At = k
+			r.told = append(r.told, lineID(x.Keys[k]))
+		}
+		out = append(out, p)
+		at = x.To
 	}
+	say(len(s.text))
 	return out
 }
 
-func (r *teller) hasVerb(text string) bool {
-	for _, w := range Words(text) {
-		if _, ok := r.verb(unit{key: morph.Norm(text[w[0]:w[1]])}); ok {
-			return true
-		}
-	}
-	return false
+func absent(text string, found []Swap, i, j int) bool {
+	a, b := min(i, j), max(i, j)
+	return a >= 0 && b < len(found) && strings.TrimSpace(text[found[a].To:found[b].From]) == ""
 }
 
-func (r *teller) readable(text string) bool {
-	for _, w := range Words(text) {
-		word := text[w[0]:w[1]]
-		known := 0
-		for _, a := range r.ix.Analyse(word) {
-			if rec, ok := r.ix.Rec(a.ID); ok {
-				from, to := r.ex.Range(morph.Norm(rec.Lemma))
-				known = max(known, to-from)
-			}
+func (r *teller) option(x Swap) int {
+	n := x.own
+	if n == 0 || x.dark > 0 || !r.strict && r.random(3) == 0 {
+		n = len(x.Options)
+	}
+	var fresh []int
+	for i := range n {
+		recent := 12
+		if strings.Count(x.Keys[i], " ") > 2 {
+			recent = 60
 		}
-		if known == 0 || known < 40 && morph.Runes(word) > 3 {
-			return false
+		if at := r.seen[lineID(x.Keys[i])]; at == 0 || at > recent {
+			fresh = append(fresh, i)
 		}
 	}
-	return true
-}
-
-func plain(s string) Piece { return Piece{Text: s, Options: []Choice{}} }
-
-func join(units []unit) []Piece {
-	out := make([]Piece, 0, 2*len(units))
-	for _, u := range units {
-		out = append(out, u.piece, plain(u.gap))
+	if len(fresh) > 0 {
+		return fresh[r.random(len(fresh))]
 	}
-	return out
+	at := r.random(n)
+	if x.dark > 0 {
+		return at
+	}
+	if strings.Count(x.Keys[at], " ") > 2 || r.random(2) == 0 {
+		return -1
+	}
+	return at
 }
+
+func (r *teller) mentioned(s *scene, t token) (Piece, bool) {
+	if r.amount < 0 {
+		return Piece{}, false
+	}
+	lemma, readings, ok := meant(r.ix, r.ex, t.text, t.found)
+	if !ok || lemma == "olla" || !slices.ContainsFunc(s.things, func(x thing) bool { return x.lemma == lemma }) {
+		return Piece{}, false
+	}
+	r.met[lemma]++
+	k := slices.IndexFunc(s.tokens, func(x token) bool { return x.from == t.from })
+	if r.met[lemma] < 2 || r.again >= 2 || k < 1 || s.text[s.tokens[k-1].to:t.from] != " " || r.random(2) == 0 {
+		return Piece{}, false
+	}
+	if readings[0].Endings.Possessive != "" || slices.ContainsFunc(s.tokens[k-1].found, func(a dict.Analysis) bool {
+		rec, ok := r.ix.Rec(a.ID)
+		return !ok || rec.Pos&(morph.Adj|morph.Pron|morph.Num) != 0 || slices.ContainsFunc(a.Tags, func(t morph.Tag) bool {
+			return t.Form == "gen.sg" || t.Form == "gen.pl" || strings.HasPrefix(t.Form, "pcp")
+		})
+	}) || len(s.tokens[k-1].found) == 0 {
+		return Piece{}, false
+	}
+	var p Piece
+	for _, i := range r.shuffled(len(remarks["toisto"])) {
+		x := remarks["toisto"][i]
+		if len(x.tags) > 0 && x.tags[0] != r.tone {
+			continue
+		}
+		if w, ok := agree(r.t, r.ix, x.text, dict.Analysis{Tags: readings[0].Tags[:1]}); ok {
+			p.Options = append(p.Options, w)
+		}
+	}
+	if len(p.Options) == 0 {
+		return Piece{}, false
+	}
+	r.again++
+	return p, true
+}
+
+func plain(s string) Piece { return Piece{Text: s, Options: []string{}} }
 
 func recase(p *Piece, up bool) {
 	do := func(s string) string {
-		f, size := utf8.DecodeRuneInString(s)
-		if s == "" {
-			return s
-		}
-		rest := s[size:]
-		if !up && morph.StartsUpper(rest) {
-			return s
-		}
 		if up {
-			return strings.ToUpper(string(f)) + rest
+			return morph.UpperFirst(s)
 		}
-		return strings.ToLower(string(f)) + rest
+		if _, rest, _ := cutFirst(s); morph.StartsUpper(rest) {
+			return s
+		}
+		return morph.LowerFirst(s)
 	}
 	for i := range p.Options {
-		p.Options[i].Text = do(p.Options[i].Text)
+		p.Options[i] = do(p.Options[i])
 	}
 	p.Text = do(p.Text)
-}
-
-func suffix(ix *dict.Index, p *Piece) {
-	do := func(s string) string {
-		at := strings.IndexByte(s, ' ')
-		if at < 0 {
-			at = len(s)
-		}
-		if strings.Count(s, " ") == 1 && slices.ContainsFunc(ix.ByLemma(s[:at]), func(id uint32) bool {
-			r, ok := ix.Rec(id)
-			return ok && r.Pos&morph.Verb != 0
-		}) {
-			at = len(s)
-		}
-		pa := "pä"
-		if morph.IsBack(s[:at]) {
-			pa = "pa"
-		}
-		return s[:at] + pa + s[at:]
-	}
-	for i := range p.Options {
-		p.Options[i].Text = do(p.Options[i].Text)
-	}
-	p.Text = do(p.Text)
-}
-
-func sentences(text string) [][2]int {
-	var out [][2]int
-	from := 0
-	rs := []rune(text)
-	offs := make([]int, len(rs)+1)
-	o := 0
-	for i, c := range rs {
-		offs[i] = o
-		o += utf8.RuneLen(c)
-	}
-	offs[len(rs)] = o
-	for i := 0; i < len(rs); i++ {
-		c := rs[i]
-		ends := c == '\n' || (c == '.' || c == '!' || c == '?') && (i+1 == len(rs) || morph.IsSpace(rs[i+1]))
-		if !ends {
-			continue
-		}
-		to := offs[i+1]
-		for i+1 < len(rs) && morph.IsSpace(rs[i+1]) {
-			i++
-			to = offs[i+1]
-		}
-		out = append(out, [2]int{from, to})
-		from = to
-	}
-	if from < len(text) {
-		out = append(out, [2]int{from, len(text)})
-	}
-	return out
-}
-
-func units(text string, s [2]int, swaps []Swap) (string, []unit) {
-	type span struct {
-		from, to int
-		options  []Choice
-	}
-	var out []span
-	for _, w := range Words(text[s[0]:s[1]]) {
-		a, b := w[0]+s[0], w[1]+s[0]
-		if len(out) > 0 && a < out[len(out)-1].to {
-			continue
-		}
-		if len(swaps) > 0 && swaps[0].From == a {
-			out = append(out, span{swaps[0].From, swaps[0].To, swaps[0].Options})
-			swaps = swaps[1:]
-		} else {
-			out = append(out, span{a, b, []Choice{}})
-		}
-	}
-	if len(out) == 0 {
-		return text[s[0]:s[1]], nil
-	}
-	us := make([]unit, len(out))
-	for i, o := range out {
-		next := s[1]
-		if i+1 < len(out) {
-			next = out[i+1].from
-		}
-		t := text[o.from:o.to]
-		k := ""
-		if f := strings.Fields(t); len(f) > 0 {
-			k = f[0]
-		}
-		us[i] = unit{Piece{t, o.options}, morph.Norm(k), text[o.to:next]}
-	}
-	return text[s[0]:out[0].from], us
 }

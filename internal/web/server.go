@@ -19,6 +19,7 @@ import (
 
 	"sana/internal/app"
 	"sana/internal/page"
+	"sana/internal/thesaurus"
 )
 
 const (
@@ -29,7 +30,6 @@ const (
 
 type textRequest struct {
 	Text string `json:"text"`
-	Seed uint32 `json:"seed"`
 }
 
 type wordRequest struct {
@@ -198,9 +198,9 @@ func sendJSON(w http.ResponseWriter, v any) {
 }
 
 func (s *server) funny(w http.ResponseWriter, r *http.Request) {
-	var q textRequest
+	var q thesaurus.Request
 	if read(w, r, &q, &q.Text) {
-		sendJSON(w, s.a.Funny.Rewrite(s.a.Thesaurus, s.a.Index, s.a.Examples, q.Text, uint64(q.Seed)))
+		sendJSON(w, s.a.Funny.Rewrite(s.a.Thesaurus, s.a.Index, s.a.Examples, q))
 	}
 }
 

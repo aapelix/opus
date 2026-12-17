@@ -1,0 +1,122 @@
+[ruoka asia]
+ruoka leipä sämpylä voileipä voi juusto kinkku makkara nakki lihapulla liha kana jauheliha pihvi kala lohi silakka
+peruna muusi ranskalainen riisi pasta makaroni spagetti pitsa pizza hampurilainen kebab keitto soppa puuro muna munakas kananmuna
+salaatti tomaatti kurkku sipuli porkkana peruna kastike pulla kakku keksi piirakka karjalanpiirakka munkki pannukakku lettu
+suklaa karkki jäätelö hillo hunaja sokeri suola pippuri mauste valkosipuli jauho taikina kerma jogurtti rahka viili
+omena banaani appelsiini marja mansikka mustikka puolukka herne pähkinä sinappi ketsuppi majoneesi eväs herkku
+lounas aamiainen aamupala päivällinen illallinen välipala jälkiruoka makaronilaatikko lasagne sushi nuudeli laatikko
+[ruoka]
+syödä kokata keittää paistaa leipoa grillata maistaa maistella nälkä nälkäinen resepti uuni kattila paistinpannu
+kuoria paloitella maustaa vatkata tarjoilla ateria herkullinen
+[juoma asia]
+kahvi tee maito piimä mehu limsa limonadi olut kalja viini viina siideri lonkero kaakao vesi glögi juoma skumppa
+[juoma]
+juoda janottaa jano kaataa ryypätä humala krapula känni baari kapakka
+[eläin asia]
+eläin kissa koira hevonen lehmä sika lammas kani hamsteri marsu lintu papukaija kana kukko hiiri rotta orava siili jänis
+hirvi karhu susi kettu ilves hyttynen kärpänen ampiainen hämähäkki muurahainen punkki käärme sammakko kalkkuna ankka
+pentu kissanpentu koiranpentu lokki varis harakka
+[eläin]
+naukua kehrätä nuuskia lemmikki
+[kulkuneuvo asia]
+auto bussi juna metro raitiovaunu ratikka taksi pyörä polkupyörä mopo moottoripyörä vene laiva lentokone rekka traktori
+pakettiauto sähköpotkulauta potkulauta kuorma-auto lautta
+[kulkuneuvo]
+ajaa pyöräillä pysäköidä parkkeerata parkkipaikka pysäkki asema ruuhka liikenne rengas kuski kolari bensa bensiini
+[laite asia]
+puhelin kännykkä tietokone läppäri tabletti televisio radio kaukosäädin imuri pesukone astianpesukone tulostin kopiokone
+jääkaappi pakastin mikro mikroaaltouuni kahvinkeitin leivänpaahdin herätyskello lamppu hissi robotti kamera
+näyttö näppäimistö akku laturi patteri kaiutin kuulokkeet palohälytin
+[laite]
+netti internet sovellus ohjelma salasana päivitys sähkö jumittaa käynnistää ladata
+[kaluste asia]
+pöytä tuoli sohva sänky hylly kaappi matto peili lipasto nojatuoli verho tyyny peitto patja
+[huone asia]
+keittiö kylpyhuone vessa makuuhuone olohuone parveke eteinen kellari sauna varasto kokoushuone neuvotteluhuone toimisto luokka
+[koti]
+koti kotiin kotona kotoa asunto muuttaa muutto naapuri vuokra rappu rappukäytävä pihalla taloyhtiö seinä katto
+lattia ikkuna ovi avain kotimatka
+[vaate asia]
+vaate takki paita housut kenkä kengät sukka lakki pipo hattu hanska lapanen mekko hame puku solmio kravatti vyö villasukka
+sateenvarjo huivi farkut
+[ihminen asia]
+äiti isä mummo mummi vaari ukki sisko veli lapsi poika tyttö vaimo mies aviomies puoliso poikaystävä tyttöystävä kaveri
+ystävä naapuri pomo esimies työkaveri kollega opettaja lääkäri hammaslääkäri poliisi myyjä kuljettaja serkku täti setä eno
+anoppi appi asiakas vieras vanhus vauva pääministeri ministeri kansanedustaja presidentti
+[perhe]
+perhe äiti isä mummo mummi vaari ukki sisko veli lapsi vaimo aviomies puoliso serkku täti setä eno anoppi appi vauva
+[paikka asia]
+kauppa ravintola kahvila koulu kirjasto sairaala kirkko pankki posti hotelli museo lentokenttä tori uimahalli tehdas
+[kauppa]
+kauppa ostaa ostos ostokset kassa alennus tarjous ale hinta kuitti kaupassa kauppaan kaupasta shoppailla myydä tilata tilaus paketti
+[luonto asia]
+metsä järvi meri joki lampi puu kuusi mänty koivu kivi mäki saari ranta suo pelto kukka ruoho puisto
+[luonto]
+luonto uida kalastaa retki retkeillä marjastaa sienestää mökki vaeltaa sieni
+[sää asia]
+sade lumi pakkanen myrsky tuuli ukkonen räntä helle aurinko
+[sää]
+sataa tuulla paistaa kylmä kylmyys lämmin kuuma palella liukas märkä kastua jää sateinen sää hiki loska
+[työ asia]
+kokous palaveri projekti raportti esitys tarjous sopimus työ työpaikka budjetti hakemus työhaastattelu
+[työ]
+töissä töihin töistä työskennellä palkka pomo esimies työkaveri kollega asiakas deadline aikataulu toimisto maanantai
+kokoushuone neuvotteluhuone osallistua
+[raha asia]
+raha lasku palkka vero laina velka vuokra hinta maksu sakko
+[raha]
+maksaa maksu kallis halpa säästää euro tili verotus budjetti talous kustannus kulu
+[politiikka]
+hallitus oppositio pääministeri ministeri eduskunta kansanedustaja puolue vaalit äänestää presidentti laki budjetti kunta
+valtuusto politiikka verotus valtio esittää leikata leikkaus
+[koulu]
+koulu koulussa kouluun opettaja oppilas opiskella opiskelija koe läksy läksyt tentti yliopisto kurssi luokka lukea kirja opintopiste
+[urheilu]
+juosta treenata treeni kuntosali jalkapallo jääkiekko peli ottelu pelata voittaa hävitä uida hiihtää lenkki joukkue maali
+pyöräillä urheilu kisa turnaus urheilla jumppa jooga
+[uni]
+nukkua nukkumaan herätä uni sänky väsynyt väsyttää väsymys valvoa herätyskello torkku yö aamu peitto tyyny haukotella unettaa
+[siivous]
+siivota siivous imuroida tiskata tiski pyykki roska roskat pestä likainen sotku lattia pöly imuri
+[terveys]
+lääkäri kipeä kuume flunssa yskä sairas syöpä sairaus sairastua saattohoito sairaala leikkaus potilas särkeä päänsärky lääke selkä polvi hammas hammaslääkäri terveys jalka nuha allergia
+[juhla]
+juhla juhlat synttärit syntymäpäivä joulu juhannus vappu häät lahja kutsu bileet kutsua onnitella onnea juhlia läksiäiset tupaantuliaiset pikkujoulut
+[matka]
+matka matkustaa loma lomailla lentokone hotelli matkalaukku passi reissu lentokenttä juna matkalla ulkomaat
+[rakkaus]
+rakastaa rakkaus rakas ihastua ihastus treffit suudella halata suhde poikaystävä tyttöystävä häät kihlata ikävä
+[kulttuuri]
+elokuva leffa teatteri konsertti kirja museo näyttely musiikki laulu bändi kappale sarja televisio näytelmä
+[kiire]
+kiire myöhässä myöhästyä kiirehtiä ehtiä juosta
+[odotus]
+odottaa jono jonottaa odotella
+[viesti]
+viesti sähköposti ilmoittaa soittaa puhelu vastata tiedoksi tiedottaa lähettää kertoa
+[hukassa]
+hukata hukassa kadota kadottaa etsiä löytää unohtaa
+[rikki]
+rikki hajota rikkoutua särkyä vika vikaantua epäkunnossa jumittaa
+[viha]
+vihainen suuttua raivo raivostua kiukku kiukkuinen ärsyttää ärsyyntyä harmittaa huutaa riita riidellä hermostua
+[paha]
+vihainen suuttua raivo raivostua kiukku kiukkuinen ärsyttää ärsyyntyä harmittaa harmi surullinen itkeä huono kamala
+kauhea hirveä rikki rikkoutua hajota särkyä myöhästyä myöhässä hukata kadota kadottaa kaatua pudota pudottaa kompastua
+liukastua sairastua flunssa kuume kipeä väsynyt ruuhka kallis pilalla pilata virhe ongelma riita riidellä epäonnistua
+masennus masentunut onnettomuus suru surra tylsä pelottaa pelätä stressi sotku hävitä vika jumittaa jumissa vahinko sakko tyhmä inhottava pettynyt palella
+[hyvä]
+iloinen ilo onnellinen onni onnistua voittaa voitto ihana kiva mukava hauska nauraa herkullinen maukas kaunis upea
+mahtava loistava rakastaa rakkaus lahja juhlia kiittää kiitos palkinto rentoutua nauttia hymyillä yllätys löytää hyvä
+[kuolema]
+kuolla kuolema kuollut hautajaiset menehtyä surra suru murha murhata tappaa leski orpo hauta haudata hautausmaa arkku testamentti
+perunkirjoitus surunvalittelu osanotto muistotilaisuus vainaja ruumis saattohoito edesmennyt
+[nimi]
+suomi ruotsi venäjä viro norja tanska islanti saksa ranska espanja italia kreikka englanti britannia skotlanti irlanti puola
+turkki japani kiina intia amerikka usa eurooppa aasia afrikka australia egypti thaimaa portugali unkari itävalta sveitsi belgia
+hollanti alankomaat tšekki latvia liettua ukraina kanada brasilia meksiko argentiina israel
+helsinki espoo vantaa tampere turku oulu jyväskylä lahti kuopio pori kouvola joensuu lappeenranta hämeenlinna vaasa seinäjoki
+rovaniemi mikkeli kotka salo porvoo kokkola hyvinkää järvenpää rauma kajaani kerava savonlinna nokia lappi karjala savo häme
+pohjanmaa uusimaa satakunta ahvenanmaa kainuu saimaa päijänne tukholma tallinna pietari moskova lontoo pariisi berliini rooma
+matti maija pekka liisa antti anna jussi kaisa mikko aino eero helmi toivo satu ilona armas oiva tuomas riitta raimo pena
+veikko sirkka lauri tuula sanna minna jari kari timo heikki juha ville kalle eila ritva tarja sauli alexander petteri joulupukki

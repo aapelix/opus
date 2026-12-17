@@ -103,7 +103,7 @@ func TestGoldenWrite(t *testing.T) {
 		text := str(l["text"])
 		var funny []any
 		for _, seed := range []uint64{0, 1, 7, 123456789} {
-			funny = append(funny, a.Funny.Rewrite(a.Thesaurus, a.Index, a.Examples, text, seed))
+			funny = append(funny, a.Funny.Rewrite(a.Thesaurus, a.Index, a.Examples, thesaurus.Request{Text: text, Seed: seed}))
 		}
 		var alts []any
 		for i, w := range thesaurus.Words(text) {

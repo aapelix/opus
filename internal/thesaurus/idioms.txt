@@ -37,8 +37,6 @@
 ~ sanoa tokaista
 ~ kertoa höpistä
 ~ kysyä tokaista
-~ vastata murahtaa
-~ vastata tokaista
 ~ huutaa hoilata
 ~ huutaa mylviä
 ~ laulaa hoilottaa
@@ -52,7 +50,6 @@
 ~ katsoa toljottaa
 ~ katsoa tuijottaa
 ~ katsoa tihrustaa
-~ lukea tavata
 ~ lukea tihrustaa
 ~ kirjoittaa raapustaa
 ~ kirjoittaa tuhertaa
@@ -153,9 +150,6 @@ kadota | hävitä kuin pieru Saharaan
 hävitä | hävitä kuin pieru Saharaan
 myydä | myydä kuin kuumia kiviä
 kasvaa | kasvaa kohisten
-kuolla | potkaista tyhjää
-kuolla | heittää lusikka nurkkaan
-kuolla | oikaista koipensa
 rakastua | rakastua korviaan myöten
 rakastua | menettää päänsä ja rakastua
 rakastaa | rakastaa kuin hullu puuroa
@@ -224,7 +218,6 @@ varma | varma kuin kuolema
 nälkäinen | nälkäinen kuin susi
 pitkä | pitkä kuin nälkävuosi
 iso | iso kuin ladonovi
-suuri | suuri kuin ladonovi
 pieni | pieni kuin kirpun polvi
 hyvä | hyvä kuin mummon pulla
 huono | huono kuin kesäkeli jouluna
@@ -258,11 +251,8 @@ kiireinen | kiireinen kuin kananpoika kuumalla hellalla
 = aina | maailman tappiin
 = heti | siltä istumalta
 = heti | saman tien
-= nyt | juuri tällä siunaamalla
-= nyt | tätä nykyä
 = pian | tuota pikaa
 = pian | ennen kuin ehtii kissaa sanoa
-= yhdessä | yhtenä miehenä
 = yksin | yksin kuin orpo piru
 = tänään | tänä siunattuna päivänä
 = eilen | eilispäivänä
@@ -270,14 +260,9 @@ kiireinen | kiireinen kuin kananpoika kuumalla hellalla
 = eilen | eilen, jos ei päivä petä,
 = huomenna | huomispäivänä
 = huomenna | huomenna, jos luoja suo,
-= liian | aivan liian
 = aamulla | aamulla kukonlaulun aikaan
 = illalla | illalla lampaiden laskun aikaan
 = yöllä | yöllä susien aikaan
-= koskaan | kuuna kullan valkeana
-= koska | kun nääs
-= koska | siitä syystä kun
-= mutta | mutta minkäs teet,
 = kuitenkin | kaikesta huolimatta
 = todella | jumalattoman
 = hyvin | hyvin kuin herran kukkarossa
@@ -290,8 +275,6 @@ kiireinen | kiireinen kuin kananpoika kuumalla hellalla
 = onneksi | onneksi, kopautetaan puuta,
 = valitettavasti | ikävä kyllä, itku pitkästä ilosta,
 = lopulta | viimein, kun kello jo kolmeatoista löi,
-= sitten | sitten siinä hötäkässä
-= ihan | ihan pirun
 = kotiin | kotikonnuille
 = kotiin | kotikolon suojiin
 = kotona | kotikonnuilla
@@ -300,7 +283,6 @@ kiireinen | kiireinen kuin kananpoika kuumalla hellalla
 = kaikki | joka iikka
 = kukaan | ristin sielu
 = kiitos | kiitos ja kumarrus
-= anteeksi | anteeksi niin että polvet notkuvat
 = EI tiedä | EI tiedä hölkäsen pöläystä
 = EI tiedä | EI tiedä tuon taivaallista
 = EI ymmärrä | EI ymmärrä hevonhumppaa
@@ -316,9 +298,6 @@ käynnistää | panna käyntiin
 käynnistää | polkaista käyntiin
 käynnistää | hurauttaa käyntiin
 ~ käynnistää päräyttää
-= mutta | vaan
-= mutta | mutta kas kun
-= mutta | mutta voi
 = kaikki | joka sorkka
 = kaikki | koko konkkaronkka
 = yhdessä | porukalla
@@ -505,12 +484,9 @@ käynnistää | hurauttaa käyntiin
 ~ kysyä tivata
 ~ kysyä kysellä
 ~ kysyä urkkia
-~ vastata ärähtää
 ~ vastata mutista
 ~ vastata kivahtaa
-~ vastata tiuskaista
 ~ vastata hymähtää
-~ vastata urahtaa
 ~ selittää jaaritella
 ~ selittää sepittää
 ~ selittää paasata
@@ -609,7 +585,6 @@ käynnistää | hurauttaa käyntiin
 ~ kuunnella salakuunnella
 ~ kuunnella höristellä
 ~ lukea selailla
-~ lukea ahmia
 ~ lukea päntätä
 ~ kirjoittaa rustata
 ~ kirjoittaa töhertää
@@ -758,10 +733,6 @@ käynnistää | hurauttaa käyntiin
 ~ etsiä haravoida
 ~ etsiä hakea
 ~ etsiä tonkia
-~ löytää bongata
-~ löytää hoksata
-~ löytää tavoittaa
-~ löytää kaivaa
 ~ kadota haihtua
 ~ kadota hävitä
 ~ kadota häipyä
@@ -896,8 +867,6 @@ käynnistää | hurauttaa käyntiin
 ~ epäonnistua mokata
 ~ epäonnistua tumpeloida
 ~ epäonnistua munata
-~ auttaa tukea
-~ auttaa hääräillä
 ~ auttaa avustaa
 ~ neuvoa opastaa
 ~ neuvoa ohjeistaa
@@ -910,7 +879,6 @@ käynnistää | hurauttaa käyntiin
 ~ moittia soimata
 ~ moittia läksyttää
 ~ moittia haukkua
-~ haukkua räksyttää
 ~ haukkua louskuttaa
 ~ haukkua rähistä
 ~ matkailla reissata
@@ -1146,7 +1114,6 @@ laiskotella | heittää lekkeriksi
 laiskotella | maata kuin makkara
 yrittää | yrittää hiki hatussa
 yrittää | panna parastaan
-yrittää | yrittää henki hieverissä
 yrittää | yrittää niin että housut repeää
 yrittää | koettaa kepillä jäätä
 onnistua | vetää pitkän korren
@@ -1294,8 +1261,6 @@ eksyä | eksyä kuin Hannu ja Kerttu
 eksyä | kulkea kuin sokea kana
 eksyä | harhautua kuin lammas laumasta
 eksyä | mennä metsään
-löytää | löytää kuin sokea kana jyvän
-löytää | löytää neulan heinäsuovasta
 etsiä | hakea kissojen ja koirien kanssa
 etsiä | etsiä kuin neulaa heinäsuovasta
 etsiä | etsiä suurennuslasin kanssa
@@ -1320,12 +1285,6 @@ sairastua | kaatua petiin
 parantua | nousta kuin Feeniks-lintu
 parantua | päästä jaloilleen
 parantua | tulla kuntoon kuin uusi
-kuolla | potkaista ämpäriä
-kuolla | siirtyä ajasta ikuisuuteen
-kuolla | mennä manan majoille
-kuolla | heittää veivinsä
-kuolla | kuukahtaa
-kuolla | mennä kasvamaan koiranputkea
 syntyä | putkahtaa maailmaan
 syntyä | nähdä päivänvalon
 syntyä | syntyä kultalusikka suussa
@@ -1360,10 +1319,7 @@ tuhlata | panna menemään kuin viimeistä päivää
 maksaa | kaivaa kuvettaan
 maksaa | maksaa kuin mies
 maksaa | pulittaa hilut pöytään
-maksaa | maksaa itsensä kipeäksi
-ostaa | ostaa sian säkissä
 ostaa | ostaa kuin hamsteri
-ostaa | ostaa halvalla kuin saippuaa
 myydä | myydä sata salamaa
 myydä | myydä kuin jäätelöä helteellä
 myydä | myydä kuin häkää
@@ -1460,8 +1416,6 @@ sopia | tehdä sovinnon
 kieltäytyä | panna hanttiin
 kieltäytyä | nostaa tassut pystyyn
 kieltäytyä | kieltäytyä kuin lehmä
-vastustaa | panna hanttiin
-vastustaa | panna kapuloita rattaisiin
 vastustaa | harata vastaan kuin muuli
 vitsailla | heittää huulta
 vitsailla | laskea leikkiä
@@ -1676,7 +1630,6 @@ olla yksin | olla oman onnensa nojassa
 olla yksin | olla ypöyksin
 olla myöhässä | olla myöhässä kuin juna talvella
 olla myöhässä | olla jälkijunassa
-olla myöhässä | olla ajat sitten ohi
 olla kiire | olla kiire kuin hullulla
 olla kiire | olla hiki hatussa
 olla kiire | olla kiire kuin viimeisellä tuomiolla
@@ -1869,9 +1822,6 @@ iso | iso kuin talo
 iso | iso kuin norsu
 iso | iso kuin vuori
 iso | iso kuin rekka
-suuri | suuri kuin valas
-suuri | suuri kuin mammutti
-suuri | suuri kuin meri
 valtava | valtava kuin vuori
 valtava | valtava kuin valaan vatsa
 valtava | valtava kuin avaruus
@@ -2028,42 +1978,21 @@ tiukka | tiukka kuin ruuvi
 
 auto | menopeli
 auto | kulkupeli
-auto | kaara
-auto | kottero
 auto | romu
 auto | rakas peltilehmä
 auto | ajopeli
-polkupyörä | fillari
-pyörä | fillari
-pyörä | mankeli
-moottoripyörä | prätkä
-bussi | linjuri
-bussi | onnikka
-laiva | paatti
 laiva | purtilo
-vene | paatti
 vene | purtilo
 talo | mökki
-talo | murju
-talo | tönö
 talo | hökkeli
 talo | residenssi
-koti | torppa
-koti | kolo
-koti | luukku
-koti | oma tupa
-asunto | kämppä
-asunto | luukku
-asunto | murju
 asunto | yksiö
 huone | koppi
 huone | kamari
 huone | kolo
 huone | kammio
 mökki | torppa
-mökki | tönö
 mökki | hökkeli
-mökki | murju
 kirkko | pyhättö
 kirkko | rukoushuone
 koulu | opinahjo
@@ -2071,20 +2000,14 @@ koulu | tiedon temppeli
 koulu | sivistyksen kehto
 yliopisto | opinahjo
 yliopisto | viisauden linna
-opettaja | ope
 opettaja | maisteri
 opettaja | kansankynttilä
-oppilas | koululainen
-oppilas | opinhaluinen nuori
 opiskelija | lukutoukka
 opiskelija | opinhaluinen nälkäkurki
-lääkäri | lekuri
 lääkäri | puoskari
 lääkäri | tohtori
 hammaslääkäri | hammaspeikko
-poliisi | jepari
 poliisi | virkavalta
-poliisi | kyttä
 poliisi | lain koura
 vankila | linna
 vankila | häkki
@@ -2092,83 +2015,46 @@ tuomari | lain vartija
 tuomari | nuijamies
 johtaja | pomo
 johtaja | isäntä
-johtaja | kiho
-johtaja | pamppu
 pomo | iso herra
-pomo | kiho
-pomo | pamppu
 pomo | päällikkö
-työntekijä | duunari
 työntekijä | raataja
 työntekijä | työjuhta
-työ | duuni
 työ | homma
 työ | raadanta
 työ | leipäpuu
-työ | hommeli
-työpaikka | leipäpuu
-työpaikka | sorvin ääri
 toimisto | konttori
 kokous | palaveri
 kokous | pulina
 kokous | istunto
 kokous | pitkän kaavan istunto
-palkka | liksa
-palkka | tili
 palkka | tienesti
-raha | fyrkka
-raha | massi
-raha | hillo
-raha | pätäkkä
 raha | mammona
-euro | ege
-euro | pätäkkä
-velka | kuitti
-velka | rästi
-velka | laina
 lasku | kuitti
 lasku | rasite
-pankki | rahalaitos
-pankki | rahakirstu
 kauppa | puoti
 kauppa | putiikki
-kahvi | sumppi
 kahvi | kupponen
 kahvi | musta kulta
 kahvi | aamun pelastaja
-olut | kalja
-olut | bisse
-olut | huurteinen
 olut | ohrapirtelö
-kalja | huurteinen
 kalja | ohrapirtelö
-kalja | bisse
 viini | rypälemehu
 viini | jumalten juoma
 viina | pontikka
 viina | kirkas
 viina | tuliliemi
 viina | väkijuoma
-vesi | elämän neste
-maito | lehmän lahja
-maito | valkoinen neste
-ruoka | sapuska
 ruoka | muona
-ruoka | mättö
-ruoka | safka
 ruoka | evästys
 leipä | kannikka
 leipä | limppu
 leipä | ruisleivän kyrsä
 makkara | lenkki
 makkara | nakki
-peruna | pottu
 peruna | potaatti
 kala | vonkale
 kala | sintti
 kala | järven eläjä
-liha | muru
-liha | lihaisa herkku
 keitto | soppa
 keitto | rokka
 keitto | liemi
@@ -2182,97 +2068,33 @@ kakku | herkku
 kakku | makea synti
 kakku | täytekakku
 karkki | namu
-karkki | nami
 aamiainen | aamupala
-aamiainen | aamun evästys
-lounas | murkina
-lounas | mättö
 ravintola | ruokala
-ravintola | kuppila
 baari | kapakka
-baari | kuppila
-baari | juottola
-baari | räkälä
 juhla | kemut
 juhla | kissanristiäiset
-hautajaiset | peijaiset
-hautajaiset | maahanpaniaiset
-joulu | pyhä
-joulu | pipareiden aika
-joulu | juhlien juhla
-kesä | suvi
-kesä | lämpimin vuodenaika
-talvi | pakkaskausi
-talvi | hankien aika
-talvi | kylmä kausi
-kevät | suviaattojen aika
-syksy | kurakelien aika
 sade | tihku
 sade | vesikeli
 sade | taivaan itku
-lumi | valkoinen kulta
-lumi | hanki
-lumi | loska
-lumi | räntä
 pakkanen | kylmyys
 pakkanen | hyytävä viima
 aurinko | päivänsilmä
 aurinko | taivaan valo
-kuu | yölamppu
-kuu | yön valo
-tähti | taivaan valo
-tähti | tuike
-meri | ulappa
-meri | suuri lätäkkö
-meri | aava
-järvi | lätäkkö
-järvi | lammikko
 metsä | korpi
 metsä | salo
 metsä | sakea pusikko
-puu | petäjä
-puu | männynkäkkyrä
-kivi | murikka
-kivi | mukula
-kivi | järkäle
-mäki | nyppylä
-mäki | töyräs
-mäki | kumpare
-kaupunki | stadi
 kaupunki | kivikylä
 kaupunki | kivierämaa
-kylä | takapajula
-kylä | peräkylä
-kylä | tuppukylä
-maa | multa
-maa | kamara
-maa | tanner
-tie | baana
-tie | pikitie
-katu | baana
-katu | kuja
-katu | asfalttiviidakko
-koira | hauva
 koira | rakki
-koira | piski
-koira | turri
 koira | haukku
-koira | ihmisen paras ystävä
 kissa | mirri
-kissa | katti
 kissa | hiirihaukka
 hevonen | heppa
 hevonen | polle
-hevonen | kopukka
 hevonen | luuska
 lehmä | ammu
 sika | possu
-sika | nasu
 sika | saparo
-lintu | tipu
-lintu | siivekäs
-lintu | lentäjä
-hiiri | hiirulainen
 karhu | kontio
 karhu | otso
 karhu | mesikämmen
@@ -2290,100 +2112,57 @@ kärpänen | surina
 kärpänen | pörriäinen
 hämähäkki | lukki
 hämähäkki | kahdeksanjalkainen kauhu
-lapsi | muksu
-lapsi | kakara
 lapsi | mukula
 lapsi | naskali
 lapsi | taapero
-lapsi | pikkuinen vesseli
-lapsi | räkänokka
 vauva | nyytti
 vauva | sylilapsi
 vauva | käärö
 vauva | potra pienokainen
-poika | kloppi
 poika | jannu
-poika | nassikka
 tyttö | flikka
-tyttö | likka
 tyttö | typykkä
-tyttö | tytönhupakko
-mies | äijä
-mies | ukko
-mies | heppu
-nainen | daami
-nainen | leidi
-nainen | neito
-ihminen | tallaaja
 ihminen | kuolevainen
 ihminen | sielu
-äiti | mutsi
 äiti | mamma
 äiti | muori
-äiti | kodin hengetär
-isä | faija
-isä | iskä
 isä | pappa
 isä | ukkeli
-veli | broidi
 veli | velipoika
-sisko | systeri
 mummo | muori
 mummo | mummeli
 pappa | vaari
 pappa | ukki
 pappa | ukkeli
-vaimo | emäntä
 vaimo | parempi puolisko
 vaimo | siippa
-vaimo | eukko
 aviomies | siippa
-aviomies | ukko
 aviomies | isäntä
 puoliso | siippa
 puoliso | parempi puolisko
-tyttöystävä | heila
 tyttöystävä | mielitietty
-poikaystävä | heila
 poikaystävä | sulho
 poikaystävä | mielitietty
 ystävä | kaveri
 ystävä | toveri
-ystävä | frendi
 ystävä | sydänystävä
-ystävä | kamu
-kaveri | kamu
-kaveri | frendi
 kaveri | toveri
 kaveri | veikko
 vihollinen | vihamies
 vihollinen | vainolainen
 vanhus | harmaapää
 vanhus | ikäihminen
-pää | kaali
-pää | nuppi
-pää | kuuppa
 pää | kupoli
 pää | pääkoppa
 pää | ylin kerros
-aivot | nuppi
 tukka | kuontalo
 tukka | pehko
 tukka | harja
-naama | pärstä
-naama | lärvi
-naama | rustinki
 naama | näkö
 kasvot | naamataulu
-kasvot | pärstä
-kasvot | lärvi
 silmä | tuikku
 silmä | sielun peili
 nenä | nokka
-suu | leipäläpi
-suu | turpa
-suu | ääniaukko
-korva | lerppu
 käsi | koura
 käsi | käpälä
 käsi | tassu
@@ -2403,14 +2182,12 @@ takapuoli | ahteri
 pylly | ahteri
 pylly | peppu
 pylly | perä
-sydän | pumppu
 vaate | ryysy
 vaate | retku
 vaate | rytky
 vaate | riepu
 housut | pöksyt
 kenkä | popo
-kenkä | tossu
 kenkä | virsu
 kenkä | koturni
 hattu | lätsä
@@ -2419,30 +2196,14 @@ hattu | päähine
 takki | palttoo
 takki | mantteli
 paita | pusero
-sukka | tossu
 silmälasit | rillit
 silmälasit | kakkulat
-kello | nauris
-kello | aikarauta
-puhelin | luuri
-puhelin | kapula
 puhelin | kännykkä
 puhelin | rakkine
-kännykkä | luuri
-kännykkä | kapula
 tietokone | kone
 tietokone | rakkine
 tietokone | vehje
-televisio | töllö
-televisio | telkkari
-televisio | toosa
 televisio | idiootin lyhty
-radio | toosa
-kone | vekotin
-kone | rakkine
-kone | vehje
-kone | vempain
-kone | härveli
 laite | vekotin
 laite | härveli
 laite | vempele
@@ -2454,50 +2215,25 @@ kirja | tiiliskivi
 lehti | läpyskä
 lehti | aviisi
 kynä | mustekynä
-kirje | lippunen
-viesti | lappunen
-kuva | otos
-kuva | potretti
-laulu | renkutus
-laulu | rallatus
-laulu | hoilotus
-laulu | loilotus
 musiikki | soitto
 musiikki | pauhu
 musiikki | renkutus
-elokuva | leffa
 elokuva | filmi
-peli | leikki
-peli | huvitus
-peli | matsi
-jääkiekko | lätkä
 jääkiekko | leijonien laji
-jalkapallo | futis
 jalkapallo | potkupallo
-urheilu | hikoilu
-urheilu | kuntoilu
 sänky | peti
-sänky | punkka
 sohva | lepopaikka
 tuoli | jakkara
 tuoli | istuin
 tuoli | penkki
-pöytä | taso
 vessa | mukavuuslaitos
 vessa | huussi
-ovi | portti
-ikkuna | lasiruutu
 ongelma | pulma
 ongelma | pähkinä
 ongelma | kiperä juttu
 ongelma | riesa
-virhe | moka
-virhe | munaus
 virhe | lipsahdus
 virhe | kömmähdys
-onnettomuus | haaveri
-onnettomuus | katastrofi
-onnettomuus | rytäkkä
 riita | kina
 riita | rähinä
 riita | kahnaus
@@ -2505,12 +2241,8 @@ riita | sanaharkka
 tappelu | nujakka
 tappelu | rähinä
 tappelu | nyrkkitappelu
-sota | rytinä
-sota | taisto
-sota | mylläkkä
 vitsi | kasku
 vitsi | huuli
-vitsi | läppä
 vitsi | letkautus
 vale | luikuri
 vale | muunneltu totuus
@@ -2533,16 +2265,10 @@ suunnitelma | kaavailu
 suunnitelma | salajuoni
 asia | juttu
 asia | homma
-asia | hommeli
 asia | seikka
-juttu | hommeli
 juttu | tarina
 juttu | kertomus
-esine | kapine
-esine | vekotin
-esine | krääsä
 tavara | roju
-tavara | kama
 tavara | krääsä
 tavara | rihkama
 roska | rikka
@@ -2552,46 +2278,25 @@ sotku | sekasotku
 sotku | hässäkkä
 sotku | sekamelska
 sotku | soppa
-määrä | läjä
-määrä | kasa
-määrä | röykkiö
-joukko | lauma
-joukko | sakki
-joukko | konkkaronkka
-joukko | katras
-joukko | jengi
 ryhmä | porukka
-ryhmä | sakki
-ryhmä | jengi
 ryhmä | poppoo
 perhe | huusholli
 perhe | pesue
 perhe | katras
-hallitus | valtiovalta
-hallitus | herrojen kerho
 kansanedustaja | kansan palvelija
-kansanedustaja | arkadianmäen asukki
-presidentti | valtion isäntä
-presidentti | maan isä
-presidentti | ensimmäinen kansalainen
 pappi | sielunpaimen
 pappi | rovasti
 pappi | kirkonmies
-kuningas | hallitsija
-kuningas | kruunupää
-tauti | pöpö
 tauti | vaiva
 tauti | kulkutauti
 flunssa | räkätauti
 flunssa | nuha
-flunssa | lentsu
 kipu | kolotus
 kipu | särky
 kipu | kivistys
 lääke | rohto
 lääke | pilleri
 lääke | troppi
-sairaala | potilaspaikka
 sairaala | lasaretti
 uni | kauneusuni
 uni | unten maa
@@ -2600,29 +2305,9 @@ loma | lepokausi
 loma | laiskottelu
 matka | reissu
 matka | retki
-matka | taival
-aamu | aamunkoitto
-aamu | kukonlaulu
-ilta | hämärän hetki
 ilta | ehtoo
-yö | pimeän tunti
-yö | susien hetki
-päivä | siunattu päivä
-päivä | vuorokausi
-viikko | seitsemän päivän urakka
-maanantai | viikon vihatuin päivä
-maanantai | kärsimyksen päivä
-perjantai | viikon kohokohta
-lauantai | saunapäivä
-lauantai | viikon kruunu
 rakkaus | lempi
 rakkaus | sydämen asia
-onni | mäihä
-onni | tuuri
-onni | munkki
-tuuri | mäihä
-tuuri | munkki
-tuuri | säkä
 viha | kiukku
 viha | raivo
 viha | sappi
@@ -2640,9 +2325,6 @@ hiljaisuus | hiirenhiljainen hetki
 haju | löyhkä
 haju | lemu
 haju | käry
-tuli | roihu
-tuli | liekki
-tuli | punainen kukko
 
 = hyvin paljon | kuin meren mutaa
 = hyvin paljon | niin paljon että heikompaa hirvittää
@@ -2718,11 +2400,6 @@ tuli | punainen kukko
 = heti | siltä seisomalta
 = heti | suoralta kädeltä
 = heti | alta aikayksikön
-= nyt | tällä punaisella sekunnilla
-= nyt | tähän hätään
-= nyt | näillä näppäimillä
-= nyt | tänä autuaana hetkenä
-= nyt | nyt heti paikalla
 = pian | ihan näillä näppäimillä
 = pian | hetken kuluttua
 = pian | kohtapuolin
@@ -2738,7 +2415,6 @@ tuli | punainen kukko
 = aikaisin | ennen kuin sika pieree
 = myöhään | yömyöhään
 = myöhään | pikkutunneille saakka
-= myöhään | puolille öin
 = yhdessä | kimpassa
 = yhdessä | käsi kädessä
 = yhdessä | yhdessä tuumin
@@ -2754,7 +2430,6 @@ tuli | punainen kukko
 = eilen | tuossa eilettäin
 = eilen | eilen illansuussa
 = eilen | eilen, jos en ihan väärin muista,
-= eilen | eilisessä entisessä elämässä
 = huomenna | huomenna, jos henki pihisee,
 = huomenna | huomenissa
 = huomenna | seuraavan auringon noustessa
@@ -2773,9 +2448,6 @@ tuli | punainen kukko
 = aamulla | sarastuksen aikaan
 = aamulla | kukon kiekuessa
 = aamulla | aamunkoitteessa
-= päivällä | keskellä kirkasta päivää
-= päivällä | sydänpäivällä
-= päivällä | päivän paisteessa
 = illalla | illansuussa
 = illalla | iltahämärissä
 = illalla | hämärän hiipiessä
@@ -2786,42 +2458,10 @@ tuli | punainen kukko
 = yöllä | aaveiden aikaan
 = yöllä | keskellä synkintä yötä
 = yöllä | kummitusten aikaan
-= kesällä | kesän helteillä
-= kesällä | suvisydännä
-= kesällä | hyttysten aikaan
-= kesällä | siinä kesällä, kahtena lämpimänä päivänä,
-= talvella | hankien aikaan
-= talvella | pakkasten paukkuessa
-= talvella | sydäntalvella
-= talvella | kaamoksen keskellä
-= koskaan | ikinä ja ikuna
-= koskaan | ikimaailmassa
-= koskaan | tämän taivaan alla
-= koskaan | ikipäivänä
 = joka päivä | päivästä päivään
 = joka päivä | jokaisena jumalan päivänä
 = joka päivä | harva se päivä
 = joka päivä | joka ikinen päivä
-= kerran | kerran maailmassa
-= kerran | kertaalleen
-= kerran | muinoin
-= kerran | kerran, kauan kauan sitten,
-= koska | sillä
-= koska | siksi että
-= koska | kun kerran
-= koska | syystä että
-= mutta | mutta arvaas mitä,
-= mutta | mutta sepä vasta,
-= mutta | mutta kas,
-= mutta | mutta hätäkös siinä,
-= ja sitten | ja eikös mitä, sitten
-= ja sitten | ja siitäpä sitten
-= ja sitten | ja kas kummaa, sitten
-= ja sitten | ja hupsista, sitten
-= siksi | siksipä
-= siksi | siitä syystä
-= siksi | sen tautta
-= siksi | sen tähden
 = kuitenkin | siitä huolimatta
 = kuitenkin | sittenkin
 = kuitenkin | silti vaan
@@ -2838,12 +2478,6 @@ tuli | punainen kukko
 = tosi | pirun
 = tosi | tajuttoman
 = tosi | hervottoman
-= erittäin | vallan
-= erittäin | tavattoman
-= erittäin | sangen
-= erittäin | jumalattoman
-= erittäin | hirmuisen
-= erittäin | ylenpalttisen
 = melko | aika lailla
 = melko | jokseenkin
 = melko | jotakuinkin
@@ -2856,15 +2490,6 @@ tuli | punainen kukko
 = täysin | läpeensä
 = täysin | sataprosenttisesti
 = täysin | päästä varpaisiin
-= kokonaan | niine hyvineen
-= kokonaan | juurineen päivineen
-= kokonaan | tykkänään
-= kokonaan | karvoineen päivineen
-= kokonaan | luineen nahkoineen
-= ihan | aivan
-= ihan | tykkänään
-= ihan | ihan helkkarin
-= ihan | täysin
 = huonosti | miten sattuu
 = huonosti | päin honkia
 = huonosti | päin helvettiä
@@ -2880,9 +2505,6 @@ tuli | punainen kukko
 = väärin | aivan päin honkia
 = väärin | persiilleen
 = väärin | metsään mennen tullen
-= oikein | aivan nappiin
-= oikein | prikulleen
-= oikein | juuri niin kuin pitää
 = turhaan | ihan tyhjän päiten
 = turhaan | kuin hukkaan heitetty
 = turhaan | aivan suotta
@@ -2948,9 +2570,6 @@ tuli | punainen kukko
 = lopulta | pitkin hampain lopulta
 = lopulta | loppujen lopuksi
 = lopulta | kun rasva oli loppunut,
-= sitten | sitten, hupsista vaan,
-= sitten | siitäpä sitten
-= sitten | ja sen jälkeen
 = ensin | aluksi
 = ensin | kaiken alkajaisiksi
 = ensin | ensi töikseen
@@ -3023,21 +2642,12 @@ tuli | punainen kukko
 = kaikki | joka ainoa
 = kaikki | kaikki tyynni
 = kaikki | koko hoito
-= jokainen | joka iikka
-= jokainen | joka ainoa sorkka
-= jokainen | jokainen kynnelle kykenevä
-= kukaan | kukaan elävä sielu
 = kukaan | yksikään sielu
 = kukaan | ainutkaan ristin sielu
-= joku | joku tollo
-= joku | eräs
-= joku | joku hemmo
-= joku | joku tuntematon sankari
 = monta | lukematon määrä
 = monta | vaikka kuinka monta
 = monta | sylikaupalla
 = monta | iso liuta
-= moni | yksi jos toinenkin
 = kiitos | tuhannet kiitokset
 = kiitos | suur kiitos
 = kiitos | tattista
@@ -3160,24 +2770,11 @@ pyytää anteeksi | sopertaa anteeksipyynnön
 = esimerkiksi | vaikkapa
 = esimerkiksi | noin niin kuin esimerkiksi
 = esimerkiksi | sanotaan nyt vaikka
-= muuten | sivumennen sanoen
-= muuten | muuten vaan
-= muuten | ohimennen
 = yleensä | tavan takaa
 = yleensä | noin niin kuin yleensä
 = yleensä | säännönmukaisesti
 = taas | jälleen kerran
 = taas | taas vaihteeksi
-= taas | taas sitä mennään,
-= vielä | yhä vaan
-= vielä | vieläpä
-= vielä | edelleenkin
-= paitsi | paitsi tietysti
-= paitsi | lukuun ottamatta
-= noin | suurin piirtein
-= noin | kutakuinkin
-= noin | jotakuinkin
-= ilmaiseksi | puoli-ilmaiseksi
 = ilmaiseksi | ilman pennin hyrrää
 = ilmaiseksi | kaupan päälle
 = ilmaiseksi | pennittömänä
@@ -3188,3 +2785,592 @@ pyytää anteeksi | sopertaa anteeksipyynnön
 = halvalla | polkuhintaan
 = halvalla | puoli-ilmaiseksi
 = halvalla | muutamalla lantilla
+
+aamuyö | suden hetki
+ahkerasti | hiki hatussa
+ahkerasti | niska limassa
+ajaa | ajaa kuin käärmettä piippuun
+ajatella | miettiä päänsä puhki
+alasti | ilman rihman kiertämää
+alkoholisoitua | juoda omaisuutensa
+auttaa | kantaa kortensa kekoon
+dokata | heittää huiviin
+epäonnistua | mennä läskiksi
+epäonnistua | mennä myttyyn
+epäonnistua | mennä plörinäksi
+epäonnistua | mennä päin honkia
+epäonnistua | mennä päin prinkkalaa
+estää sanomasta | tukkia turpa
+hakata | antaa turpaan
+hakata | lyödä turpaan
+hakata | panna nenään
+hakata | vetää turpaan
+harmistua | ottaa itseensä
+harmittaa | ottaa pannuun
+harmittaa | ottaa päähän
+heittää | heittää jontkalle
+heittää | heittää kankkulan kaivoon
+heittää | heittää menemään
+hermostua | polttaa hihansa
+hermostua | polttaa kääminsä
+hermostua | repiä pelihousunsa
+heti | heti kättelyssä
+hieman | piirun verran
+hiiltyä | olla käärmeissään
+hotkaista | pistää poskeen
+huijata | vetää nokasta
+huolimattomasti | juosten kusten
+huutaa | huutaa kuin hinaaja
+hyväksyä | katsoa läpi sormien
+häipyä | ottaa ritolat
+hämmentyä | mennä pasmat sekaisin
+hätäisesti | juosten kusten
+hävittää | heittää menemään
+hölmistyä | mennä äimäksi
+ikuisesti | maailman tappiin
+istua | istua kuin tatti
+jalkapallo | vihreän veran shakki
+jatkuvasti | ilta illasta päästyäänkin
+julkaista tuote | laskea markkinoille
+jumittua | hirttää kiinni
+juoda | juoda perseet olalle
+juuttua | hirttää kiinni
+kadota | kadota kuin pieru Saharaan
+kalastaa | narrata kalaa
+karsastaa | katsoa kieroon
+kiirehtiä | panna hösseliksi
+kiiruhtaa | pistää jalkaa toisen eteen
+kostaa | maksaa potut pottuina
+kuluttaa vähemmän rahaa | kiristää kukkaroa
+kuorsata | vedellä hirsiä
+kuunnella | kuunnella korvat höröllään
+kuunnella | lainata korvia
+kävellä | pistää jalkaa toisen eteen
+laiskotella | vetää lonkkaa
+lakkaamatta | jatkuvalla syötöllä
+loppua | katketa kuin kanan lento
+lujasti | kynsin hampain
+luovuttaa | heittää kädet pystyyn
+luovuttaa | heittää pyyhe kehään
+lähes | piirua vaille
+lähteä ulos juhlimaan | lähteä baanalle
+lähteä | lähteä lätkimään
+lähteä | painua jorpakkoon
+läpeensä | kiireestä kantapäähän
+maksaa | hellittää kukkaron nyörejä
+mesota | polkea hattunsa
+murhata ampumalla | viedä saunan taakse
+myöntyä | ottaa lusikka kauniiseen käteen
+nauraa | nauraa kuollakseen
+nopeasti | pää kolmantena jalkana
+nopeasti | päätä jalkaa
+nukkua | vetää zetaa
+oksentaa | antaa ylen
+oksentaa | heittää ryynit
+oksentaa | puhua norjaa
+onnistua | mennä putkeen
+onnistua | mennä sukkana
+paljon | vino pino
+perusteellisesti | perin pohjin
+pieraista | ajaa paskaa
+pieraista | esittää haiseva protesti
+pieraista | esittää haiseva vastalause
+pierrä | esittää haiseva protesti
+pierrä | esittää haiseva vastalause
+piilottaa | lakaista maton alle
+pilata | polttaa sillat takanaan
+pillastua | repiä pelihousunsa
+puhua | jauhaa paskaa
+puhua | paukuttaa päätään
+puhua | soittaa suutaan
+raivostua | menettää malttinsa
+raivostua | polttaa proppunsa
+raivostua | repiä pelihousunsa
+raivostua | repiä perseensä
+raivota | huutaa kuin hinaaja
+raivota | polkea hattunsa
+sammua | sammua kuin saunalyhty
+sekavasti | kuin päätön kana
+sopia | sopia kuin hanska käteen
+sopia | sopia yhteen kuin paita ja perse
+stressaantua | ottaa paineita
+stressaantua | saada harmaita hiuksia
+suuttua | ottaa pultit
+suuttua | polttaa hihansa
+suuttua | polttaa kääminsä
+suuttua | repiä perseensä
+syödä | heittää naamariin
+syödä | pistää poskeen
+toistuvasti | päivästä päivään
+täysillä | täyttä häkää
+täysitehoisesti | täyttä höyryä
+usein | vettä tulee kuin aisaa
+vaieta | vaieta kuin sfinksi
+vaivattomasti | muitta mutkitta
+valehdella | puhua pötyä
+valehdella | puhua soopaa
+valehdella | valehdella päin naamaa
+vanhuus | elämän ehtoo
+varovaisesti | kuin kusi sukassa
+venäjä | idän karhu
+vierekkäin | vieri vieressä
+virtsata | heittää vetensä
+vitsailla | heittää herjaa
+vitsailla | heittää läppää
+vuotaa | vuotaa kuin seula
+väkisin | väen vängällä
+väärin | päin honkia
+ylenpalttisesti | yllin kyllin
+ylimielisesti | nenä pystyssä
+yllättäen | kuin salama kirkkaalta taivaalta
+ylpeillä | olla rinta rottingilla
+äkillisesti | kuin salama kirkkaalta taivaalta
+ällistyttää | lyödä ällikällä
+ällistyä | mennä äimäksi
+ärsyttää | ottaa aivoon
+ärsyttää | ottaa daijuun
+ärsyttää | ottaa pannuun
+ärsyttää | ottaa pattiin
+ärsyttää | ottaa päähän
+äärimmilleen | tupaten täynnä
+
+[rento]
+auto | kaara
+auto | kottero
+polkupyörä | fillari
+pyörä | fillari
+pyörä | mankeli
+moottoripyörä | prätkä
+bussi | linjuri
+bussi | onnikka
+laiva | paatti
+vene | paatti
+talo | murju
+talo | tönö
+asunto | kämppä
+asunto | luukku
+asunto | murju
+mökki | tönö
+mökki | murju
+opettaja | ope
+lääkäri | lekuri
+poliisi | jepari
+poliisi | kyttä
+johtaja | kiho
+johtaja | pamppu
+pomo | kiho
+pomo | pamppu
+työntekijä | duunari
+työ | duuni
+työ | hommeli
+palkka | liksa
+palkka | tili
+raha | fyrkka
+raha | massi
+raha | pätäkkä
+euro | ege
+euro | pätäkkä
+kahvi | sumppi
+olut | kalja
+olut | bisse
+olut | huurteinen
+kalja | huurteinen
+kalja | bisse
+ruoka | sapuska
+ruoka | mättö
+ruoka | safka
+peruna | pottu
+karkki | nami
+lounas | murkina
+lounas | mättö
+ravintola | kuppila
+baari | kuppila
+baari | juottola
+baari | räkälä
+kaupunki | stadi
+koira | hauva
+koira | piski
+koira | turri
+kissa | katti
+hevonen | kopukka
+sika | nasu
+lapsi | muksu
+lapsi | kakara
+lapsi | räkänokka
+poika | kloppi
+tyttö | likka
+äiti | mutsi
+isä | faija
+isä | iskä
+veli | broidi
+sisko | systeri
+vaimo | eukko
+aviomies | ukko
+tyttöystävä | heila
+poikaystävä | heila
+ystävä | frendi
+ystävä | kamu
+kaveri | kamu
+kaveri | frendi
+pää | kaali
+pää | nuppi
+pää | kuuppa
+naama | pärstä
+naama | lärvi
+naama | rustinki
+kasvot | pärstä
+kasvot | lärvi
+kenkä | tossu
+sukka | tossu
+puhelin | luuri
+puhelin | kapula
+kännykkä | luuri
+kännykkä | kapula
+televisio | töllö
+televisio | telkkari
+televisio | toosa
+radio | toosa
+elokuva | leffa
+jääkiekko | lätkä
+jalkapallo | futis
+sänky | punkka
+virhe | moka
+virhe | munaus
+vitsi | läppä
+juttu | hommeli
+tavara | kama
+ryhmä | sakki
+ryhmä | jengi
+tauti | pöpö
+flunssa | lentsu
+tuuri | mäihä
+tuuri | munkki
+tuuri | säkä
+työpaikka | duunipaikka
+auto | fiude=nalle
+bussi | dösä
+raitiovaunu | spåra=kala
+ratikka | spåra=kala
+juna | stoge
+kauppa | lafka
+raha | hilu
+poika | kundi
+tyttö | gimma
+mies | kundi
+nainen | gimma
+lapsi | penska
+lapsi | skidi
+koira | dogi
+takki | rotsi
+keittiö | kööki=tyyli
+ikkuna | fönari
+lattia | golvi=kaali
+jalka | klabbi=kaali
+pää | skalle=nalle
+silmä | glasari
+käsi | handu
+kokous | miitti
+palaveri | miitti
+pomo | iso kiho
+läppäri | tietokoneen räpellys
+musiikki | jumputus
+viesti | piipitys
+juhla | kekkerit
+katsoa | tsiigata=maalata
+puhua | snakata=maalata
+puhua | jauhaa
+ymmärtää | bonjata=maalata
+nukkua | koisia
+syödä | safkata
+syödä | mussuttaa
+juoda | kitata
+tehdä | duunata
+työskennellä | duunata
+varastaa | pölliä
+kävellä | dallata=maalata
+kävellä | raahustaa
+juosta | pinkoa
+pudota | dropata
+pudottaa | dropata
+ajaa | kruisailla
+pelätä | skagata=maalata
+siivota | skrubata=maalata
+lähteä | häipyä
+odottaa | hengailla
+istua | jököttää
+suuttua | hiiltyä
+rikkoutua | hajota käsiin
+ostaa | haalia
+mennä | talsia
+hieno | makee
+hauska | makee
+kaunis | fiini
+pieni | snadi
+iso | buli=moderni
+suuri | buli=moderni
+hullu | sekopäinen
+kallis | tyyris
+väsynyt | puolikuollut
+= todella | sikana
+= todella | ihan sairaan
+= tosi | hitsin
+= hyvin | sikahyvin
+= vähän | snadisti
+= paljon | bulisti
+= kotiin | himaan
+= kotona | himassa
+= kotoa | himasta
+= töihin | duuniin
+= töissä | duunissa
+= töistä | duunista
+= heti | samantien
+= nopeasti | hodarina
+= sitten | sit
+= taas | taas kerran, kuinkas muuten,
+= ehkä | ehkä, en lupaa mitään,
+= moi | No moro
+= moikka | No moro
+= hei | No moro
+= kiitos | tänks
+= tänään | tänään, keskellä kirkasta päivää,
+= muistakaa | muistakaa nyt hitto vie
+
+[juhlava]
+auto | henkilöauto
+auto | hevoseton vaunu
+bussi | linja-auto
+bussi | joukkoliikenneväline
+pyörä | polkupyörä
+kissa | kotieläin
+kissa | viiksekäs kotieläin
+koira | nelijalkainen toveri
+koira | kotieläin
+kahvi | aamun eliksiiri
+kahvi | jalo papujuoma
+maito | lehmän lahja
+maito | valkoinen virvoke
+olut | mallasjuoma
+kalja | mallasjuoma
+viini | jalo juoma
+ruoka | ravinto
+ruoka | vatsan täyte
+leipä | jokapäiväinen leipä
+kinkku | jalostettu sika
+kinkku | possun perintö
+peruna | maan omena
+peruna | mukula
+makkara | suomalainen vihannes
+pitsa | italialainen lätty
+pizza | italialainen lätty
+kakku | juhlava leivonnainen
+pulla | pitko
+kauppa | vähittäiskauppa
+kauppa | elintarvikeliike
+kauppa | kaupankäynnin pyhättö
+koti | vaatimaton asumus
+koti | residenssi
+asunto | residenssi
+talo | residenssi
+sänky | vuode
+sänky | unten alttari
+sohva | levon valtaistuin
+tuoli | valtaistuin
+pöytä | ruokapöytä
+televisio | kuvaruutu
+televisio | näköradio
+puhelin | matkapuhelin
+puhelin | kaukopuhelulaite
+kännykkä | matkapuhelin
+tietokone | laskentalaite
+läppäri | kannettava laskentalaite
+sateenvarjo | sateenpidätin
+sade | taivaallinen kostutus
+sade | ylhäinen kaste
+kello | ajannäyttäjä
+raha | maallinen mammona
+raha | vaihdon väline
+lasku | maksukehotus
+kokous | istunto
+kokous | neuvonpito
+palaveri | neuvonpito
+palaveri | istunto
+pomo | esimies
+pomo | korkea-arvoinen herrasväki
+opettaja | kansankynttilä
+lääkäri | parantaja
+poliisi | virkavalta
+naapuri | lähimmäinen
+kaveri | aateveli
+ystävä | sydämen ystävä
+lapsi | perillinen
+lapsi | jälkeläinen
+äiti | armas äiti
+isä | perheen pää
+vaimo | elämänkumppani
+aviomies | elämänkumppani
+ihminen | kansalainen
+ihminen | kuolevainen
+hallitus | maan hallitus
+hallitus | vallan kahva
+pääministeri | maan isä
+metsä | hongikko
+juhla | juhlatilaisuus
+viesti | tiedonanto
+elokuva | elävä kuva
+leffa | elävä kuva
+musiikki | sävelten taide
+vessa | pikkula
+vessa | mukavuuslaitos
+kylpyhuone | peseytymistila
+roska | jäte
+paketti | postilähetys
+ongelma | haaste
+virhe | inhimillinen erehdys
+syödä | nauttia
+juoda | nauttia
+juoda | siemailla
+ostaa | hankkia
+ostaa | lunastaa
+mennä | suunnata kulkunsa
+mennä | vaeltaa
+kävellä | astella
+kävellä | vaeltaa
+juosta | kiiruhtaa
+tulla | saapua
+lähteä | poistua
+nukkua | uinua
+nukkua | levätä
+katsoa | tarkastella
+katsoa | silmäillä
+puhua | haastella
+puhua | esitelmöidä
+sanoa | lausua
+sanoa | todeta
+kertoa | ilmoittaa
+kysyä | tiedustella
+löytää | tavata
+etsiä | jäljittää
+siivota | suorittaa siivousta
+itkeä | kyynelehtiä
+nauraa | hykerrellä
+suuttua | tuohtua
+odottaa | vartoa
+unohtaa | jättää huomiotta
+huutaa | korottaa äänensä
+kaatua | horjahtaa
+antaa | luovuttaa
+vihainen | närkästynyt
+vihainen | tuohtunut
+väsynyt | uupunut
+väsynyt | raihnainen
+iloinen | riemuitseva
+iloinen | ylen onnellinen
+kallis | arvokas
+hyvä | kelvollinen
+hyvä | ansiokas
+huono | kehno
+pieni | vähäinen
+iso | mahtava
+suuri | mahtava
+kaunis | ihastuttava
+ruma | omaleimainen
+tyhmä | vajavainen
+= todella | perin
+= todella | sangen
+= todella | kerrassaan
+= tosi | varsin
+= tosi | ylenpalttisen
+= taas | jälleen kerran
+= taas | jälleen, varoituksista huolimatta,
+= heti | viipymättä
+= heti | viivytyksettä
+= nopeasti | ripein askelin
+= sitten | tämän jälkeen
+= lopulta | vihdoin ja viimein
+= lopulta | pitkällisen harkinnan jälkeen
+= kotiin | kotilieden ääreen
+= kotona | kotilieden ääressä
+= kauppaan | ostosten pyhättöön
+= kaupassa | ostosten pyhätössä
+= töihin | virantoimitukseen
+= töissä | virantoimituksessa
+= nukkumaan | yölevolle
+= illalla | hämärän langettua
+= yöllä | yön hiljaisina hetkinä
+= aamulla | aamun valjettua
+= paljon | runsain mitoin
+= vähän | hienoisesti
+= yhdessä | yhteistuumin
+= eilen | eilisen päivän kuluessa
+= tänään | kuluvana päivänä
+= huomenna | huomispäivän koittaessa
+= ehkä | mahdollisesti
+= koska | siitä syystä, että
+= ulkona | vapaassa luonnossa
+= pihalla | taivasalla
+= moi | Arvoisa vastaanottaja
+= moikka | Arvoisa vastaanottaja
+= hei | Arvoisa vastaanottaja
+= hei kaikki | Arvoisa yleisö
+= kiitos | nöyrin kiitokseni
+
+[törkeä]
+kissa | karvaperse
+koira | karvaperse
+pomo | paskantärkeä pomo
+sade | paskasade
+sade | taivaan kusi
+lasku | helvetin lasku
+puhelin | paskavehje
+tietokone | paskavehje
+läppäri | paskavehje
+tulostin | saatanankone
+auto | paskakasa
+kahvi | kurainen kusi
+olut | kusijuoma
+palaveri | paskanjauhanta
+kokous | paskanjauhanta
+puhua | jauhaa paskaa
+valehdella | puhua paskaa
+istua | istua perseellään
+kaatua | kaatua perseelleen
+kaatua | lentää perseelleen
+pudota | pudota perseelleen
+kompastua | lentää turvalleen
+liukastua | lentää perseelleen
+mennä | raahata perseensä
+lähteä | nostaa perseensä ja häipyä
+laiskotella | istua perseellään
+epäonnistua | kusta kaikki
+epäonnistua | mennä perseelleen
+hajota | mennä paskaksi
+rikkoutua | mennä paskaksi
+pelätä | paskantaa housuihinsa
+pelästyä | paskantaa housuihinsa
+nauraa | nauraa kuset housussa
+vihainen | vihainen kuin perseeseen ammuttu karhu
+olla väsynyt | olla ihan paskana
+huono | paska
+huono | perseestä revitty
+kallis | helvetin kallis
+= todella | perkeleen
+= todella | helvetin
+= todella | niin saatanan
+= tosi | perkeleen
+= tosi | helvetin
+= paljon | perseet olalla
+= paljon | helvetisti
+= huonosti | päin persettä
+= huonosti | ihan perseelleen
+= väärin | päin persettä
+= lopulta | viimein, perkele,
+= taas | taas, perkele,
+= kaukana | hevonperseessä
+= nopeasti | kuin perse tulessa
+= nopeasti | kuin paskahätä päällä
+= kaikki | joka perse
+= EI jaksa | EI helvetti soikoon jaksa
+= EI tiedä | EI tiedä paskaakaan
+= EI ymmärrä | EI ymmärrä paskaakaan
+= EI3 kiinnosta | EI3 kiinnosta paskan vertaa
+= EI välitä | EI välitä paskaakaan
