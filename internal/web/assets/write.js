@@ -1,7 +1,7 @@
 const el = (id) => document.getElementById(id);
 const area = el('text');
 const status = el('status');
-const KEY = 'sana-text';
+const KEY = area.dataset.keep ?? 'sana-text';
 
 try {
 	area.value = sessionStorage.getItem(KEY) ?? '';

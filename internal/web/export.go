@@ -268,7 +268,7 @@ func Export(a *app.App, src, dir string) error {
 		return err
 	}
 	h := Handler(a, sh.Version)
-	paths := []string{"/tietoa", "/tyhmennys", "/tyhmennys/kasin", "/esimerkit", "/robots.txt", "/sitemap.xml"}
+	paths := []string{"/tietoa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/esimerkit", "/robots.txt", "/sitemap.xml"}
 	for i := range (a.Index.Len() + perSitemap - 1) / perSitemap {
 		paths = append(paths, fmt.Sprintf("/sitemap/%d.xml", i))
 	}

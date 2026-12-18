@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Store } from '../store.js';
 import shell from '../../dist/shell.json';
+import { translate } from './translate.js';
 
 const DAY = 86_400;
 const PATIENCE = 1000;
@@ -9,7 +10,8 @@ const encoder = new TextEncoder();
 const pages = {
 	'/tietoa': 'tietoa',
 	'/tyhmennys': 'tyhmennys',
-	'/tyhmennys/kasin': 'tyhmennys-kasin'
+	'/tyhmennys/kasin': 'tyhmennys-kasin',
+	'/kaannos': 'kaannos'
 };
 
 let daily;
@@ -151,6 +153,7 @@ function failed(request, error) {
 async function route(request, env) {
 	const url = new URL(request.url);
 	const path = url.pathname;
+	if (path === '/api/translate') return translate(request, env);
 	if (path.startsWith('/api/')) return path.startsWith('/api/form/') ? missing() : ask(env, request);
 	if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 	if (path === '/') return home(env);

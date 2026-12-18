@@ -50,15 +50,21 @@ var assets = func() map[string]string {
 func asset(name string) string { return assets[name] }
 
 var (
-	siteCSS   = strings.ReplaceAll(source("site.css"), "KatagamiSans.woff2", asset("KatagamiSans.woff2"))
-	browseCSS = source("browse.css")
-	funnyCSS  = source("write.css") + source("funny.css")
-	manualCSS = source("write.css") + source("manual.css")
-	themeJS   = source("theme.js")
-	baseJS    = source("base.js")
-	funnyJS   = source("write.js") + source("funny.js")
-	manualJS  = source("write.js") + source("manual.js")
+	siteCSS      = strings.ReplaceAll(source("site.css"), "KatagamiSans.woff2", asset("KatagamiSans.woff2"))
+	browseCSS    = source("browse.css")
+	funnyCSS     = source("write.css") + source("funny.css")
+	manualCSS    = source("write.css") + source("manual.css")
+	themeJS      = source("theme.js")
+	baseJS       = source("base.js")
+	funnyJS      = source("write.js") + source("funny.js")
+	manualJS     = source("write.js") + source("manual.js")
+	translateCSS = source("write.css") + source("translate.css")
+	translateJS  = source("write.js") + source("translate.js")
 )
+
+const translateMax = 3000
+
+var translateTargets = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
 
 const speculation = `<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/tyhmennys*"}},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>`
 

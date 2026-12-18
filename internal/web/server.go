@@ -251,6 +251,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("GET /tietoa", s.static(func(*http.Request) templ.Component { return About() }))
 	m.HandleFunc("GET /tyhmennys", s.static(func(*http.Request) templ.Component { return Funny() }))
 	m.HandleFunc("GET /tyhmennys/kasin", s.static(func(*http.Request) templ.Component { return Manual() }))
+	m.HandleFunc("GET /kaannos", s.static(func(*http.Request) templ.Component { return Translate() }))
 	m.HandleFunc("GET /api/suggest", s.suggest)
 	m.HandleFunc("POST /api/funny", s.heavy(s.funny))
 	m.HandleFunc("POST /api/marks", s.heavy(s.marks))

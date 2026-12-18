@@ -957,6 +957,15 @@ details .idioms > li:first-child {
 	}
 }
 
+@media (max-width: 26rem) {
+	.bar nav {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.25rem 0.625rem;
+		font-size: 0.9375rem;
+	}
+}
+
 @media (min-width: 40rem) {
 	.bar {
 		flex-wrap: nowrap;

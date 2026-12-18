@@ -9,6 +9,8 @@
 	"durable_objects": { "bindings": [{ "name": "LIBRARY", "class_name": "Library" }] },
 	"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Library"] }],
 	"services": [{ "binding": "ENGINE", "service": "aaropus-engine" }],
+	"ai": { "binding": "AI" },
+	"ratelimits": [{ "name": "TRANSLATIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
 	"assets": {
 		"directory": "../../dist/site",
 		"binding": "ASSETS",
