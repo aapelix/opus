@@ -3,6 +3,8 @@ import { Store } from '../store.js';
 import shell from '../../dist/shell.json';
 import { translate } from './translate.js';
 
+export { Budget } from './translate.js';
+
 const DAY = 86_400;
 const PATIENCE = 1000;
 const ETAG = `W/"${shell.version}"`;

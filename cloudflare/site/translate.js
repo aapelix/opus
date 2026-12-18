@@ -1,4 +1,8 @@
+import { DurableObject } from 'cloudflare:workers';
+
 const MAX = 3000;
+const DAILY = 9500;
+const RESERVE = 100;
 const PATIENCE = 20_000;
 const LANGS = { fi: 'Finnish', en: 'English', sv: 'Swedish' };
 
@@ -21,6 +25,17 @@ const MODELS = [
 		read: (s) => s.split(/^\s*Translation:\s*/m)[1] ?? ''
 	}
 ];
+
+export class Budget extends DurableObject {
+	async change(amount, limit = Infinity) {
+		const day = new Date().toISOString().slice(0, 10);
+		const now = await this.ctx.storage.get('today');
+		const used = now?.day === day ? now.used : 0;
+		if (used + amount > limit) return false;
+		await this.ctx.storage.put('today', { day, used: Math.max(0, used + amount) });
+		return true;
+	}
+}
 
 function reply(body, status = 200) {
 	return Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -49,7 +64,7 @@ async function run(env, model, to, text) {
 		if (choice?.finish_reason === 'length') throw new Error(`${model.name}: cut off`);
 		const said = model.read((choice?.message?.content ?? '').replace(/^\s*<think>[\s\S]*?<\/think>/, '')).trim();
 		if (!said) throw new Error(`${model.name}: empty answer`);
-		return said;
+		return { said, neurons: out.usage?.neurons };
 	} finally {
 		wait.stop();
 	}
@@ -68,11 +83,18 @@ export async function translate(request, env) {
 	const text = typeof body?.text === 'string' ? body.text.trim() : '';
 	if (!text || !Object.hasOwn(LANGS, body.to)) return reply({ error: 'bad request' }, 400);
 	if ([...text].length > MAX) return reply({ error: 'too long' }, 413);
+	const budget = env.BUDGET.get(env.BUDGET.idFromName('main'), { locationHint: 'eeur' });
 	for (const model of MODELS) {
+		if (!(await budget.change(RESERVE, DAILY))) return reply({ error: 'unavailable' }, 503);
+		let spent = RESERVE;
 		try {
-			return reply({ text: await run(env, model, body.to, text) });
+			const { said, neurons } = await run(env, model, body.to, text);
+			if (Number.isFinite(neurons)) spent = neurons;
+			return reply({ text: said });
 		} catch (error) {
 			console.error(error);
+		} finally {
+			await budget.change(spent - RESERVE).catch(console.error);
 		}
 	}
 	return reply({ error: 'unavailable' }, 503);
