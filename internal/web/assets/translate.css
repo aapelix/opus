@@ -1,0 +1,34 @@
+textarea {
+	min-height: 9rem;
+	resize: vertical;
+	margin-top: 1rem;
+}
+
+.page .pills button {
+	padding: 0.125rem 0.875rem;
+}
+
+.page .pills [aria-checked="true"] {
+	background: var(--fg);
+	color: var(--bg);
+}
+
+#out {
+	min-height: 9rem;
+	padding: 0.5rem 0.875rem;
+	border: 2px dashed var(--line);
+	border-radius: 1rem;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	transition: opacity 150ms ease;
+}
+
+#out[aria-busy="true"] {
+	opacity: 0.5;
+}
+
+.page .note {
+	margin-top: 1.5rem;
+	font-size: 0.875rem;
+	color: var(--muted);
+}

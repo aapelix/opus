@@ -1,0 +1,24 @@
+package web
+
+templ Translate() {
+	@Base(Meta{Title: "Käännös – aaropus", Description: "Käännä viesti suomesta englanniksi tai ruotsiksi ja takaisin niin, että merkitys säilyy.", Path: "/kaannos", CSS: translateCSS, JS: translateJS}) {
+		<section>
+			<h1>Käännös</h1>
+			<p>Kirjoita tai liitä viesti, niin saat sen toisella kielellä niin kuin sen sanoisi joku, jolle kieli on oma. Sanonnat, slangi ja sävy käännetään merkityksen mukaan, ei sana sanalta.</p>
+			<label for="text" class="sr-only">Käännettävä teksti</label>
+			<textarea id="text" data-keep="sana-kaannos" maxlength={ itoa(translateMax) } spellcheck="false" placeholder="Kirjoita tai liitä viesti tähän…"></textarea>
+			<div class="pills" role="radiogroup" aria-label="Kieli, jolle käännetään">
+				for _, l := range translateTargets {
+					<button type="button" role="radio" aria-checked="false" data-to={ l[0] }>{ l[1] }</button>
+				}
+			</div>
+			<div id="out" role="region" aria-label="Käännös" aria-live="polite" data-empty="Käännös tulee tähän."></div>
+			<div class="actions">
+				<button type="button" id="go">Käännä</button>
+				<button type="button" id="copy">Kopioi</button>
+				<p role="status" id="status"></p>
+			</div>
+			<p class="note">Kääntäjä on tekoäly, joten se voi erehtyä. Tekstiä ei tallenneta eikä käytetä tekoälyn opettamiseen.</p>
+		</section>
+	}
+}
