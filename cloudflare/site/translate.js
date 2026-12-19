@@ -1,7 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
+import { user } from './account.js';
 
 const MAX = 3000;
-const DAILY = 9500;
+// Daily neuron budgets: everyone signed out shares ANYONE, each signed-in user
+// has OWN, and all signed-in users together are held to USERS.
+const ANYONE = 9500;
+const OWN = 1500;
+const USERS = 40_000;
 const RESERVE = 100;
 const PATIENCE = 20_000;
 const LANGS = { fi: 'Finnish', en: 'English', sv: 'Swedish' };
@@ -34,6 +39,41 @@ export class Budget extends DurableObject {
 		if (used + amount > limit) return false;
 		await this.ctx.storage.put('today', { day, used: Math.max(0, used + amount) });
 		return true;
+	}
+}
+
+function budget(env, name) {
+	return env.BUDGET.get(env.BUDGET.idFromName(name), { locationHint: 'eeur' });
+}
+
+// budgets are the daily budgets a request draws on, the one most likely to run
+// out first. Each says who ran out when it does.
+function budgets(env, me) {
+	if (!me) return [{ budget: budget(env, 'main'), limit: ANYONE, out: 'anyone' }];
+	return [
+		{ budget: budget(env, `user:${me.id}`), limit: OWN, out: 'user' },
+		{ budget: budget(env, 'users'), limit: USERS, out: 'all' }
+	];
+}
+
+// reserve takes RESERVE from every budget, or from none and says which ran out.
+async function reserve(from) {
+	const taken = [];
+	for (const b of from) {
+		if (!(await b.budget.change(RESERVE, b.limit))) {
+			await Promise.all(taken.map((t) => t.budget.change(-RESERVE))).catch(console.error);
+			return b.out;
+		}
+		taken.push(b);
+	}
+}
+
+async function whoever(request, env) {
+	try {
+		return await user(request, env);
+	} catch (error) {
+		console.error(error);
+		return null;
 	}
 }
 
@@ -72,7 +112,8 @@ async function run(env, model, to, text) {
 
 export async function translate(request, env) {
 	if (request.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } });
-	const who = request.headers.get('CF-Connecting-IP') ?? 'anyone';
+	const me = await whoever(request, env);
+	const who = me ? `user:${me.id}` : (request.headers.get('CF-Connecting-IP') ?? 'anyone');
 	if (!(await env.TRANSLATIONS.limit({ key: who })).success) return reply({ error: 'slow down' }, 429);
 	let body;
 	try {
@@ -83,9 +124,11 @@ export async function translate(request, env) {
 	const text = typeof body?.text === 'string' ? body.text.trim() : '';
 	if (!text || !Object.hasOwn(LANGS, body.to)) return reply({ error: 'bad request' }, 400);
 	if ([...text].length > MAX) return reply({ error: 'too long' }, 413);
-	const budget = env.BUDGET.get(env.BUDGET.idFromName('main'), { locationHint: 'eeur' });
+	const from = budgets(env, me);
 	for (const model of MODELS) {
-		if (!(await budget.change(RESERVE, DAILY))) return reply({ error: 'unavailable' }, 503);
+		const out = await reserve(from);
+		if (out === 'all') return reply({ error: 'unavailable' }, 503);
+		if (out) return reply({ error: 'used', out }, 429);
 		let spent = RESERVE;
 		try {
 			const { said, neurons } = await run(env, model, body.to, text);
@@ -94,7 +137,7 @@ export async function translate(request, env) {
 		} catch (error) {
 			console.error(error);
 		} finally {
-			await budget.change(spent - RESERVE).catch(console.error);
+			await Promise.all(from.map((b) => b.budget.change(spent - RESERVE))).catch(console.error);
 		}
 	}
 	return reply({ error: 'unavailable' }, 503);

@@ -20,7 +20,7 @@ async function post(path, body, signal) {
 		body: JSON.stringify(body),
 		signal
 	});
-	if (!res.ok) throw new Error(`HTTP ${res.status}`);
+	if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { res });
 	return res;
 }
 
