@@ -1,0 +1,52 @@
+.account form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-block: 1rem;
+}
+
+.account label:not(.check) {
+	flex-basis: 100%;
+	font-weight: 600;
+}
+
+.account input:not([type="checkbox"]) {
+	flex: 1 1 16rem;
+	max-width: 24rem;
+}
+
+#code {
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.15em;
+}
+
+.account .check {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	cursor: pointer;
+}
+
+.account input[type="checkbox"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	padding: 0;
+	accent-color: var(--fg);
+}
+
+.account .notice {
+	padding: 0.5rem 0.875rem;
+	border: 2px dashed var(--line);
+	border-radius: 1rem;
+}
+
+.account .notice:empty {
+	display: none;
+}
+
+.account .fine {
+	margin-top: 1.5rem;
+	font-size: 0.875rem;
+	color: var(--muted);
+}

@@ -56,6 +56,7 @@ func TestRoutes(t *testing.T) {
 		{"/tyhmennys", "Arvo uudestaan", 200},
 		{"/tyhmennys/kasin", "Kopioi", 200},
 		{"/kaannos", "Englanniksi", 200},
+		{"/tili", "Lähetä koodi", 200},
 		{"/api/suggest?q=ka", ">kala</b>", 200},
 		{"/robots.txt", "https://example.com/sitemap.xml", 200},
 		{"/sitemap.xml", "https://example.com/sitemap/0.xml", 200},

@@ -45,6 +45,26 @@ type shell struct {
 	Home    []string `json:"home"`
 	Day     int      `json:"day"`
 	Missing string   `json:"missing"`
+	Account account  `json:"account"`
+}
+
+// account holds the account pages, each cut where the note and then the email go.
+type account struct {
+	SignIn []string `json:"signIn"`
+	Code   []string `json:"code"`
+	Own    []string `json:"own"`
+}
+
+func cutAccount(c func(note, email string) templ.Component) ([]string, error) {
+	s, err := markup(c(gap, gap))
+	if err != nil {
+		return nil, err
+	}
+	parts := strings.Split(s, gap)
+	if len(parts) != 3 {
+		return nil, fmt.Errorf("account page has %d slots, not 2", len(parts)-1)
+	}
+	return parts, nil
 }
 
 type data struct {
@@ -266,6 +286,14 @@ func Export(a *app.App, src, dir string) error {
 	}
 	if sh.Missing, err = markup(Missing()); err != nil {
 		return err
+	}
+	for _, p := range []struct {
+		to *[]string
+		c  func(note, email string) templ.Component
+	}{{&sh.Account.SignIn, SignIn}, {&sh.Account.Code, Code}, {&sh.Account.Own, Own}} {
+		if *p.to, err = cutAccount(p.c); err != nil {
+			return err
+		}
 	}
 	h := Handler(a, sh.Version)
 	paths := []string{"/tietoa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/esimerkit", "/robots.txt", "/sitemap.xml"}

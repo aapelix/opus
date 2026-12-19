@@ -60,6 +60,12 @@ var (
 	manualJS     = source("write.js") + source("manual.js")
 	translateCSS = source("write.css") + source("translate.css")
 	translateJS  = source("write.js") + source("translate.js")
+	accountCSS   = source("account.css")
+)
+
+const (
+	emailMax    = 254
+	codeMinutes = 15
 )
 
 const translateMax = 3000
