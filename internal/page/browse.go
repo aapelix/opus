@@ -132,8 +132,12 @@ func DailyOf(a *app.App, day uint64) *Daily {
 		if total == 0 {
 			return nil
 		}
+		// Each day starts from its own scrambled point. Starting from day/2
+		// made consecutive days probe the same sequence shifted by one, so a
+		// run of misfits kept landing on the same phrase for many days.
+		start := mix(day / 2)
 		for i := range uint64(40) {
-			f, ok := a.Browse.Nth(kind, int((day/2+i)*7919%uint64(total)))
+			f, ok := a.Browse.Nth(kind, int((start+i*7919)%uint64(total)))
 			if !ok {
 				continue
 			}
@@ -159,4 +163,12 @@ func DailyOf(a *app.App, day uint64) *Daily {
 		return d
 	}
 	return pick(other)
+}
+
+// mix is the splitmix64 finalizer: it spreads neighbouring inputs far apart.
+func mix(x uint64) uint64 {
+	x += 0x9e3779b97f4a7c15
+	x = (x ^ x>>30) * 0xbf58476d1ce4e5b9
+	x = (x ^ x>>27) * 0x94d049bb133111eb
+	return x ^ x>>31
 }
