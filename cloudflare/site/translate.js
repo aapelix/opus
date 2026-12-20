@@ -1,12 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { user } from './account.js';
+import { allowance, ANYONE, budget, FREE_ALL } from './plans.js';
 
 const MAX = 3000;
-// Daily neuron budgets: everyone signed out shares ANYONE, each signed-in user
-// has OWN, and all signed-in users together are held to USERS.
-const ANYONE = 9500;
-const OWN = 1500;
-const USERS = 40_000;
 const RESERVE = 100;
 const PATIENCE = 20_000;
 const LANGS = { fi: 'Finnish', en: 'English', sv: 'Swedish' };
@@ -31,9 +27,16 @@ const MODELS = [
 	}
 ];
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 export class Budget extends DurableObject {
+	async used() {
+		const now = await this.ctx.storage.get('today');
+		return now?.day === today() ? now.used : 0;
+	}
+
 	async change(amount, limit = Infinity) {
-		const day = new Date().toISOString().slice(0, 10);
+		const day = today();
 		const now = await this.ctx.storage.get('today');
 		const used = now?.day === day ? now.used : 0;
 		if (used + amount > limit) return false;
@@ -42,18 +45,12 @@ export class Budget extends DurableObject {
 	}
 }
 
-function budget(env, name) {
-	return env.BUDGET.get(env.BUDGET.idFromName(name), { locationHint: 'eeur' });
-}
-
 // budgets are the daily budgets a request draws on, the one most likely to run
 // out first. Each says who ran out when it does.
 function budgets(env, me) {
 	if (!me) return [{ budget: budget(env, 'main'), limit: ANYONE, out: 'anyone' }];
-	return [
-		{ budget: budget(env, `user:${me.id}`), limit: OWN, out: 'user' },
-		{ budget: budget(env, 'users'), limit: USERS, out: 'all' }
-	];
+	const mine = { budget: budget(env, `user:${me.id}`), limit: allowance(me), out: 'user' };
+	return me.paid ? [mine] : [mine, { budget: budget(env, 'users'), limit: FREE_ALL, out: 'all' }];
 }
 
 // reserve takes RESERVE from every budget, or from none and says which ran out.
@@ -128,7 +125,7 @@ export async function translate(request, env) {
 	for (const model of MODELS) {
 		const out = await reserve(from);
 		if (out === 'all') return reply({ error: 'unavailable' }, 503);
-		if (out) return reply({ error: 'used', out }, 429);
+		if (out) return reply({ error: 'used', out, plus: Boolean(me?.paid) }, 429);
 		let spent = RESERVE;
 		try {
 			const { said, neurons } = await run(env, model, body.to, text);

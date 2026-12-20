@@ -1,5 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import shell from '../../dist/shell.json';
+import { accounts, allowance, budget, GRACE, LIVE } from './plans.js';
+import { cancel, checkout, portal } from './billing.js';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -15,7 +17,12 @@ const EMAIL_MAX = 254;
 const ATOM = String.raw`[^\s@\p{C}"<>()\[\],;:\\]+`;
 const EMAIL = new RegExp(`^${ATOM}@${ATOM}(\\.${ATOM})+$`, 'u');
 const TOKEN = /^[\w-]{43}$/;
-const SAID = { ulos: 'Kirjauduit ulos.', poistettu: 'Tili ja sähköpostiosoitteesi on poistettu.' };
+const SAID = {
+	ulos: 'Kirjauduit ulos.',
+	poistettu: 'Tili ja sähköpostiosoitteesi on poistettu.',
+	tilattu: 'Kiitos tilauksesta! Plus tulee voimaan heti, kun Stripe on käsitellyt maksun. Päivitä sivu hetken päästä.'
+};
+const SLOTS = { n: 'note', e: 'email', u: 'used', d: 'until' };
 const encoder = new TextEncoder();
 
 // Accounts keeps users, pending logins and sessions. Every secret it is given
@@ -29,6 +36,13 @@ export class Accounts extends DurableObject {
 		this.sql.exec('CREATE INDEX IF NOT EXISTS logins_by_email ON logins (email, created)');
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user TEXT NOT NULL, seen INTEGER NOT NULL)`);
 		this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user)');
+		for (const column of ['customer TEXT', 'subscription TEXT', 'status TEXT', 'paid_end INTEGER']) {
+			try {
+				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
+			} catch (error) {
+				if (!/duplicate column/i.test(error.message)) throw error;
+			}
+		}
 	}
 
 	one(query, ...args) {
@@ -76,14 +90,37 @@ export class Accounts extends DurableObject {
 	// who is the user a session belongs to, if it has been used lately.
 	who(session) {
 		const now = Date.now();
-		const found = this.one('SELECT users.id, users.email, sessions.seen FROM sessions JOIN users ON users.id = sessions.user WHERE sessions.id = ?', session);
+		const found = this.one(
+			`SELECT users.id, users.email, users.customer, users.subscription, users.status, users.paid_end, sessions.seen
+			FROM sessions JOIN users ON users.id = sessions.user WHERE sessions.id = ?`,
+			session
+		);
 		if (!found) return null;
 		if (found.seen < now - IDLE) {
 			this.sql.exec('DELETE FROM sessions WHERE id = ?', session);
 			return null;
 		}
 		if (found.seen < now - DAY) this.sql.exec('UPDATE sessions SET seen = ? WHERE id = ?', now, session);
-		return { id: found.id, email: found.email };
+		const live = LIVE.includes(found.status);
+		return {
+			id: found.id,
+			email: found.email,
+			customer: found.customer,
+			subscription: found.subscription,
+			live,
+			paid: live && found.paid_end + GRACE > now,
+			until: found.paid_end
+		};
+	}
+
+	// bill records the state of a user's subscription. When a user has had
+	// more than one, the end of an old one does not end the live one.
+	bill(user, { customer, subscription, status, end }) {
+		const now = this.one('SELECT subscription, status FROM users WHERE id = ?', user);
+		if (!now) return false;
+		if (now.subscription && now.subscription !== subscription && LIVE.includes(now.status) && !LIVE.includes(status)) return true;
+		this.sql.exec('UPDATE users SET customer = ?, subscription = ?, status = ?, paid_end = ? WHERE id = ?', customer, subscription, status, end, user);
+		return true;
 	}
 
 	end(session, everywhere) {
@@ -100,10 +137,6 @@ export class Accounts extends DurableObject {
 			this.sql.exec('DELETE FROM users WHERE id = ?', user.id);
 		});
 	}
-}
-
-function accounts(env) {
-	return env.ACCOUNTS.get(env.ACCOUNTS.idFromName('main'), { locationHint: 'eeur' });
 }
 
 function base64url(bytes) {
@@ -157,14 +190,32 @@ function guarded(headers) {
 	return headers;
 }
 
-function show(page, { note = '', email = '', status = 200, set = [] } = {}) {
-	const slots = [escape(note), escape(email)];
+function show(page, { status = 200, set = [], ...values } = {}) {
+	const { parts, slots } = shell.account[page];
 	const headers = guarded(new Headers({ 'Content-Type': 'text/html; charset=utf-8' }));
 	for (const c of set) headers.append('Set-Cookie', c);
 	return new Response(
-		shell.account[page].reduce((html, part, i) => html + slots[i - 1] + part),
+		parts.reduce((html, part, i) => html + escape(String(values[SLOTS[slots[i - 1]]] ?? '')) + part),
 		{ status, headers }
 	);
+}
+
+function date(ms) {
+	const d = new Date(ms + 2 * 3_600_000);
+	return `${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}`;
+}
+
+// own is the page of a signed-in user, with how much of today's
+// translations they have used.
+async function own(env, me, note = '', status = 200) {
+	const used = await budget(env, `user:${me.id}`).used();
+	return show(me.paid ? 'ownPlus' : 'ownFree', {
+		note,
+		email: me.email,
+		used: Math.min(100, Math.round((100 * used) / allowance(me))),
+		until: date(me.until),
+		status
+	});
 }
 
 function go(to, set = []) {
@@ -238,7 +289,7 @@ export async function user(request, env) {
 export async function account(request, env, url) {
 	const path = url.pathname;
 	const post = request.method === 'POST';
-	if (!['/tili', '/tili/koodi', '/tili/ulos', '/tili/poista'].includes(path)) return null;
+	if (!['/tili', '/tili/koodi', '/tili/ulos', '/tili/poista', '/tili/tilaa', '/tili/hallitse'].includes(path)) return null;
 	if (!post && request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
 	if (post && request.headers.get('Origin') !== url.origin) return new Response('forbidden', { status: 403, headers: guarded(new Headers()) });
 	const jar = cookies(request);
@@ -246,8 +297,9 @@ export async function account(request, env, url) {
 	if (path === '/tili') {
 		if (post) return signIn(request, env);
 		const me = session ? await accounts(env).who(await digest(session)) : null;
-		if (me) return show('own', { email: me.email });
-		return show('signIn', { note: SAID[url.search.slice(1)] ?? '', set: session ? [cookie(SESSION, '', 0)] : [] });
+		const note = SAID[url.search.slice(1)] ?? '';
+		if (me) return own(env, me, note);
+		return show('signIn', { note, set: session ? [cookie(SESSION, '', 0)] : [] });
 	}
 	if (path === '/tili/koodi') {
 		if (post) return enter(request, env, jar);
@@ -261,7 +313,27 @@ export async function account(request, env, url) {
 		if (session) await accounts(env).end(await digest(session), fields.get('kaikki') === '1');
 		return go('/tili?ulos', [cookie(SESSION, '', 0)]);
 	}
+	const me = session ? await accounts(env).who(await digest(session)) : null;
+	if (!me) return go('/tili');
+	if (path === '/tili/tilaa' || path === '/tili/hallitse') {
+		try {
+			if (path === '/tili/tilaa' && !me.live) return go(await checkout(env, me, fields.get('kausi') === 'v', url.origin));
+			if (me.customer) return go(await portal(env, me, url.origin));
+		} catch (error) {
+			console.error(error);
+			return own(env, me, 'Stripeen ei juuri nyt saatu yhteyttä. Yritä hetken päästä uudestaan.', 503);
+		}
+		return go('/tili');
+	}
 	if (fields.get('varma') !== '1') return go('/tili');
-	if (session) await accounts(env).remove(await digest(session));
+	if (me.live && me.subscription) {
+		try {
+			await cancel(env, me.subscription);
+		} catch (error) {
+			console.error(error);
+			return own(env, me, 'Tilauksen peruminen ei onnistunut, joten tiliä ei poistettu. Yritä hetken päästä uudestaan.', 503);
+		}
+	}
+	await accounts(env).remove(await digest(session));
 	return go('/tili?poistettu', [cookie(SESSION, '', 0)]);
 }

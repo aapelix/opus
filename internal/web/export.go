@@ -48,23 +48,37 @@ type shell struct {
 	Account account  `json:"account"`
 }
 
-// account holds the account pages, each cut where the note and then the email go.
+// account holds the account pages. Each is cut where its slots go; Slots
+// names them in order: n note, e email, u used, d until.
 type account struct {
-	SignIn []string `json:"signIn"`
-	Code   []string `json:"code"`
-	Own    []string `json:"own"`
+	SignIn  accountShell `json:"signIn"`
+	Code    accountShell `json:"code"`
+	OwnFree accountShell `json:"ownFree"`
+	OwnPlus accountShell `json:"ownPlus"`
 }
 
-func cutAccount(c func(note, email string) templ.Component) ([]string, error) {
-	s, err := markup(c(gap, gap))
+type accountShell struct {
+	Parts []string `json:"parts"`
+	Slots string   `json:"slots"`
+}
+
+var allSlots = slots{Note: gap + "n", Email: gap + "e", Used: gap + "u", Until: gap + "d"}
+
+func cutAccount(c templ.Component) (accountShell, error) {
+	s, err := markup(c)
 	if err != nil {
-		return nil, err
+		return accountShell{}, err
 	}
-	parts := strings.Split(s, gap)
-	if len(parts) != 3 {
-		return nil, fmt.Errorf("account page has %d slots, not 2", len(parts)-1)
+	pieces := strings.Split(s, gap)
+	a := accountShell{Parts: []string{pieces[0]}}
+	for _, p := range pieces[1:] {
+		if p == "" || !strings.ContainsRune("neud", rune(p[0])) {
+			return accountShell{}, fmt.Errorf("account page has a stray slot: %.20q", p)
+		}
+		a.Slots += p[:1]
+		a.Parts = append(a.Parts, p[1:])
 	}
-	return parts, nil
+	return a, nil
 }
 
 type data struct {
@@ -288,9 +302,14 @@ func Export(a *app.App, src, dir string) error {
 		return err
 	}
 	for _, p := range []struct {
-		to *[]string
-		c  func(note, email string) templ.Component
-	}{{&sh.Account.SignIn, SignIn}, {&sh.Account.Code, Code}, {&sh.Account.Own, Own}} {
+		to *accountShell
+		c  templ.Component
+	}{
+		{&sh.Account.SignIn, SignIn(allSlots)},
+		{&sh.Account.Code, Code(allSlots)},
+		{&sh.Account.OwnFree, Own(allSlots, false)},
+		{&sh.Account.OwnPlus, Own(allSlots, true)},
+	} {
 		if *p.to, err = cutAccount(p.c); err != nil {
 			return err
 		}

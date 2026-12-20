@@ -50,3 +50,27 @@
 	font-size: 0.875rem;
 	color: var(--muted);
 }
+
+.account progress {
+	display: block;
+	width: 100%;
+	max-width: 24rem;
+	height: 0.75rem;
+	appearance: none;
+	border: 2px solid;
+	border-radius: 999px;
+	background: var(--bg);
+	overflow: hidden;
+}
+
+.account progress::-webkit-progress-bar {
+	background: var(--bg);
+}
+
+.account progress::-webkit-progress-value {
+	background: var(--fg);
+}
+
+.account progress::-moz-progress-bar {
+	background: var(--fg);
+}

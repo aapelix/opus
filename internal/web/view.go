@@ -66,6 +66,7 @@ var (
 const (
 	emailMax    = 254
 	codeMinutes = 15
+	plusTimes   = 2
 )
 
 const translateMax = 3000

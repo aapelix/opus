@@ -47,13 +47,11 @@ function follow() {
 	pick(from === 'fi' ? abroad() : from ? 'fi' : (to ?? abroad()));
 }
 
-function used(out) {
-	if (out === 'user') {
-		status.textContent = 'Olet käyttänyt tämän päivän käännöksesi. Uusia saat huomenna.';
-		return;
-	}
-	const link = Object.assign(document.createElement('a'), { href: '/tili', textContent: 'Kirjaudu sisään' });
-	status.replaceChildren('Päivän yhteiset käännökset on käytetty. ', link, ', niin saat omat.');
+function used({ out, plus }) {
+	const link = (text) => Object.assign(document.createElement('a'), { href: '/tili', textContent: text });
+	if (out !== 'user') status.replaceChildren('Päivän yhteiset käännökset on käytetty. ', link('Kirjaudu sisään'), ', niin saat omat.');
+	else if (plus) status.textContent = 'Olet käyttänyt tämän päivän käännöksesi. Uusia saat huomenna.';
+	else status.replaceChildren('Olet käyttänyt tämän päivän käännöksesi. Uusia saat huomenna, tai ', link('Plussalla'), ' enemmän.');
 }
 
 async function translate() {
@@ -74,7 +72,7 @@ async function translate() {
 	} catch (error) {
 		if (error.name === 'AbortError') return;
 		const told = await error.res?.json().catch(() => ({}));
-		if (told?.error === 'used') used(told.out);
+		if (told?.error === 'used') used(told);
 		else status.textContent = /HTTP 429/.test(error.message) ? 'Liikaa käännöksiä kerralla. Odota hetki.' : /HTTP 413/.test(error.message) ? 'Teksti on liian pitkä.' : 'Käännös ei juuri nyt onnistunut.';
 		console.error('Could not translate the text.', error);
 	} finally {

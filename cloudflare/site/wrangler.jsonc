@@ -25,7 +25,13 @@
 		{ "name": "LOGINS", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } }
 	],
 	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["kirjaudu@aapelix.dev"] }],
-	"vars": { "MAIL_FROM": "kirjaudu@aapelix.dev" },
+	// STRIPE_KEY and STRIPE_WEBHOOK_SECRET are secrets: set them with wrangler secret put.
+	"vars": {
+		"MAIL_FROM": "kirjaudu@aapelix.dev",
+		"STRIPE_VERSION": "2026-04-22.dahlia",
+		"STRIPE_PRICE_MONTH": "price_FILL_ME_MONTH",
+		"STRIPE_PRICE_YEAR": "price_FILL_ME_YEAR"
+	},
 	"assets": {
 		"directory": "../../dist/site",
 		"binding": "ASSETS",

@@ -3,6 +3,7 @@ import { Store } from '../store.js';
 import shell from '../../dist/shell.json';
 import { translate } from './translate.js';
 import { account } from './account.js';
+import { webhook } from './billing.js';
 
 export { Budget } from './translate.js';
 export { Accounts } from './account.js';
@@ -158,6 +159,7 @@ async function route(request, env) {
 	const url = new URL(request.url);
 	const path = url.pathname;
 	if (path === '/api/translate') return translate(request, env);
+	if (path === '/api/stripe') return webhook(request, env);
 	if (path.startsWith('/tili')) {
 		const answer = await account(request, env, url);
 		if (answer) return answer;
