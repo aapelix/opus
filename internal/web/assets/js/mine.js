@@ -299,6 +299,9 @@ function start() {
 	else schedule(s);
 }
 
+// The search box may have got the focus before this script ran.
+if (document.activeElement === field) field.onfocus();
+
 stars();
 addEventListener("mine", () => stars());
 addEventListener("storage", (e) => {

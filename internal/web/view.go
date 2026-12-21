@@ -37,7 +37,8 @@ func hash(b []byte) string { return fmt.Sprintf("%08x", crc32.ChecksumIEEE(b)) }
 // in assets/css or assets/js.
 var bundles = [][]string{
 	{"site.css", "site.css"},
-	{"site.js", "base.js", "mine.js"},
+	{"site.js", "base.js", "mine.js", "track.js"},
+	{"home.js", "track.js"},
 	{"account.css", "account.css"},
 	{"browse.css", "browse.css"},
 	{"funny.css", "write.css", "funny.css"},

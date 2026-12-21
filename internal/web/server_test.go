@@ -52,10 +52,11 @@ func TestRoutes(t *testing.T) {
 		path, has string
 		status    int
 	}{
-		{"/", "otter", 200},
+		{"/", `href="/s"`, 200},
 		{"/w/p%C3%A4iv%C3%A4", "<h1>päivä</h1>", 200},
 		{"/w/eiolesana", "/s?q=eiolesana", 302},
 		{"/s?q=kissalle", "/w/kissa?muoto=kissalle", 302},
+		{"/s", " autofocus", 200},
 		{"/s?q=kisss", "kissa", 200},
 		{"/esimerkit?q=kala&sivu=2", "kala", 200},
 		{"/tietoa", "Tietoa", 200},

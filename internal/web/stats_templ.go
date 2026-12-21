@@ -400,7 +400,7 @@ func Stats(s *stats.Stats) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Tilastot – aaropus", Description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.", Path: "/tilastot", CSS: "stats.css", JS: "stats.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Tilastoja – aaropus", Description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.", Path: "/tilastot", CSS: "stats.css", JS: "stats.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

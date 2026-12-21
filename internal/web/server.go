@@ -12,7 +12,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -43,9 +42,6 @@ type server struct {
 	a       *app.App
 	version string
 	busy    chan struct{}
-	mu      sync.Mutex
-	today   uint64
-	daily   *page.Daily
 	files   []wordFile
 	byPath  map[string][]byte
 }
@@ -101,28 +97,6 @@ func (s *server) static(f func(r *http.Request) templ.Component) http.HandlerFun
 func redirect(w http.ResponseWriter, r *http.Request, to string) {
 	cache(w.Header(), 5*time.Minute, day)
 	http.Redirect(w, r, to, http.StatusFound)
-}
-
-func (s *server) dailyOf(today uint64) *page.Daily {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.today != today || s.daily == nil {
-		s.today, s.daily = today, page.DailyOf(s.a, today)
-	}
-	return s.daily
-}
-
-func (s *server) home(w http.ResponseWriter, r *http.Request) {
-	now := time.Now()
-	today := uint64(now.Unix() / 86400)
-	d := s.dailyOf(today)
-	left := now.Truncate(day).Add(day).Sub(now)
-	h := w.Header()
-	h.Set("Cache-Control", fmt.Sprintf("public, max-age=%d", int(min(left, 5*time.Minute).Seconds())))
-	h.Set("Cloudflare-CDN-Cache-Control", fmt.Sprintf("public, max-age=%d", int(min(left, time.Hour).Seconds())))
-	if !s.fresh(w, r, "-"+itoa(int(today))) {
-		render(w, r, http.StatusOK, Home(d))
-	}
 }
 
 func (s *server) word(w http.ResponseWriter, r *http.Request) {
@@ -265,7 +239,7 @@ func Handler(a *app.App, version string) http.Handler {
 		s.byPath[f.path] = f.body
 	}
 	m := http.NewServeMux()
-	m.HandleFunc("GET /{$}", s.home)
+	m.HandleFunc("GET /{$}", s.static(func(*http.Request) templ.Component { return Home() }))
 	m.HandleFunc("GET /w/{lemma}", s.word)
 	m.HandleFunc("GET /s", s.search)
 	m.HandleFunc("GET /esimerkit", s.static(func(r *http.Request) templ.Component {
