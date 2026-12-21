@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import shell from "../../dist/shell.json";
-import { accounts, allowance, budget, FORGET, GRACE, KINDS, LIVE, MOST } from "./plans.js";
+import { accounts, allowance, FORGET, GRACE, KINDS, LIVE, MOST, uses } from "./plans.js";
 import { cancel, checkout, portal } from "./billing.js";
 
 const MINUTE = 60_000;
@@ -258,14 +258,14 @@ function date(ms) {
 	return `${d.getUTCDate()}.${d.getUTCMonth() + 1}.${d.getUTCFullYear()}`;
 }
 
-// own is the page of a signed-in user, with how much of today's
-// translations they have used.
+// own is the page of a signed-in user, with how many of today's AI uses
+// they have used.
 async function own(env, me, note = "", status = 200) {
-	const used = await budget(env, `user:${me.id}`).used();
+	const used = await uses(env, me).used();
 	return show(me.paid ? "ownPlus" : "ownFree", {
 		note,
 		email: me.email,
-		used: Math.min(100, Math.round((100 * used) / allowance(me))),
+		used: Math.min(used, allowance(me)),
 		until: date(me.until),
 		status
 	});

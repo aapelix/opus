@@ -20,3 +20,13 @@ textarea {
 	content: attr(data-empty);
 	color: var(--muted);
 }
+
+.count {
+	margin-top: 0.75rem;
+	font-size: var(--text-sm);
+	color: var(--muted);
+}
+
+.count:empty {
+	display: none;
+}

@@ -21,3 +21,49 @@ textarea {
 .page .note {
 	margin-top: 1.5rem;
 }
+
+.meaning {
+	margin-top: 0.5rem;
+	color: var(--muted);
+}
+
+.past h2 {
+	margin-top: 2.5rem;
+}
+
+#history {
+	margin-block: 0.75rem 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+#history li + li {
+	border-top: 1px solid var(--line);
+}
+
+.page #history button {
+	display: grid;
+	justify-content: stretch;
+	justify-items: start;
+	width: 100%;
+	min-height: 0;
+	padding: 0.625rem 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	font-weight: inherit;
+	text-align: left;
+	color: inherit;
+}
+
+#history span {
+	max-width: 100%;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+#history span + span {
+	font-size: var(--text-sm);
+	color: var(--muted);
+}

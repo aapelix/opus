@@ -124,7 +124,7 @@ func Reader() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<section class=\"reader\"><h1>Lukija</h1><p>Liitä suomenkielinen teksti, niin voit klikata mitä tahansa sen sanaa ja nähdä, mistä sanasta se on taivutettu, missä muodossa se on ja mitä se tarkoittaa.</p><label for=\"text\" class=\"sr-only\">Luettava teksti</label> <textarea id=\"text\" data-keep=\"sana-lukija\" lang=\"fi\" maxlength=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<section class=\"reader\"><h1>Lukija</h1><p>Liitä suomenkielinen teksti, niin voit klikata mitä tahansa sen sanaa ja nähdä, mistä sanasta se on taivutettu, missä muodossa se on ja mitä se tarkoittaa. Plussalla tekoäly selittää myös koko lauseen.</p><label for=\"text\" class=\"sr-only\">Luettava teksti</label> <textarea id=\"text\" data-keep=\"sana-lukija\" lang=\"fi\" maxlength=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -137,7 +137,20 @@ func Reader() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" spellcheck=\"false\" placeholder=\"Kirjoita tai liitä teksti tähän…\"></textarea><p role=\"status\" id=\"status\"></p><div class=\"cols\"><div id=\"reading\" lang=\"fi\" role=\"group\" aria-label=\"Teksti, jonka sanoja voi klikata\" data-empty=\"Teksti tulee tähän. Klikkaa sitten sanaa.\"></div><aside id=\"found\" aria-label=\"Valittu sana\" aria-live=\"polite\" data-empty=\"Valitse sana tekstistä.\"></aside></div></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" spellcheck=\"false\" placeholder=\"Kirjoita tai liitä teksti tähän…\"></textarea><p role=\"status\" id=\"status\"></p><p class=\"count\" id=\"count\"></p><div class=\"cols\"><div id=\"reading\" lang=\"fi\" data-explain-max=\"")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var8 string
+			templ_7745c5c3_Var8, templ_7745c5c3_Err = templruntime.NewAttributeExpression(itoa(explainMax)).Resolve(ctx)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `read.templ`, Line: 25, Col: 67}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var8)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" role=\"group\" aria-label=\"Teksti, jonka sanoja voi klikata\" data-empty=\"Teksti tulee tähän. Klikkaa sitten sanaa.\"></div><aside id=\"found\" aria-label=\"Valittu sana\" aria-live=\"polite\" data-empty=\"Valitse sana tekstistä.\"></aside></div></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -168,7 +181,7 @@ func Mine() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var9 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var10 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -180,13 +193,13 @@ func Mine() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "<section class=\"mine\"><h1>Omat sanat</h1><p id=\"local\">Tallentamasi sanat ja katsomiesi sanojen historia pysyvät tässä selaimessa. <a href=\"/tili\">Kirjaudu</a>, niin ne kulkevat mukanasi laitteelta toiselle.</p><p id=\"synced\" hidden>Sanat tallentuvat myös tilillesi, joten ne näkyvät kaikilla laitteilla, joilla olet kirjautunut.</p><h2>Tallennetut <span class=\"chip\" id=\"saved-count\"></span></h2><ul id=\"saved\" class=\"list\" data-empty=\"Et ole vielä tallentanut sanoja. Tallenna sana sen sivulta tai lukijasta tähdellä.\"></ul><h2>Historia</h2><ul id=\"history\" class=\"list\" data-empty=\"Katsomasi sanat näkyvät tässä.\"></ul><div class=\"actions\"><label class=\"check\"><input type=\"checkbox\" id=\"keep\" checked> Pidä historiaa</label> <button type=\"button\" id=\"clear\">Tyhjennä historia</button></div></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "<section class=\"mine\"><h1>Omat sanat</h1><p id=\"local\">Tallentamasi sanat ja katsomiesi sanojen historia pysyvät tässä selaimessa. <a href=\"/tili\">Kirjaudu</a>, niin ne kulkevat mukanasi laitteelta toiselle.</p><p id=\"synced\" hidden>Sanat tallentuvat myös tilillesi, joten ne näkyvät kaikilla laitteilla, joilla olet kirjautunut.</p><h2>Tallennetut <span class=\"chip\" id=\"saved-count\"></span></h2><ul id=\"saved\" class=\"list\" data-empty=\"Et ole vielä tallentanut sanoja. Tallenna sana sen sivulta tai lukijasta tähdellä.\"></ul><h2>Historia</h2><ul id=\"history\" class=\"list\" data-empty=\"Katsomasi sanat näkyvät tässä.\"></ul><div class=\"actions\"><label class=\"check\"><input type=\"checkbox\" id=\"keep\" checked> Pidä historiaa</label> <button type=\"button\" id=\"clear\">Tyhjennä historia</button></div></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: "omat.css", JS: "omat.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: "omat.css", JS: "omat.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

@@ -5,6 +5,8 @@ let shown;
 let current = -1;
 let readTimer;
 let readRequest;
+const explained = new Map();
+const EXPLAIN_MAX = +reading.dataset.explainMax;
 
 function make(tag, text, attrs = {}) {
 	const node = document.createElement(tag);
@@ -51,6 +53,76 @@ function entry(r) {
 	return box;
 }
 
+// sentence is the sentence of the text that the word starting at at is in.
+function sentence(at) {
+	let from = 0;
+	for (const m of shown.text.matchAll(/[.!?…]+[")\]»”’]*\s+|\n\s*/g)) {
+		const to = m.index + m[0].length;
+		if (to > at) return shown.text.slice(from, to).trim();
+		from = to;
+	}
+	return shown.text.slice(from).trim();
+}
+
+// lay puts an explanation in box: its lines starting "- " as a list, the
+// rest as paragraphs.
+function lay(box, text, said) {
+	const out = [make("blockquote", text)];
+	let list;
+	for (const raw of said.split("\n")) {
+		const line = raw.replaceAll("**", "").trim();
+		if (!line) list = undefined;
+		else if (/^[-•*]\s+/.test(line)) {
+			if (!list) out.push((list = make("ul")));
+			list.append(make("li", line.replace(/^[-•*]\s+/, "")));
+		} else {
+			list = undefined;
+			out.push(make("p", line));
+		}
+	}
+	box.replaceChildren(...out);
+}
+
+// explain asks the AI to explain a sentence, once: Plus only.
+async function explain(text, box, button) {
+	if ([...text].length > EXPLAIN_MAX) {
+		box.textContent = "Lause on liian pitkä selitettäväksi.";
+		return;
+	}
+	button.disabled = true;
+	box.textContent = "Selitetään…";
+	try {
+		const told = await (await post("/api/explain", { text })).json();
+		counted(told);
+		explained.set(text, told.text);
+		lay(box, text, told.text);
+		button.hidden = true;
+	} catch (error) {
+		const told = await error.res?.json().catch(() => ({}));
+		if (!refused(told, box)) box.textContent = error.res?.status === 429 ? "Liian monta pyyntöä kerralla. Odota hetki." : "Selitys ei juuri nyt onnistunut.";
+		console.error("Could not explain the sentence.", error);
+	} finally {
+		button.disabled = false;
+	}
+}
+
+// explainer is the button that explains the sentence of a word, and where
+// the explanation goes.
+function explainer(at) {
+	const text = sentence(at);
+	const box = make("div", undefined, { class: "explain", "aria-live": "polite" });
+	const button = make("button", "Selitä lause", { type: "button", class: "explain-go" });
+	const chip = make("span", "Plus", { class: "chip" });
+	chip.hidden = ai.plus;
+	button.append(chip);
+	button.onclick = () => explain(text, box, button);
+	if (explained.has(text)) {
+		lay(box, text, explained.get(text));
+		button.hidden = true;
+	}
+	return [button, box];
+}
+
 // show tells about the nth word of the text.
 function show(n) {
 	current = n;
@@ -61,7 +133,7 @@ function show(n) {
 	const f = shown.found[i];
 	const close = make("button", "×", { type: "button", class: "close", "aria-label": "Sulje" });
 	close.onclick = hide;
-	const out = [close, make("h2", shown.text.slice(from, to))];
+	const out = [close, make("h2", shown.text.slice(from, to)), ...explainer(from)];
 	for (const r of f.readings) out.push(entry(r));
 	if (!f.readings.length && f.parts?.length) {
 		out.push(make("p", "Sanakirjassa ei ole tätä sanaa, mutta se näyttää yhdyssanalta:"));
@@ -123,6 +195,10 @@ function readText() {
 		}
 	}, 350);
 }
+
+addEventListener("ai", () => {
+	for (const chip of found.querySelectorAll(".explain-go .chip")) chip.hidden = ai.plus;
+});
 
 reading.onclick = (e) => {
 	const b = e.target.closest(".w");

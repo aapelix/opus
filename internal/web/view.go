@@ -45,9 +45,9 @@ var bundles = [][]string{
 	{"manual.css", "write.css", "manual.css"},
 	{"manual.js", "write.js", "manual.js"},
 	{"translate.css", "write.css", "translate.css"},
-	{"translate.js", "write.js", "translate.js"},
+	{"translate.js", "write.js", "ai.js", "translate.js"},
 	{"read.css", "write.css", "read.css"},
-	{"read.js", "write.js", "read.js"},
+	{"read.js", "write.js", "ai.js", "read.js"},
 	{"spell.css", "write.css", "manual.css", "spell.css"},
 	{"spell.js", "write.js", "spell.js"},
 	{"omat.css", "omat.css"},
@@ -100,11 +100,13 @@ var themeJS = string(embedded("js/theme.js"))
 const (
 	emailMax    = 254
 	codeMinutes = 15
-	plusTimes   = 2
+	aiFree      = 10 // FREE in cloudflare/site/plans.js
+	aiPlus      = 40 // PLUS in cloudflare/site/plans.js
 	plusMonth   = "2 €"
 	plusYear    = "20 €"
 	sessionDays = 60  // IDLE in cloudflare/site/account.js
 	historyMost = 200 // MOST in cloudflare/site/plans.js and internal/web/assets/js/mine.js
+	pastMost    = 50  // PAST_MOST in internal/web/assets/js/translate.js
 )
 
 // Who runs the site, for the privacy policy and the terms.
@@ -116,9 +118,27 @@ const (
 
 var mailto = templ.SafeURL("mailto:" + contact)
 
-const translateMax = 3000
+// aiLimit is how many AI uses a day a user has.
+func aiLimit(plus bool) int {
+	if plus {
+		return aiPlus
+	}
+	return aiFree
+}
 
-var translateTargets = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
+const explainMax = 500 // MAX in cloudflare/site/explain.js
+
+// MAX, PLUS_MAX, PER and LANGS in cloudflare/site/translate.js
+const (
+	translateMax     = 3000
+	translatePlusMax = 12_000
+	translatePer     = 3000
+)
+
+var (
+	translateTargets     = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
+	translatePlusTargets = [][2]string{{"et", "Viroksi"}, {"de", "Saksaksi"}, {"fr", "Ranskaksi"}, {"es", "Espanjaksi"}, {"ru", "Venäjäksi"}}
+)
 
 const speculation = `<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/tyhmennys*"}},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>`
 

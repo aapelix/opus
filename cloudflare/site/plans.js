@@ -1,11 +1,12 @@
-// Daily neuron budgets. Everyone signed out shares ANYONE. A free user has
-// FREE of their own, and all free users together are held to FREE_ALL so that
-// sign-ups cannot run up the bill. A Plus user has PLUS and no shared cap.
-// The account page says Plus is PLUS / FREE times more (plusTimes in view.go).
+// The daily AI allowance, shared by every AI tool (see ai.js). A signed-in
+// user has FREE or PLUS uses a day (aiFree and aiPlus in view.go). Everyone
+// signed out shares a pool of ANYONE neurons, and all free users together are
+// held to FREE_ALL neurons so that sign-ups cannot run up the bill. A Plus user
+// has no shared cap.
 export const ANYONE = 9500;
-export const FREE = 1500;
 export const FREE_ALL = 40_000;
-export const PLUS = 3000;
+export const FREE = 10;
+export const PLUS = 40;
 
 // LIVE are the subscription states that keep Plus on, until the paid period
 // and GRACE after it are over.
@@ -25,6 +26,11 @@ export function allowance(me) {
 
 export function budget(env, name) {
 	return env.BUDGET.get(env.BUDGET.idFromName(name), { locationHint: "eeur" });
+}
+
+// uses is a user's own daily AI allowance, counted in uses.
+export function uses(env, me) {
+	return budget(env, `ai:${me.id}`);
 }
 
 export function accounts(env) {

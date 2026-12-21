@@ -1,8 +1,14 @@
 const out = el("out");
+const meaning = el("meaning");
+const past = el("past");
+const list = el("history");
 const go = el("go");
 const pills = [...document.querySelectorAll("[data-to]")];
 const ABROAD = "sana-kohde";
-const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi" };
+const PAST = "sana-kaannokset";
+const PAST_MOST = 50;
+const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi", et: "viroksi", de: "saksaksi", fr: "ranskaksi", es: "espanjaksi", ru: "venäjäksi" };
+const FREE_MAX = area.maxLength;
 const HINTS = {
 	fi: "ja ei mä sä että kun mut mutta joo nyt oon olen oot olet tää tämä mitä kyllä vaan vain niin ku sit sitten jos minä sinä hän me te he oli olla voi voisitko kiitos moi hei ihan tosi siis vielä myös",
 	sv: "och jag det är inte att vi du han hon som för med ska har på så nu kan till vad hur men eller mig dig hej tack också bara när",
@@ -25,12 +31,16 @@ function guess(text) {
 	return score[best] ? best : "";
 }
 
+// allowed says whether the user may translate into the language of a pill.
+const allowed = (p) => Boolean(p) && (ai.plus || p.dataset.plus === undefined);
+
+// abroad is the language other than Finnish chosen last, if it is allowed.
 function abroad() {
 	try {
-		return localStorage.getItem(ABROAD) === "sv" ? "sv" : "en";
-	} catch {
-		return "en";
-	}
+		const lang = localStorage.getItem(ABROAD);
+		if (lang !== "fi" && allowed(pills.find((p) => p.dataset.to === lang))) return lang;
+	} catch {}
+	return "en";
 }
 
 function pick(lang) {
@@ -47,11 +57,55 @@ function follow() {
 	pick(from === "fi" ? abroad() : from ? "fi" : (to ?? abroad()));
 }
 
-function used({ out, plus }) {
-	const link = (text) => Object.assign(document.createElement("a"), { href: "/tili", textContent: text });
-	if (out !== "user") status.replaceChildren("Päivän yhteiset käännökset on käytetty. ", link("Kirjaudu sisään"), ", niin saat omat.");
-	else if (plus) status.textContent = "Olet käyttänyt tämän päivän käännöksesi. Uusia saat huomenna.";
-	else status.replaceChildren("Olet käyttänyt tämän päivän käännöksesi. Uusia saat huomenna, tai ", link("Plussalla"), " enemmän.");
+function show(said, means) {
+	shown = said;
+	out.textContent = said;
+	meaning.textContent = means ? `Merkitys: ${means}` : "";
+	meaning.hidden = !means;
+}
+
+// The history of a Plus user's translations stays in this browser, newest
+// first.
+function recall() {
+	try {
+		const all = JSON.parse(localStorage.getItem(PAST));
+		if (Array.isArray(all)) return all.filter((t) => typeof t?.text === "string" && typeof t.said === "string" && Object.hasOwn(NAMES, t.to));
+	} catch {}
+	return [];
+}
+
+function store(all) {
+	try {
+		if (all.length) localStorage.setItem(PAST, JSON.stringify(all));
+		else localStorage.removeItem(PAST);
+	} catch {}
+	draw();
+}
+
+function remember(t) {
+	store([t, ...recall().filter((o) => o.text !== t.text || o.to !== t.to)].slice(0, PAST_MOST));
+}
+
+function draw() {
+	past.hidden = !ai.plus;
+	if (!ai.plus) return;
+	list.replaceChildren(
+		...recall().map((t) => {
+			const b = Object.assign(document.createElement("button"), { type: "button" });
+			b.append(Object.assign(document.createElement("span"), { textContent: t.text }), Object.assign(document.createElement("span"), { textContent: `${NAMES[t.to]}: ${t.said}` }));
+			b.onclick = () => {
+				area.value = t.text;
+				keep();
+				chosen = true;
+				pick(t.to);
+				show(t.said, t.meaning);
+				area.focus();
+			};
+			const li = document.createElement("li");
+			li.append(b);
+			return li;
+		})
+	);
 }
 
 async function translate() {
@@ -66,13 +120,15 @@ async function translate() {
 	status.textContent = "Käännetään…";
 	try {
 		const told = await (await post("/api/translate", { text, to }, request.signal)).json();
-		shown = told.text;
-		out.textContent = shown;
+		show(told.text, told.meaning);
 		status.textContent = "";
+		counted(told);
+		if (told.plus) remember({ text, to, said: told.text, meaning: told.meaning });
 	} catch (error) {
 		if (error.name === "AbortError") return;
 		const told = await error.res?.json().catch(() => ({}));
-		if (told?.error === "used") used(told);
+		if (refused(told)) return;
+		if (error.res?.status === 413 && !ai.plus) status.replaceChildren("Teksti on liian pitkä. ", tili("Plussalla"), " voit kääntää pidempiä tekstejä.");
 		else status.textContent = /HTTP 429/.test(error.message) ? "Liikaa käännöksiä kerralla. Odota hetki." : /HTTP 413/.test(error.message) ? "Teksti on liian pitkä." : "Käännös ei juuri nyt onnistunut.";
 		console.error("Could not translate the text.", error);
 	} finally {
@@ -82,6 +138,10 @@ async function translate() {
 
 for (const p of pills) {
 	p.onclick = () => {
+		if (!allowed(p)) {
+			status.replaceChildren("Lisää kieliä saat ", tili("Plussalla"), ".");
+			return;
+		}
 		chosen = true;
 		pick(p.dataset.to);
 		if (to !== "fi") {
@@ -104,5 +164,13 @@ area.onkeydown = (e) => {
 	}
 };
 go.onclick = translate;
+addEventListener("ai", () => {
+	area.maxLength = ai.plus ? +area.dataset.plusMax : FREE_MAX;
+	for (const chip of document.querySelectorAll(".pills .chip")) chip.hidden = ai.plus;
+	if (!allowed(pills.find((p) => p.dataset.to === to))) chosen = false;
+	follow();
+	draw();
+});
+el("forget").onclick = () => store([]);
 el("copy").onclick = () => copy(shown);
 follow();
