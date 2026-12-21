@@ -72,14 +72,14 @@ type Stats struct {
 	Records []Record `json:"records"`
 }
 
-var sourceNames = []string{"Seitsemän veljestä", "Sananlaskut", "Eduskunta", "Finlex", "Wikipedia"}
+var sourceNames = []string{"Kirjat", "Sananlaskut", "Eduskunta", "Finlex", "Wikipedia"}
 
-func sourceOf(s string) int {
+func sourceOf(s, url string) int {
 	switch {
-	case strings.HasPrefix(s, "Aleksis Kivi"):
-		return 0
 	case corpus.FromOldBooks(s):
 		return 1
+	case strings.HasPrefix(url, "https://www.gutenberg.org/"):
+		return 0
 	case strings.HasPrefix(s, "Eduskun"):
 		return 2
 	case strings.HasPrefix(s, "Finlex"):
@@ -172,7 +172,7 @@ func Build(ix *dict.Index, ex *corpus.Examples) *Stats {
 		if len(tokens) == 0 {
 			continue
 		}
-		src := &s.Sources[sourceOf(x.Source)]
+		src := &s.Sources[sourceOf(x.Source, x.URL)]
 		src.Sentences++
 		s.Sentences++
 		bucket(s.SentenceLen, len(tokens))

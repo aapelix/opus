@@ -99,7 +99,7 @@ func match(t *testing.T, local func(r blob.Ref) bool) {
 		long, "", "kala", "kala*", `"pitkin matkaa"`, `"ja on"`, `"ei ole"`, `"ei se, joka"`, `"että se on"`, "a*", "k*", "ja", "kis* kas*",
 		"syödä leipää", `"kuin kala" vesi`, "xyzzy", `"-"`, "ä*", "k* s* t* p* v* m* h* a*", `"se on ollut aina niin kuin on"`, "ahvenanmaalainen",
 	} {
-		for _, k := range []string{"", "kivi", "sanonnat", "wikipedia"} {
+		for _, k := range []string{"", "kirjat", "sanonnat", "wikipedia"} {
 			for _, s := range []string{"lahde", "aakkoset", "lyhyin", "uusin", "pisin", "vanhin"} {
 				for _, n := range []string{"1", "40"} {
 					v := url.Values{"q": {q}, "lahde": {k}, "jarj": {s}, "sivu": {n}}
