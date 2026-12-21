@@ -20,7 +20,7 @@
 
 #reading {
 	min-height: 6rem;
-	font-size: 1.125rem;
+	font-size: var(--text-lg);
 	line-height: 2;
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
@@ -35,7 +35,7 @@
 	display: inline;
 	padding: 0.125rem 0.0625rem;
 	border: none;
-	border-radius: 0.25rem;
+	border-radius: var(--r-sm);
 	background: transparent;
 	line-height: inherit;
 	text-decoration-line: underline;
@@ -62,7 +62,7 @@
 #found {
 	border-top: 2px solid var(--line);
 	padding-top: 1rem;
-	font-size: 0.95rem;
+	font-size: var(--text-base);
 	overflow-wrap: break-word;
 }
 
@@ -75,7 +75,7 @@
 	align-items: center;
 	gap: 0.5rem;
 	margin-top: 1.25rem;
-	font-size: 1.25rem;
+	font-size: var(--text-xl);
 }
 
 #found .reading + .reading {
@@ -118,7 +118,7 @@
 	height: 2rem;
 	padding: 0;
 	border-color: transparent;
-	font-size: 1.25rem;
+	font-size: var(--text-xl);
 	line-height: 1;
 }
 

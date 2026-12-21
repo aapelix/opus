@@ -10,7 +10,7 @@
 }
 
 .hint {
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	color: var(--muted);
 }
 
@@ -30,7 +30,7 @@
 }
 
 .finds .text {
-	font-size: 1.125rem;
+	font-size: var(--text-lg);
 }
 
 .finds .gloss {
@@ -41,7 +41,7 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: 0 1rem;
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	color: var(--muted);
 }
 
@@ -60,7 +60,7 @@
 
 .pager span {
 	color: var(--muted);
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 }
 
 .pager div:last-child {

@@ -17,7 +17,7 @@ textarea {
 	min-height: 9rem;
 	padding: 0.5rem 0.875rem;
 	border: 2px dashed var(--line);
-	border-radius: 1rem;
+	border-radius: var(--r);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 	transition: opacity 150ms ease;
