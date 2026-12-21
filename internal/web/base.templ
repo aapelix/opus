@@ -64,6 +64,7 @@ templ Base(m Meta) {
 							</button>
 						</div>
 						<ul class="tools">
+							@tool("/lukija", "Lukija", "Klikkaa tekstin sanoja", m.Path)
 							@tools(m.Path)
 						</ul>
 						<ul class="more">
@@ -95,7 +96,6 @@ templ Base(m Meta) {
 }
 
 templ tools(at string) {
-	@tool("/lukija", "Lukija", "Klikkaa tekstin sanoja", at)
 	@tool("/oikoluku", "Oikoluku", "Tarkista kirjoitusvirheet", at)
 	@tool("/kaannos", "Käännös", "Viesti toiselle kielelle", at)
 	@tool("/tyhmennys", "Tyhmennys", "Tekstistä tyhmempi", at)
@@ -144,6 +144,7 @@ templ Home() {
 		<nav aria-label="Päävalikko">
 			<ul>
 				@tool("/s", "Haku", "Etsi sana sanakirjasta", "/")
+				@tool("/tilastot", "Tilastoja", "Lukuja suomen sanoista", "/")
 				@tools("/")
 			</ul>
 		</nav>
