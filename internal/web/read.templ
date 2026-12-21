@@ -16,12 +16,13 @@ templ Reader() {
 	@Base(Meta{Title: "Lukija – aaropus", Description: "Liitä suomenkielinen teksti ja klikkaa mitä tahansa sanaa: näet sen perusmuodon, taivutusmuodon ja merkityksen.", Path: "/lukija", CSS: "read.css", JS: "read.js"}) {
 		<section class="reader">
 			<h1>Lukija</h1>
-			<p>Liitä suomenkielinen teksti, niin voit klikata mitä tahansa sen sanaa ja nähdä, mistä sanasta se on taivutettu, missä muodossa se on ja mitä se tarkoittaa.</p>
+			<p>Liitä suomenkielinen teksti, niin voit klikata mitä tahansa sen sanaa ja nähdä, mistä sanasta se on taivutettu, missä muodossa se on ja mitä se tarkoittaa. Plussalla tekoäly selittää myös koko lauseen.</p>
 			<label for="text" class="sr-only">Luettava teksti</label>
 			<textarea id="text" data-keep="sana-lukija" lang="fi" maxlength={ itoa(maxText) } spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
 			<p role="status" id="status"></p>
+			<p class="count" id="count"></p>
 			<div class="cols">
-				<div id="reading" lang="fi" role="group" aria-label="Teksti, jonka sanoja voi klikata" data-empty="Teksti tulee tähän. Klikkaa sitten sanaa."></div>
+				<div id="reading" lang="fi" data-explain-max={ itoa(explainMax) } role="group" aria-label="Teksti, jonka sanoja voi klikata" data-empty="Teksti tulee tähän. Klikkaa sitten sanaa."></div>
 				<aside id="found" aria-label="Valittu sana" aria-live="polite" data-empty="Valitse sana tekstistä."></aside>
 			</div>
 		</section>

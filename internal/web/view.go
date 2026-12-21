@@ -47,7 +47,7 @@ var bundles = [][]string{
 	{"translate.css", "write.css", "translate.css"},
 	{"translate.js", "write.js", "ai.js", "translate.js"},
 	{"read.css", "write.css", "read.css"},
-	{"read.js", "write.js", "read.js"},
+	{"read.js", "write.js", "ai.js", "read.js"},
 	{"spell.css", "write.css", "manual.css", "spell.css"},
 	{"spell.js", "write.js", "spell.js"},
 	{"omat.css", "omat.css"},
@@ -125,6 +125,8 @@ func aiLimit(plus bool) int {
 	}
 	return aiFree
 }
+
+const explainMax = 500 // MAX in cloudflare/site/explain.js
 
 // MAX, PLUS_MAX, PER and LANGS in cloudflare/site/translate.js
 const (

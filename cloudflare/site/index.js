@@ -3,6 +3,7 @@ import { Store } from "../store.js";
 import shell from "../../dist/shell.json";
 import * as ai from "./ai.js";
 import { translation } from "./translate.js";
+import { explanation } from "./explain.js";
 import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
@@ -29,7 +30,7 @@ const pages = {
 };
 
 // tasks are the AI tools. They all share one daily allowance; see ai.js.
-const tasks = { "/api/translate": translation };
+const tasks = { "/api/translate": translation, "/api/explain": explanation };
 
 let daily;
 

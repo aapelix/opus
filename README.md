@@ -3,7 +3,6 @@ todo:
 - daily inflection drill
 - links to one meaning / one form
 - plus: casual / formal switch
-- plus: explain a sentence (selitä lause)
 - plus: AI rewrite + dialects in tyhmennys
 - plus: proofreading
 - plus: flashcards + inflection drills from lists
