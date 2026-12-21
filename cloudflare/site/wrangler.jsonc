@@ -26,7 +26,7 @@
 	],
 	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["kirjaudu@s.aapelix.dev"] }],
 	"vars": {
-		"MAIL_FROM": "kirjaudu@aapelix.dev",
+		"MAIL_FROM": "kirjaudu@s.aapelix.dev",
 		"STRIPE_VERSION": "2026-08-26.dahlia",
 		"STRIPE_PRICE_MONTH": "price_1Up1F5KGh0dNNGMx3xJKE3fK",
 		"STRIPE_PRICE_YEAR": "price_1Up1F5KGh0dNNGMxtrC5QXKY"
