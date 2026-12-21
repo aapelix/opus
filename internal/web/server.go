@@ -20,6 +20,7 @@ import (
 
 	"sana/internal/app"
 	"sana/internal/page"
+	"sana/internal/spell"
 	"sana/internal/thesaurus"
 )
 
@@ -221,6 +222,13 @@ func (s *server) reading(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *server) spelling(w http.ResponseWriter, r *http.Request) {
+	var q textRequest
+	if read(w, r, &q, &q.Text) {
+		sendJSON(w, spell.Check(s.a.Index, s.a.Suggest.Weight, q.Text))
+	}
+}
+
 func (s *server) alternatives(w http.ResponseWriter, r *http.Request) {
 	var q wordRequest
 	if read(w, r, &q, &q.Sentence, &q.Word) {
@@ -271,6 +279,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("GET /tyhmennys/kasin", s.static(func(*http.Request) templ.Component { return Manual() }))
 	m.HandleFunc("GET /kaannos", s.static(func(*http.Request) templ.Component { return Translate() }))
 	m.HandleFunc("GET /lukija", s.static(func(*http.Request) templ.Component { return Reader() }))
+	m.HandleFunc("GET /oikoluku", s.static(func(*http.Request) templ.Component { return Spell() }))
 	m.HandleFunc("GET /omat", s.static(func(*http.Request) templ.Component { return Mine() }))
 	m.HandleFunc("GET /sanat", s.static(func(*http.Request) templ.Component { return Words(s.files) }))
 	m.HandleFunc("GET /tilastot", s.static(func(*http.Request) templ.Component { return Stats(a.Stats) }))
@@ -283,6 +292,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("POST /api/marks", s.heavy(s.marks))
 	m.HandleFunc("POST /api/alternatives", s.heavy(s.alternatives))
 	m.HandleFunc("POST /api/read", s.heavy(s.reading))
+	m.HandleFunc("POST /api/spell", s.heavy(s.spelling))
 	m.HandleFunc("GET /a/{hash}/{name}", s.file)
 	m.HandleFunc("GET /logo.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")

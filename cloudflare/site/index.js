@@ -21,6 +21,7 @@ const pages = {
 	"/tyhmennys/kasin": "tyhmennys-kasin",
 	"/kaannos": "kaannos",
 	"/lukija": "lukija",
+	"/oikoluku": "oikoluku",
 	"/omat": "omat",
 	"/sanat": "sanat",
 	"/tilastot": "tilastot"

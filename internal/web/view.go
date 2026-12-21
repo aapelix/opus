@@ -48,6 +48,8 @@ var bundles = [][]string{
 	{"translate.js", "write.js", "translate.js"},
 	{"read.css", "write.css", "read.css"},
 	{"read.js", "write.js", "read.js"},
+	{"spell.css", "write.css", "manual.css", "spell.css"},
+	{"spell.js", "write.js", "spell.js"},
 	{"omat.css", "omat.css"},
 	{"omat.js", "omat.js"},
 	{"words.css", "words.css"},

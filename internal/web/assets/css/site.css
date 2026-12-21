@@ -771,9 +771,9 @@
 
 @media (min-width: 64rem) {
 	.bar {
-		grid-template-columns: auto minmax(14rem, 24rem) 1fr;
+		grid-template-columns: auto minmax(14rem, 24rem) minmax(max-content, 1fr);
 		grid-template-areas: "logo search nav";
-		gap: 1.5rem;
+		gap: 1.25rem;
 		padding: 0 1.5rem;
 	}
 
@@ -795,7 +795,7 @@
 		position: static;
 		display: flex;
 		align-items: center;
-		gap: 1.25rem;
+		gap: 1rem;
 		width: auto;
 		height: auto;
 		margin: 0;
@@ -809,12 +809,12 @@
 
 	#menu ul {
 		align-items: center;
-		gap: 1.25rem;
+		gap: 1rem;
 	}
 
 	#menu .more {
 		gap: 0.25rem;
-		padding-left: 1.25rem;
+		padding-left: 1rem;
 		border-left: 1px solid var(--line);
 	}
 

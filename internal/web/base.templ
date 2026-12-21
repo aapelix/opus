@@ -59,6 +59,7 @@ templ Base(m Meta) {
 					</div>
 					<ul class="tools">
 						@tool("/lukija", "Lukija", m.Path)
+						@tool("/oikoluku", "Oikoluku", m.Path)
 						@tool("/kaannos", "Käännös", m.Path)
 						@tool("/tyhmennys", "Tyhmennys", m.Path)
 						@tool("/esimerkit", "Esimerkit", m.Path)
@@ -136,6 +137,7 @@ templ Home(d *page.Daily) {
 			@searchBox("")
 			<nav aria-label="Työkalut" class="quick">
 				<a href="/lukija">Lukija</a>
+				<a href="/oikoluku">Oikoluku</a>
 				<a href="/kaannos">Käännös</a>
 				<a href="/tyhmennys">Tyhmennys</a>
 				<a href="/esimerkit">Esimerkit</a>
