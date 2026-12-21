@@ -16,7 +16,6 @@ import (
 	"runtime"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/a-h/templ"
 
@@ -30,7 +29,6 @@ import (
 
 const (
 	packs     = 16_384
-	days      = 1200
 	gap       = "\x00"
 	anySite   = "https://site.invalid"
 	wordSlots = 4
@@ -42,8 +40,6 @@ type shell struct {
 	Files   string   `json:"files"`
 	Packs   int      `json:"packs"`
 	Word    []string `json:"word"`
-	Home    []string `json:"home"`
-	Day     int      `json:"day"`
 	Missing string   `json:"missing"`
 	Account account  `json:"account"`
 }
@@ -263,39 +259,12 @@ func (o *out) words(a *app.App) ([]string, int, error) {
 	return same, len(seen), err
 }
 
-func cutHome(s string) (parts []string, daily string) {
-	i, j := strings.Index(s, "<aside"), strings.Index(s, "</aside>")
-	if i < 0 {
-		i = strings.Index(s, "</main>")
-		return []string{s[:i], s[i:]}, ""
-	}
-	j += len("</aside>")
-	return []string{s[:i], s[j:]}, s[i:j]
-}
-
 func Export(a *app.App, src, dir string) error {
 	site, engine := &out{dir: filepath.Join(dir, "site"), sums: map[string]string{}}, &out{dir: filepath.Join(dir, "engine"), sums: map[string]string{}}
-	sh := shell{Version: Version(src), Packs: packs, Day: int(time.Now().Unix()/86400) - 1}
+	sh := shell{Version: Version(src), Packs: packs}
 	var n int
 	var err error
 	if sh.Word, n, err = site.words(a); err != nil {
-		return err
-	}
-	var said []string
-	for d := range days {
-		s, err := markup(Home(page.DailyOf(a, uint64(sh.Day+d))))
-		if err != nil {
-			return err
-		}
-		var daily string
-		sh.Home, daily = cutHome(s)
-		said = append(said, daily)
-	}
-	b, err := json.Marshal(said)
-	if err != nil {
-		return err
-	}
-	if err := site.write("_/daily", b); err != nil {
 		return err
 	}
 	if sh.Missing, err = markup(Missing()); err != nil {
@@ -315,7 +284,7 @@ func Export(a *app.App, src, dir string) error {
 		}
 	}
 	h := Handler(a, sh.Version)
-	paths := []string{"/tietoa", "/tietosuoja", "/ehdot", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/oikoluku", "/omat", "/sanat", "/tilastot", "/esimerkit", "/robots.txt", "/sitemap.xml"}
+	paths := []string{"/", "/tietoa", "/tietosuoja", "/ehdot", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/oikoluku", "/omat", "/sanat", "/tilastot", "/esimerkit", "/robots.txt", "/sitemap.xml"}
 	for i := range (a.Index.Len() + perSitemap - 1) / perSitemap {
 		paths = append(paths, fmt.Sprintf("/sitemap/%d.xml", i))
 	}
@@ -325,7 +294,7 @@ func Export(a *app.App, src, dir string) error {
 		if w.Code != 200 {
 			return fmt.Errorf("%s: %d", p, w.Code)
 		}
-		if err := site.write("_/page/"+strings.ReplaceAll(p[1:], "/", "-"), w.Body.Bytes()); err != nil {
+		if err := site.write("_/page/"+or(strings.ReplaceAll(p[1:], "/", "-"), "etusivu"), w.Body.Bytes()); err != nil {
 			return err
 		}
 	}

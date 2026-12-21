@@ -915,10 +915,3 @@ func deref(s *string) string {
 }
 
 func (b *Browse) Count(k Kind) int { return b.kindAt[k+1] - b.kindAt[k] }
-
-func (b *Browse) Nth(k Kind, n int) (Found, bool) {
-	if n < 0 || n >= b.Count(k) {
-		return Found{}, false
-	}
-	return b.fetch([]int{b.kindAt[k] + n})[0], true
-}

@@ -130,13 +130,6 @@ func TestGoldenBrowse(t *testing.T) {
 	})
 }
 
-func TestGoldenDaily(t *testing.T) {
-	golden(t, "daily.jsonl", func(l map[string]any) (any, any) {
-		a, _ := loaded()
-		return l, map[string]any{"day": l["day"], "daily": DailyOf(a, uint64(l["day"].(float64)))}
-	})
-}
-
 func TestGoldenWord(t *testing.T) {
 	golden(t, "word.jsonl", func(l map[string]any) (any, any) {
 		a, _ := loaded()

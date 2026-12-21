@@ -11,11 +11,11 @@ import { own } from "./words.js";
 export { Budget } from "./ai.js";
 export { Accounts } from "./account.js";
 
-const DAY = 86_400;
 const PATIENCE = 1000;
 const ETAG = `W/"${shell.version}"`;
 const encoder = new TextEncoder();
 const pages = {
+	"/": "etusivu",
 	"/tietoa": "tietoa",
 	"/tietosuoja": "tietosuoja",
 	"/ehdot": "ehdot",
@@ -31,8 +31,6 @@ const pages = {
 
 // tasks are the AI tools. They all share one daily allowance; see ai.js.
 const tasks = { "/api/translate": translation, "/api/explain": explanation };
-
-let daily;
 
 export class Library extends DurableObject {
 	constructor(ctx, env) {
@@ -75,9 +73,9 @@ async function read(env, name) {
 	return response.arrayBuffer();
 }
 
-function page(body, seconds = 300, type = "text/html; charset=utf-8", etag = ETAG) {
+function page(body, seconds = 300, type = "text/html; charset=utf-8") {
 	return new Response(body, {
-		headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}`, "X-Content-Type-Options": "nosniff", ETag: etag }
+		headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}`, "X-Content-Type-Options": "nosniff", ETag: ETAG }
 	});
 }
 
@@ -127,14 +125,6 @@ async function searched(env, lemma, form, origin) {
 	}
 }
 
-async function home(env) {
-	daily ??= JSON.parse(new TextDecoder().decode(await read(env, "daily")));
-	const now = Math.floor(Date.now() / 1000);
-	const day = Math.floor(now / DAY) - shell.day;
-	const left = DAY - (now % DAY);
-	return page(shell.home.join(daily[day % daily.length]), Math.min(left, 300), undefined, `W/"${shell.version}-${day}"`);
-}
-
 async function sitemap(env, name, origin) {
 	const response = await asset(env, `page/${name}`);
 	if (!response.ok) return missing();
@@ -181,7 +171,6 @@ async function route(request, env) {
 	}
 	if (path.startsWith("/api/")) return path.startsWith("/api/form/") ? missing() : ask(env, request);
 	if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
-	if (path === "/") return home(env);
 	if (path.startsWith("/w/") && path.length > 3 && !path.slice(3).includes("/")) {
 		let lemma;
 		try {

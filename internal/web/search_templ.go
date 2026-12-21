@@ -215,7 +215,7 @@ func Search(r page.SearchPage) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: or(r.Q, "Haku") + " – aaropus", Query: r.Q, NoIndex: true}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: or(r.Q, "Haku") + " – aaropus", Query: r.Q, NoIndex: true, Focus: r.Q == ""}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
