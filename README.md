@@ -1,5 +1,6 @@
 todo:
 
+- web: organize (or do from scratch), bunch of .js files in one folder looks ugly
 - spell check, no AI
 - daily inflection drill
 - links to one meaning / one form
