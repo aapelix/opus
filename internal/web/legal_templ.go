@@ -129,46 +129,59 @@ func Privacy() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " minuutissa.</dd></div><div><dt>Omat sanat ja historia</dt><dd>Tallentamasi sanat ja katsomiesi sanojen historia tallennetaan selaimeesi. Jos et ole kirjautunut, ne eivät lähde selaimesta. Kirjautuneena ne tallentuvat myös tilillesi, ja ne poistetaan selaimesta, kun kirjaudut ulos. Historian voi tyhjentää tai sen pitämisen lopettaa <a href=\"/omat\">omien sanojen sivulla</a>.</dd></div><div><dt>Teema, käännöksen kieli ja keskeneräinen teksti</dt><dd>Tumma tai vaalea tila ja viimeksi valittu kieli tallennetaan selaimeesi, ja kirjoittamasi teksti säilyy välilehdessä, kunnes suljet sen. Nämä eivät lähde selaimesta.</dd></div></dl></section><section><h2>Kenelle tietoja luovutetaan</h2><p>Emme myy tietoja emmekä luovuta niitä markkinointiin. Seuraavat palveluntarjoajat käsittelevät tietoja puolestamme:</p><dl><div><dt><a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a></dt><dd>Sivuston palvelimet ja tietokanta, kirjautumiskoodien sähköpostit ja käännösten kielimallit.</dd></div><div><dt><a href=\"https://stripe.com/fi/privacy\">Stripe</a></dt><dd>Plus-tilausten maksut. Stripe myy Plus-tilauksen jälleenmyyjänä ja vastaa itse niistä maksu- ja laskutustiedoista, jotka se kerää maksusivulla. Annamme Stripelle sähköpostiosoitteesi ja käyttäjätunnisteesi, jotta tilaus yhdistyy tiliisi.</dd></div><div><dt><a href=\"https://posthog.com/privacy\">PostHog</a></dt><dd>Kävijätilastot.</dd></div></dl><p>Nämä palveluntarjoajat voivat käsitellä tietoja myös EU:n ja ETA:n ulkopuolella, esimerkiksi Yhdysvalloissa. Siirrot perustuvat EU:n ja Yhdysvaltojen tietosuojakehykseen tai Euroopan komission hyväksymiin vakiolausekkeisiin.</p></section><section><h2>Oikeutesi</h2><p>Sinulla on oikeus saada tietää, mitä tietoja sinusta on tallennettu, ja saada ne koneluettavassa muodossa. Voit pyytää virheellisten tietojen korjaamista ja vastustaa käsittelyä, joka perustuu oikeutettuun etuun. Tilin ja kaikki siihen liittyvät tiedot voit poistaa itse <a href=\"/tili\">tilisivulla</a>.</p><p>Lähetä pyynnöt osoitteeseen <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, " minuutissa.</dd></div><div><dt>Omat sanat ja historia</dt><dd>Tallentamasi sanat ja katsomiesi sanojen historia tallennetaan selaimeesi. Jos et ole kirjautunut, ne eivät lähde selaimesta. Kirjautuneena ne tallentuvat myös tilillesi, ja ne poistetaan selaimesta, kun kirjaudut ulos. Historian voi tyhjentää tai sen pitämisen lopettaa <a href=\"/omat\">omien sanojen sivulla</a>.</dd></div><div><dt>Teema, käännöksen kieli, käännöshistoria ja keskeneräinen teksti</dt><dd>Tumma tai vaalea tila ja viimeksi valittu kieli tallennetaan selaimeesi, ja kirjoittamasi teksti säilyy välilehdessä, kunnes suljet sen. Plussassa selaimeesi tallentuvat myös ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var10 string
-			templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
+			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(pastMost))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 54}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 85, Col: 205}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 9, " viimeisintä käännöstäsi, kunnes tyhjennät historian käännössivulla. Nämä eivät lähde selaimesta.</dd></div></dl></section><section><h2>Kenelle tietoja luovutetaan</h2><p>Emme myy tietoja emmekä luovuta niitä markkinointiin. Seuraavat palveluntarjoajat käsittelevät tietoja puolestamme:</p><dl><div><dt><a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a></dt><dd>Sivuston palvelimet ja tietokanta, kirjautumiskoodien sähköpostit ja käännösten kielimallit.</dd></div><div><dt><a href=\"https://stripe.com/fi/privacy\">Stripe</a></dt><dd>Plus-tilausten maksut. Stripe myy Plus-tilauksen jälleenmyyjänä ja vastaa itse niistä maksu- ja laskutustiedoista, jotka se kerää maksusivulla. Annamme Stripelle sähköpostiosoitteesi ja käyttäjätunnisteesi, jotta tilaus yhdistyy tiliisi.</dd></div><div><dt><a href=\"https://posthog.com/privacy\">PostHog</a></dt><dd>Kävijätilastot.</dd></div></dl><p>Nämä palveluntarjoajat voivat käsitellä tietoja myös EU:n ja ETA:n ulkopuolella, esimerkiksi Yhdysvalloissa. Siirrot perustuvat EU:n ja Yhdysvaltojen tietosuojakehykseen tai Euroopan komission hyväksymiin vakiolausekkeisiin.</p></section><section><h2>Oikeutesi</h2><p>Sinulla on oikeus saada tietää, mitä tietoja sinusta on tallennettu, ja saada ne koneluettavassa muodossa. Voit pyytää virheellisten tietojen korjaamista ja vastustaa käsittelyä, joka perustuu oikeutettuun etuun. Tilin ja kaikki siihen liittyvät tiedot voit poistaa itse <a href=\"/tili\">tilisivulla</a>.</p><p>Lähetä pyynnöt osoitteeseen <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var11 string
-			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
+			templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 54}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</a>. Vastaamme kuukauden kuluessa. Jos katsot, että tietojasi käsitellään lainvastaisesti, voit tehdä valituksen <a href=\"https://tietosuoja.fi\">tietosuojavaltuutetun toimistolle</a>.</p></section><section><h2>Muutokset</h2><p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var12 string
-			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 115, Col: 91}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, ".</p></section></article>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "</a>. Vastaamme kuukauden kuluessa. Jos katsot, että tietojasi käsitellään lainvastaisesti, voit tehdä valituksen <a href=\"https://tietosuoja.fi\">tietosuojavaltuutetun toimistolle</a>.</p></section><section><h2>Muutokset</h2><p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var13 string
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 115, Col: 91}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, ".</p></section></article>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -199,7 +212,7 @@ func Terms() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Var14 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
+		templ_7745c5c3_Var15 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
 			if !templ_7745c5c3_IsBuffer {
@@ -211,143 +224,143 @@ func Terms() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<article class=\"about\"><h1>Käyttöehdot</h1><p class=\"lead\">Nämä ehdot koskevat aaropusta: sanakirjaa, käännöstä, tiliä ja Plus-tilausta. Palvelua ylläpitää ")
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			var templ_7745c5c3_Var15 string
-			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(owner)
-			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 133}
-			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
-			if templ_7745c5c3_Err != nil {
-				return templ_7745c5c3_Err
-			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " (<a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<article class=\"about\"><h1>Käyttöehdot</h1><p class=\"lead\">Nämä ehdot koskevat aaropusta: sanakirjaa, käännöstä, tiliä ja Plus-tilausta. Palvelua ylläpitää ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var16 string
-			templ_7745c5c3_Var16, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
+			templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(owner)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 153}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 133}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var16)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, " (<a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var17 string
-			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
+			templ_7745c5c3_Var17, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 165}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 153}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var17)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</a>).</p><section><h2>Palvelu</h2><p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Tekoälyä käyttäviä työkaluja, kuten käännöstä, voi käyttää päivittäin rajallisen määrän kertoja: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Kaikki työkalut käyttävät samoja kertoja. Ilmaisia määriä voidaan muuttaa.</p><p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href=\"/tietoa\">Tietoa</a>-sivulla.</p></section><section><h2>Käännökset</h2><p>Käännökset tekee tekoäly, joka voi erehtyä. Tarkista tärkeät käännökset itse. Lähetä käännettäväksi vain tekstiä, jota sinulla on oikeus käyttää.</p></section><section><h2>Tili</h2><p>Tili on henkilökohtainen, ja kirjautumiskoodit ovat vain sinulle. Voit poistaa tilin milloin tahansa <a href=\"/tili\">tilisivulla</a>. Samalla mahdollinen Plus-tilaus päättyy heti, eikä jäljellä olevaa maksettua aikaa hyvitetä, ellei peruuttamisoikeutesi ole vielä voimassa.</p></section><section><h2>Plus</h2><p>Plus maksaa ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var18 string
-			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(plusMonth)
+			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 125, Col: 165}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, " kuukaudessa tai ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "</a>).</p><section><h2>Palvelu</h2><p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Tekoälyä käyttäviä työkaluja, kuten käännöstä, voi käyttää päivittäin rajallisen määrän kertoja: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Kaikki työkalut käyttävät samoja kertoja. Ilmaisia määriä voidaan muuttaa.</p><p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href=\"/tietoa\">Tietoa</a>-sivulla.</p></section><section><h2>Käännökset</h2><p>Käännökset tekee tekoäly, joka voi erehtyä. Tarkista tärkeät käännökset itse. Lähetä käännettäväksi vain tekstiä, jota sinulla on oikeus käyttää.</p></section><section><h2>Tili</h2><p>Tili on henkilökohtainen, ja kirjautumiskoodit ovat vain sinulle. Voit poistaa tilin milloin tahansa <a href=\"/tili\">tilisivulla</a>. Samalla mahdollinen Plus-tilaus päättyy heti, eikä jäljellä olevaa maksettua aikaa hyvitetä, ellei peruuttamisoikeutesi ole vielä voimassa.</p></section><section><h2>Plus</h2><p>Plus maksaa ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var19 string
-			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(plusYear)
+			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(plusMonth)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " vuodessa. Hinnat sisältävät arvonlisäveron. Plussalla saat joka päivä ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " kuukaudessa tai ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var20 string
-			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiPlus))
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(plusYear)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 152}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " tekoälykertaa ilmaisen tilin ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " vuodessa. Hinnat sisältävät arvonlisäveron. Plussalla saat joka päivä ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var21 string
-			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiFree))
+			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiPlus))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 199}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 152}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " sijaan, eivätkä muut käyttäjät vie niitä sinulta. Plussalla voit myös kääntää pidempiä tekstejä ja useammalle kielelle. Emme pienennä Plussan määrää kesken maksetun jakson.</p><p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p><p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p><p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p></section><section><h2>Peruuttamisoikeus</h2><p>Kuluttajana voit peruuttaa tilauksen 14 päivän kuluessa sen tekemisestä ilmoittamalla siitä osoitteeseen <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " tekoälykertaa ilmaisen tilin ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
+			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiFree))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 132}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 199}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, " sijaan, eivätkä muut käyttäjät vie niitä sinulta. Plussalla voit myös kääntää pidempiä tekstejä ja useammalle kielelle. Emme pienennä Plussan määrää kesken maksetun jakson.</p><p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p><p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p><p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p></section><section><h2>Peruuttamisoikeus</h2><p>Kuluttajana voit peruuttaa tilauksen 14 päivän kuluessa sen tekemisestä ilmoittamalla siitä osoitteeseen <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
+			templ_7745c5c3_Var23, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 144}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 132}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</a>. Koska Plus alkaa heti pyynnöstäsi, palautamme maksun, josta on vähennetty jo käytettyä aikaa vastaava osuus.</p></section><section><h2>Kielletty käyttö</h2><p>Älä yritä kiertää tekoälykertojen rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p></section><section><h2>Vastuu</h2><p>Palvelu tarjotaan sellaisenaan. Emme vastaa välillisistä vahingoista, kuten käännösvirheiden seurauksista, siltä osin kuin laki sen sallii. Tämä ei rajoita kuluttajansuojalain mukaisia oikeuksiasi.</p></section><section><h2>Muutokset ja palvelun päättyminen</h2><p>Ilmoitamme olennaisista ehtojen muutoksista tällä sivulla ja Plus-tilaajille sähköpostitse ennen kuin ne tulevat voimaan. Jos lopetamme Plussan tai koko palvelun, palautamme maksetun jakson käyttämättömän osuuden.</p></section><section><h2>Sovellettava laki ja riidat</h2><p>Ehtoihin sovelletaan Suomen lakia. Jos emme pääse sopuun, voit kuluttajana viedä asian <a href=\"https://www.kuluttajariita.fi\">kuluttajariitalautakuntaan</a> sen jälkeen, kun olet ensin ollut yhteydessä <a href=\"https://www.kkv.fi/kuluttaja-asiat/kuluttajaneuvonta/\">kuluttajaneuvontaan</a>.</p></section><p>Viimeksi päivitetty ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var24 string
-			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 166, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 144}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, ".</p></article>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "</a>. Koska Plus alkaa heti pyynnöstäsi, palautamme maksun, josta on vähennetty jo käytettyä aikaa vastaava osuus.</p></section><section><h2>Kielletty käyttö</h2><p>Älä yritä kiertää tekoälykertojen rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p></section><section><h2>Vastuu</h2><p>Palvelu tarjotaan sellaisenaan. Emme vastaa välillisistä vahingoista, kuten käännösvirheiden seurauksista, siltä osin kuin laki sen sallii. Tämä ei rajoita kuluttajansuojalain mukaisia oikeuksiasi.</p></section><section><h2>Muutokset ja palvelun päättyminen</h2><p>Ilmoitamme olennaisista ehtojen muutoksista tällä sivulla ja Plus-tilaajille sähköpostitse ennen kuin ne tulevat voimaan. Jos lopetamme Plussan tai koko palvelun, palautamme maksetun jakson käyttämättömän osuuden.</p></section><section><h2>Sovellettava laki ja riidat</h2><p>Ehtoihin sovelletaan Suomen lakia. Jos emme pääse sopuun, voit kuluttajana viedä asian <a href=\"https://www.kuluttajariita.fi\">kuluttajariitalautakuntaan</a> sen jälkeen, kun olet ensin ollut yhteydessä <a href=\"https://www.kkv.fi/kuluttaja-asiat/kuluttajaneuvonta/\">kuluttajaneuvontaan</a>.</p></section><p>Viimeksi päivitetty ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var25 string
+			templ_7745c5c3_Var25, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 166, Col: 41}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var25))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, ".</p></article>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Käyttöehdot – aaropus", Description: "aaropuksen ja Plus-tilauksen käyttöehdot.", Path: "/ehdot"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var14), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Käyttöehdot – aaropus", Description: "aaropuksen ja Plus-tilauksen käyttöehdot.", Path: "/ehdot"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

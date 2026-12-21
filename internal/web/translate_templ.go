@@ -132,7 +132,7 @@ func Translate() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><div id=\"out\" role=\"region\" aria-label=\"Käännös\" aria-live=\"polite\" data-empty=\"Käännös tulee tähän.\"></div><div class=\"actions\"><button type=\"button\" id=\"go\">Käännä</button> <button type=\"button\" id=\"copy\">Kopioi</button><p role=\"status\" id=\"status\"></p></div><p class=\"count\" id=\"count\"></p><p class=\"note\">Kääntäjä on tekoäly, joten se voi erehtyä. Tekstiä ei tallenneta eikä käytetä tekoälyn opettamiseen. <a href=\"/tietosuoja\">Tietosuoja</a></p></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "</div><div id=\"out\" role=\"region\" aria-label=\"Käännös\" aria-live=\"polite\" data-empty=\"Käännös tulee tähän.\"></div><p id=\"meaning\" class=\"meaning\" hidden></p><div class=\"actions\"><button type=\"button\" id=\"go\">Käännä</button> <button type=\"button\" id=\"copy\">Kopioi</button><p role=\"status\" id=\"status\"></p></div><p class=\"count\" id=\"count\"></p><section id=\"past\" class=\"past\" aria-labelledby=\"past-title\" hidden><h2 id=\"past-title\">Historia</h2><ul id=\"history\" data-empty=\"Käännöksesi näkyvät tässä.\"></ul><button type=\"button\" id=\"forget\">Tyhjennä historia</button></section><p class=\"note\">Kääntäjä on tekoäly, joten se voi erehtyä. Tekstiä ei tallenneta eikä käytetä tekoälyn opettamiseen. Plussassa käännökset jäävät historiaan vain tähän selaimeen. <a href=\"/tietosuoja\">Tietosuoja</a></p></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

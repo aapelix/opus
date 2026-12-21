@@ -106,6 +106,7 @@ const (
 	plusYear    = "20 €"
 	sessionDays = 60  // IDLE in cloudflare/site/account.js
 	historyMost = 200 // MOST in cloudflare/site/plans.js and internal/web/assets/js/mine.js
+	pastMost    = 50  // PAST_MOST in internal/web/assets/js/translate.js
 )
 
 // Who runs the site, for the privacy policy and the terms.

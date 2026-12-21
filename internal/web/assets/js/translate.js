@@ -1,7 +1,12 @@
 const out = el("out");
+const meaning = el("meaning");
+const past = el("past");
+const list = el("history");
 const go = el("go");
 const pills = [...document.querySelectorAll("[data-to]")];
 const ABROAD = "sana-kohde";
+const PAST = "sana-kaannokset";
+const PAST_MOST = 50;
 const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi", et: "viroksi", de: "saksaksi", fr: "ranskaksi", es: "espanjaksi", ru: "venäjäksi", uk: "ukrainaksi" };
 const FREE_MAX = area.maxLength;
 const HINTS = {
@@ -52,6 +57,57 @@ function follow() {
 	pick(from === "fi" ? abroad() : from ? "fi" : (to ?? abroad()));
 }
 
+function show(said, means) {
+	shown = said;
+	out.textContent = said;
+	meaning.textContent = means ? `Merkitys: ${means}` : "";
+	meaning.hidden = !means;
+}
+
+// The history of a Plus user's translations stays in this browser, newest
+// first.
+function recall() {
+	try {
+		const all = JSON.parse(localStorage.getItem(PAST));
+		if (Array.isArray(all)) return all.filter((t) => typeof t?.text === "string" && typeof t.said === "string" && Object.hasOwn(NAMES, t.to));
+	} catch {}
+	return [];
+}
+
+function store(all) {
+	try {
+		if (all.length) localStorage.setItem(PAST, JSON.stringify(all));
+		else localStorage.removeItem(PAST);
+	} catch {}
+	draw();
+}
+
+function remember(t) {
+	store([t, ...recall().filter((o) => o.text !== t.text || o.to !== t.to)].slice(0, PAST_MOST));
+}
+
+function draw() {
+	past.hidden = !ai.plus;
+	if (!ai.plus) return;
+	list.replaceChildren(
+		...recall().map((t) => {
+			const b = Object.assign(document.createElement("button"), { type: "button" });
+			b.append(Object.assign(document.createElement("span"), { textContent: t.text }), Object.assign(document.createElement("span"), { textContent: `${NAMES[t.to]}: ${t.said}` }));
+			b.onclick = () => {
+				area.value = t.text;
+				keep();
+				chosen = true;
+				pick(t.to);
+				show(t.said, t.meaning);
+				area.focus();
+			};
+			const li = document.createElement("li");
+			li.append(b);
+			return li;
+		})
+	);
+}
+
 async function translate() {
 	const text = area.value.trim();
 	if (!text) {
@@ -64,10 +120,10 @@ async function translate() {
 	status.textContent = "Käännetään…";
 	try {
 		const told = await (await post("/api/translate", { text, to }, request.signal)).json();
-		shown = told.text;
-		out.textContent = shown;
+		show(told.text, told.meaning);
 		status.textContent = "";
 		counted(told);
+		if (told.plus) remember({ text, to, said: told.text, meaning: told.meaning });
 	} catch (error) {
 		if (error.name === "AbortError") return;
 		const told = await error.res?.json().catch(() => ({}));
@@ -112,6 +168,8 @@ addEventListener("ai", () => {
 	area.maxLength = ai.plus ? +area.dataset.plusMax : FREE_MAX;
 	if (!allowed(pills.find((p) => p.dataset.to === to))) chosen = false;
 	follow();
+	draw();
 });
+el("forget").onclick = () => store([]);
 el("copy").onclick = () => copy(shown);
 follow();
