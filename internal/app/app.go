@@ -14,6 +14,7 @@ import (
 	"sana/internal/etym"
 	"sana/internal/rhymes"
 	"sana/internal/senses"
+	"sana/internal/stats"
 	"sana/internal/suggest"
 	"sana/internal/thesaurus"
 )
@@ -29,6 +30,8 @@ type App struct {
 	Rhymes    *rhymes.Rhymes
 	Etym      *etym.Etym
 	Suggest   *suggest.Words
+	Stats     *stats.Stats
+	List      []byte
 }
 
 type Words struct {
@@ -75,6 +78,12 @@ func Open(dir string) (*App, error) {
 	if a.Browse, err = browse.Open(filepath.Join(dir, "browse.bin"), a.Examples); err != nil {
 		return nil, err
 	}
+	if a.Stats, err = stats.Open(filepath.Join(dir, "stats.json")); err != nil {
+		return nil, err
+	}
+	if a.List, err = os.ReadFile(filepath.Join(dir, "sanat.txt")); err != nil {
+		return nil, err
+	}
 	var w Words
 	if err := readGob(filepath.Join(dir, "words.gob"), &w); err != nil {
 		return nil, err
@@ -117,6 +126,12 @@ func Derive(dir string) error {
 		return err
 	}
 	if err := ex.Write(filepath.Join(dir, "examples.bin")); err != nil {
+		return err
+	}
+	if err := stats.Build(ix, ex).Write(filepath.Join(dir, "stats.json")); err != nil {
+		return err
+	}
+	if err := blob.Write(filepath.Join(dir, "sanat.txt"), stats.List(ix)); err != nil {
 		return err
 	}
 	done := make(chan error, 1)

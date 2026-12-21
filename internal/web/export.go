@@ -315,7 +315,7 @@ func Export(a *app.App, src, dir string) error {
 		}
 	}
 	h := Handler(a, sh.Version)
-	paths := []string{"/tietoa", "/tietosuoja", "/ehdot", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/omat", "/esimerkit", "/robots.txt", "/sitemap.xml"}
+	paths := []string{"/tietoa", "/tietosuoja", "/ehdot", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/omat", "/sanat", "/tilastot", "/esimerkit", "/robots.txt", "/sitemap.xml"}
 	for i := range (a.Index.Len() + perSitemap - 1) / perSitemap {
 		paths = append(paths, fmt.Sprintf("/sitemap/%d.xml", i))
 	}
@@ -341,6 +341,11 @@ func Export(a *app.App, src, dir string) error {
 			if err := site.write(name, b); err != nil {
 				return err
 			}
+		}
+	}
+	for _, f := range wordFiles(a.List) {
+		if err := site.write(strings.TrimPrefix(f.Path, "/"), f.Body); err != nil {
+			return err
 		}
 	}
 	if err := site.write("_headers", []byte("/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/logo.png\n  Cache-Control: public, max-age=86400\n")); err != nil {

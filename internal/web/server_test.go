@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -56,6 +57,8 @@ func TestRoutes(t *testing.T) {
 		{"/s?q=kisss", "kissa", 200},
 		{"/esimerkit?q=kala&sivu=2", "kala", 200},
 		{"/tietoa", "Tietoa", 200},
+		{"/tilastot", "saippuakauppias", 200},
+		{"/sanat", "sanat-k.txt", 200},
 		{"/tietoa/", "/tietoa", 301},
 		{"/tyhmennys", "Arvo uudestaan", 200},
 		{"/tyhmennys/kasin", "Kopioi", 200},
@@ -160,4 +163,19 @@ func TestSheds(t *testing.T) {
 		}
 		close(release)
 	})
+}
+
+func TestWordFiles(t *testing.T) {
+	page := send(t, "GET", "/sanat", "").Body.String()
+	path := regexp.MustCompile(`/a/[0-9a-f]+/sanat-k\.txt`).FindString(page)
+	if path == "" {
+		t.Fatal("no file for k on /sanat")
+	}
+	w := send(t, "GET", path, "")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "\nkissa\t2\t") || w.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+		t.Errorf("%s: %d %q %.100s", path, w.Code, w.Header().Get("Cache-Control"), w.Body)
+	}
+	if w := send(t, "GET", "/a/00000000/sanat-k.txt", ""); w.Code != 404 {
+		t.Errorf("a stale word file: %d", w.Code)
+	}
 }

@@ -65,6 +65,10 @@ var (
 	readerJS     = source("write.js") + source("read.js")
 	omatCSS      = source("omat.css")
 	omatJS       = source("omat.js")
+	wordsCSS     = source("words.css")
+	wordsJS      = source("words.js")
+	statsCSS     = source("write.css") + source("stats.css")
+	statsJS      = source("write.js") + source("stats.js")
 )
 
 const (

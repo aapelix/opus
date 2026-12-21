@@ -129,7 +129,7 @@ form.onsubmit = (e) => {
 // wide enough to show the links, or the page comes back from the history.
 const menu = $("#menu");
 const shut = () => menu.matches(":popover-open") && menu.hidePopover();
-matchMedia("(min-width: 68rem)").addEventListener("change", shut);
+matchMedia("(min-width: 78rem)").addEventListener("change", shut);
 addEventListener("pageshow", (e) => {
   if (!e.persisted) return;
   open(false);

@@ -50,4 +50,4 @@ etym: sana
 	$(BIN) build-etym sources/etym.jsonl data
 
 clean:
-	rm -rf bin dist data/examples.bin data/browse.bin data/first.bin data/words.gob data/rhymes.gob
+	rm -rf bin dist data/examples.bin data/browse.bin data/first.bin data/words.gob data/rhymes.gob data/stats.json data/sanat.txt

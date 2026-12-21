@@ -17,3 +17,5 @@ __pycache__/
 /dist
 .wrangler
 node_modules
+/data/stats.json
+/data/sanat.txt
