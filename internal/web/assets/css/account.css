@@ -24,7 +24,7 @@
 .account .notice {
 	padding: 0.5rem 0.875rem;
 	border: 2px dashed var(--line);
-	border-radius: 1rem;
+	border-radius: var(--r);
 }
 
 .account .notice:empty {
@@ -33,7 +33,7 @@
 
 .account .fine {
 	margin-top: 1.5rem;
-	font-size: 0.875rem;
+	font-size: var(--text-sm);
 	color: var(--muted);
 }
 
@@ -44,7 +44,7 @@
 	height: 0.75rem;
 	appearance: none;
 	border: 2px solid;
-	border-radius: 999px;
+	border-radius: var(--round);
 	background: var(--bg);
 	overflow: hidden;
 }

@@ -15,7 +15,7 @@ textarea {
 	letter-spacing: inherit;
 	padding: 0.5rem 0.875rem;
 	border: 2px solid;
-	border-radius: 1rem;
+	border-radius: var(--r);
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
 }
@@ -55,13 +55,13 @@ mark[data-kind="none"] {
 
 mark[data-current] {
 	background: var(--mark);
-	border-radius: 0.25rem;
+	border-radius: var(--r-sm);
 }
 
 aside {
 	border-top: 2px solid var(--line);
 	padding-top: 1rem;
-	font-size: 0.95rem;
+	font-size: var(--text-base);
 	overflow-wrap: break-word;
 }
 
@@ -70,7 +70,7 @@ aside h2 {
 }
 
 aside h3 {
-	font-size: 1rem;
+	font-size: var(--text-base);
 }
 
 aside li {
