@@ -1,7 +1,7 @@
-import { DurableObject } from 'cloudflare:workers';
-import shell from '../../dist/shell.json';
-import { accounts, allowance, budget, FORGET, GRACE, KINDS, LIVE, MOST } from './plans.js';
-import { cancel, checkout, portal } from './billing.js';
+import { DurableObject } from "cloudflare:workers";
+import shell from "../../dist/shell.json";
+import { accounts, allowance, budget, FORGET, GRACE, KINDS, LIVE, MOST } from "./plans.js";
+import { cancel, checkout, portal } from "./billing.js";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -10,19 +10,19 @@ const TRIES = 5;
 const PER_HOUR = 5;
 const PER_DAY = 10;
 const IDLE = 60 * DAY; // sessionDays in internal/web/view.go
-const SESSION = '__Host-tili';
-const LOGIN = '__Host-koodi';
+const SESSION = "__Host-tili";
+const LOGIN = "__Host-koodi";
 const KEEP = 400 * 86_400;
 const EMAIL_MAX = 254;
 const ATOM = String.raw`[^\s@\p{C}"<>()\[\],;:\\]+`;
-const EMAIL = new RegExp(`^${ATOM}@${ATOM}(\\.${ATOM})+$`, 'u');
+const EMAIL = new RegExp(`^${ATOM}@${ATOM}(\\.${ATOM})+$`, "u");
 const TOKEN = /^[\w-]{43}$/;
 const SAID = {
-	ulos: 'Kirjauduit ulos.',
-	poistettu: 'Tili ja sähköpostiosoitteesi on poistettu.',
-	tilattu: 'Kiitos tilauksesta! Plus tulee voimaan heti, kun Stripe on käsitellyt maksun. Päivitä sivu hetken päästä.'
+	ulos: "Kirjauduit ulos.",
+	poistettu: "Tili ja sähköpostiosoitteesi on poistettu.",
+	tilattu: "Kiitos tilauksesta! Plus tulee voimaan heti, kun Stripe on käsitellyt maksun. Päivitä sivu hetken päästä."
 };
-const SLOTS = { n: 'note', e: 'email', u: 'used', d: 'until' };
+const SLOTS = { n: "note", e: "email", u: "used", d: "until" };
 const encoder = new TextEncoder();
 
 // Accounts keeps users, pending logins and sessions. Every secret it is given
@@ -33,13 +33,13 @@ export class Accounts extends DurableObject {
 		this.sql = ctx.storage.sql;
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE, created INTEGER NOT NULL)`);
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS logins (id TEXT PRIMARY KEY, email TEXT NOT NULL, code TEXT NOT NULL, tries INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL)`);
-		this.sql.exec('CREATE INDEX IF NOT EXISTS logins_by_email ON logins (email, created)');
+		this.sql.exec("CREATE INDEX IF NOT EXISTS logins_by_email ON logins (email, created)");
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user TEXT NOT NULL, seen INTEGER NOT NULL)`);
-		this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user)');
+		this.sql.exec("CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user)");
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS marks (user TEXT NOT NULL, kind TEXT NOT NULL, word TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (user, kind, word))`);
-		this.sql.exec('CREATE INDEX IF NOT EXISTS marks_by_seq ON marks (user, seq)');
+		this.sql.exec("CREATE INDEX IF NOT EXISTS marks_by_seq ON marks (user, seq)");
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS cleared (user TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, kind))`);
-		for (const column of ['customer TEXT', 'subscription TEXT', 'status TEXT', 'paid_end INTEGER', 'seq INTEGER NOT NULL DEFAULT 0']) {
+		for (const column of ["customer TEXT", "subscription TEXT", "status TEXT", "paid_end INTEGER", "seq INTEGER NOT NULL DEFAULT 0"]) {
 			try {
 				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
 			} catch (error) {
@@ -55,15 +55,15 @@ export class Accounts extends DurableObject {
 	// begin records a login unless the address has been sent too many codes.
 	begin(id, email, code) {
 		const now = Date.now();
-		this.sql.exec('DELETE FROM logins WHERE created < ?', now - DAY);
-		const sent = this.one('SELECT count(*) AS day, coalesce(sum(created > ?), 0) AS hour FROM logins WHERE email = ?', now - 60 * MINUTE, email);
+		this.sql.exec("DELETE FROM logins WHERE created < ?", now - DAY);
+		const sent = this.one("SELECT count(*) AS day, coalesce(sum(created > ?), 0) AS hour FROM logins WHERE email = ?", now - 60 * MINUTE, email);
 		if (sent.day >= PER_DAY || sent.hour >= PER_HOUR) return false;
-		this.sql.exec('INSERT INTO logins (id, email, code, created) VALUES (?, ?, ?, ?)', id, email, code, now);
+		this.sql.exec("INSERT INTO logins (id, email, code, created) VALUES (?, ?, ?, ?)", id, email, code, now);
 		return true;
 	}
 
 	login(id) {
-		return this.one('SELECT email, code, tries FROM logins WHERE id = ? AND created > ? AND tries < ?', id, Date.now() - CODE_TIME, TRIES);
+		return this.one("SELECT email, code, tries FROM logins WHERE id = ? AND created > ? AND tries < ?", id, Date.now() - CODE_TIME, TRIES);
 	}
 
 	pending(id) {
@@ -76,16 +76,16 @@ export class Accounts extends DurableObject {
 		const login = this.login(id);
 		if (!login) return { gone: true };
 		if (login.code !== code) {
-			this.sql.exec('UPDATE logins SET tries = tries + 1 WHERE id = ?', id);
+			this.sql.exec("UPDATE logins SET tries = tries + 1 WHERE id = ?", id);
 			return login.tries + 1 >= TRIES ? { gone: true } : { email: login.email };
 		}
 		const now = Date.now();
 		return this.ctx.storage.transactionSync(() => {
-			this.sql.exec('UPDATE logins SET tries = ? WHERE id = ?', TRIES, id);
-			this.sql.exec('INSERT INTO users (id, email, created) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING', crypto.randomUUID(), login.email, now);
-			const user = this.one('SELECT id FROM users WHERE email = ?', login.email).id;
-			this.sql.exec('DELETE FROM sessions WHERE seen < ?', now - IDLE);
-			this.sql.exec('INSERT INTO sessions (id, user, seen) VALUES (?, ?, ?)', session, user, now);
+			this.sql.exec("UPDATE logins SET tries = ? WHERE id = ?", TRIES, id);
+			this.sql.exec("INSERT INTO users (id, email, created) VALUES (?, ?, ?) ON CONFLICT (email) DO NOTHING", crypto.randomUUID(), login.email, now);
+			const user = this.one("SELECT id FROM users WHERE email = ?", login.email).id;
+			this.sql.exec("DELETE FROM sessions WHERE seen < ?", now - IDLE);
+			this.sql.exec("INSERT INTO sessions (id, user, seen) VALUES (?, ?, ?)", session, user, now);
 			return { ok: true };
 		});
 	}
@@ -100,10 +100,10 @@ export class Accounts extends DurableObject {
 		);
 		if (!found) return null;
 		if (found.seen < now - IDLE) {
-			this.sql.exec('DELETE FROM sessions WHERE id = ?', session);
+			this.sql.exec("DELETE FROM sessions WHERE id = ?", session);
 			return null;
 		}
-		if (found.seen < now - DAY) this.sql.exec('UPDATE sessions SET seen = ? WHERE id = ?', now, session);
+		if (found.seen < now - DAY) this.sql.exec("UPDATE sessions SET seen = ? WHERE id = ?", now, session);
 		const live = LIVE.includes(found.status);
 		return {
 			id: found.id,
@@ -119,10 +119,10 @@ export class Accounts extends DurableObject {
 	// bill records the state of a user's subscription. When a user has had
 	// more than one, the end of an old one does not end the live one.
 	bill(user, { customer, subscription, status, end }) {
-		const now = this.one('SELECT subscription, status FROM users WHERE id = ?', user);
+		const now = this.one("SELECT subscription, status FROM users WHERE id = ?", user);
 		if (!now) return false;
 		if (now.subscription && now.subscription !== subscription && LIVE.includes(now.status) && !LIVE.includes(status)) return true;
-		this.sql.exec('UPDATE users SET customer = ?, subscription = ?, status = ?, paid_end = ? WHERE id = ?', customer, subscription, status, end, user);
+		this.sql.exec("UPDATE users SET customer = ?, subscription = ?, status = ?, paid_end = ? WHERE id = ?", customer, subscription, status, end, user);
 		return true;
 	}
 
@@ -133,27 +133,27 @@ export class Accounts extends DurableObject {
 	own(user, sent) {
 		const now = Date.now();
 		return this.ctx.storage.transactionSync(() => {
-			const me = this.one('SELECT seq FROM users WHERE id = ?', user);
+			const me = this.one("SELECT seq FROM users WHERE id = ?", user);
 			if (!me) return null;
 			let seq = me.seq;
 			const out = { who: user, cleared: {} };
 			for (const kind of KINDS) {
-				const was = this.one('SELECT at FROM cleared WHERE user = ? AND kind = ?', user, kind)?.at ?? 0;
+				const was = this.one("SELECT at FROM cleared WHERE user = ? AND kind = ?", user, kind)?.at ?? 0;
 				const cleared = Math.max(was, sent.cleared[kind]);
 				let changed = cleared > was;
-				if (changed) this.sql.exec('INSERT INTO cleared (user, kind, at) VALUES (?, ?, ?) ON CONFLICT (user, kind) DO UPDATE SET at = excluded.at', user, kind, cleared);
+				if (changed) this.sql.exec("INSERT INTO cleared (user, kind, at) VALUES (?, ?, ?) ON CONFLICT (user, kind) DO UPDATE SET at = excluded.at", user, kind, cleared);
 				for (const [word, at, gone] of sent[kind]) {
 					if (at <= cleared) continue;
-					const old = this.one('SELECT at, gone FROM marks WHERE user = ? AND kind = ? AND word = ?', user, kind, word);
+					const old = this.one("SELECT at, gone FROM marks WHERE user = ? AND kind = ? AND word = ?", user, kind, word);
 					if (old && (old.at > at || (old.at === at && old.gone >= gone))) continue;
 					this.sql.exec(
-						'INSERT INTO marks (user, kind, word, at, gone, seq) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user, kind, word) DO UPDATE SET at = excluded.at, gone = excluded.gone, seq = excluded.seq',
+						"INSERT INTO marks (user, kind, word, at, gone, seq) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user, kind, word) DO UPDATE SET at = excluded.at, gone = excluded.gone, seq = excluded.seq",
 						user, kind, word, at, gone, ++seq
 					);
 					changed = true;
 				}
 				if (changed) {
-					this.sql.exec('DELETE FROM marks WHERE user = ? AND kind = ? AND (at <= ? OR (gone = 1 AND at < ?))', user, kind, cleared, now - FORGET);
+					this.sql.exec("DELETE FROM marks WHERE user = ? AND kind = ? AND (at <= ? OR (gone = 1 AND at < ?))", user, kind, cleared, now - FORGET);
 					this.sql.exec(
 						`DELETE FROM marks WHERE user = ? AND kind = ? AND gone = 0 AND word NOT IN
 						(SELECT word FROM marks WHERE user = ? AND kind = ? AND gone = 0 ORDER BY at DESC LIMIT ?)`,
@@ -163,10 +163,10 @@ export class Accounts extends DurableObject {
 				out.cleared[kind] = cleared;
 				out[kind] = {};
 			}
-			if (seq !== me.seq) this.sql.exec('UPDATE users SET seq = ? WHERE id = ?', seq, user);
+			if (seq !== me.seq) this.sql.exec("UPDATE users SET seq = ? WHERE id = ?", seq, user);
 			// A browser that has seen more than there is saw another account.
 			const since = sent.since > seq ? 0 : sent.since;
-			for (const row of this.sql.exec('SELECT kind, word, at, gone FROM marks WHERE user = ? AND seq > ?', user, since)) {
+			for (const row of this.sql.exec("SELECT kind, word, at, gone FROM marks WHERE user = ? AND seq > ?", user, since)) {
 				out[row.kind][row.word] = [row.at, row.gone];
 			}
 			out.seq = seq;
@@ -175,32 +175,32 @@ export class Accounts extends DurableObject {
 	}
 
 	end(session, everywhere) {
-		if (everywhere) this.sql.exec('DELETE FROM sessions WHERE user = (SELECT user FROM sessions WHERE id = ?)', session);
-		else this.sql.exec('DELETE FROM sessions WHERE id = ?', session);
+		if (everywhere) this.sql.exec("DELETE FROM sessions WHERE user = (SELECT user FROM sessions WHERE id = ?)", session);
+		else this.sql.exec("DELETE FROM sessions WHERE id = ?", session);
 	}
 
 	remove(session) {
 		this.ctx.storage.transactionSync(() => {
-			const user = this.one('SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user WHERE sessions.id = ?', session);
+			const user = this.one("SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user WHERE sessions.id = ?", session);
 			if (!user) return;
-			this.sql.exec('DELETE FROM sessions WHERE user = ?', user.id);
-			this.sql.exec('DELETE FROM logins WHERE email = ?', user.email);
-			this.sql.exec('DELETE FROM marks WHERE user = ?', user.id);
-			this.sql.exec('DELETE FROM cleared WHERE user = ?', user.id);
-			this.sql.exec('DELETE FROM users WHERE id = ?', user.id);
+			this.sql.exec("DELETE FROM sessions WHERE user = ?", user.id);
+			this.sql.exec("DELETE FROM logins WHERE email = ?", user.email);
+			this.sql.exec("DELETE FROM marks WHERE user = ?", user.id);
+			this.sql.exec("DELETE FROM cleared WHERE user = ?", user.id);
+			this.sql.exec("DELETE FROM users WHERE id = ?", user.id);
 		});
 	}
 }
 
 function base64url(bytes) {
 	return btoa(String.fromCharCode(...new Uint8Array(bytes)))
-		.replaceAll('+', '-')
-		.replaceAll('/', '_')
-		.replace(/=+$/, '');
+		.replaceAll("+", "-")
+		.replaceAll("/", "_")
+		.replace(/=+$/, "");
 }
 
 async function digest(text) {
-	return base64url(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
+	return base64url(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
 }
 
 function token() {
@@ -212,13 +212,13 @@ function digits() {
 	const n = new Uint32Array(1);
 	do crypto.getRandomValues(n);
 	while (n[0] >= 4e9);
-	return String(n[0] % 1e8).padStart(8, '0');
+	return String(n[0] % 1e8).padStart(8, "0");
 }
 
 function cookies(request) {
 	const jar = new Map();
-	for (const pair of (request.headers.get('Cookie') ?? '').split(';')) {
-		const at = pair.indexOf('=');
+	for (const pair of (request.headers.get("Cookie") ?? "").split(";")) {
+		const at = pair.indexOf("=");
 		if (at > 0) jar.set(pair.slice(0, at).trim(), pair.slice(at + 1).trim());
 	}
 	return jar;
@@ -236,19 +236,19 @@ function cookie(name, value, seconds) {
 const escape = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function guarded(headers) {
-	headers.set('Cache-Control', 'no-store');
-	headers.set('X-Content-Type-Options', 'nosniff');
-	headers.set('Content-Security-Policy', "frame-ancestors 'none'");
-	headers.set('Referrer-Policy', 'same-origin');
+	headers.set("Cache-Control", "no-store");
+	headers.set("X-Content-Type-Options", "nosniff");
+	headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+	headers.set("Referrer-Policy", "same-origin");
 	return headers;
 }
 
 function show(page, { status = 200, set = [], ...values } = {}) {
 	const { parts, slots } = shell.account[page];
-	const headers = guarded(new Headers({ 'Content-Type': 'text/html; charset=utf-8' }));
-	for (const c of set) headers.append('Set-Cookie', c);
+	const headers = guarded(new Headers({ "Content-Type": "text/html; charset=utf-8" }));
+	for (const c of set) headers.append("Set-Cookie", c);
 	return new Response(
-		parts.reduce((html, part, i) => html + escape(String(values[SLOTS[slots[i - 1]]] ?? '')) + part),
+		parts.reduce((html, part, i) => html + escape(String(values[SLOTS[slots[i - 1]]] ?? "")) + part),
 		{ status, headers }
 	);
 }
@@ -260,9 +260,9 @@ function date(ms) {
 
 // own is the page of a signed-in user, with how much of today's
 // translations they have used.
-async function own(env, me, note = '', status = 200) {
+async function own(env, me, note = "", status = 200) {
 	const used = await budget(env, `user:${me.id}`).used();
-	return show(me.paid ? 'ownPlus' : 'ownFree', {
+	return show(me.paid ? "ownPlus" : "ownFree", {
 		note,
 		email: me.email,
 		used: Math.min(100, Math.round((100 * used) / allowance(me))),
@@ -273,12 +273,12 @@ async function own(env, me, note = '', status = 200) {
 
 function go(to, set = []) {
 	const headers = guarded(new Headers({ Location: to }));
-	for (const c of set) headers.append('Set-Cookie', c);
+	for (const c of set) headers.append("Set-Cookie", c);
 	return new Response(null, { status: 303, headers });
 }
 
 async function form(request) {
-	const length = Number(request.headers.get('Content-Length'));
+	const length = Number(request.headers.get("Content-Length"));
 	if (!(length <= 4096)) return new URLSearchParams();
 	return new URLSearchParams(await request.text());
 }
@@ -287,49 +287,49 @@ async function mail(env, to, code) {
 	const shown = `${code.slice(0, 4)} ${code.slice(4)}`;
 	await env.EMAIL.send({
 		to,
-		from: { email: env.MAIL_FROM, name: 'aaropus' },
+		from: { email: env.MAIL_FROM, name: "aaropus" },
 		subject: `Kirjautumiskoodisi on ${shown}`,
 		text: `Kirjautumiskoodisi aaropukseen on\n\n    ${shown}\n\nKoodi on voimassa ${CODE_TIME / MINUTE} minuuttia. Jos et pyytänyt koodia, voit jättää tämän viestin huomiotta.\n\n-- \naaropus\n`
 	});
 }
 
 async function slow(env, request) {
-	const who = request.headers.get('CF-Connecting-IP') ?? 'anyone';
+	const who = request.headers.get("CF-Connecting-IP") ?? "anyone";
 	return !(await env.LOGINS.limit({ key: who })).success;
 }
 
-const BUSY = 'Liian monta yritystä. Odota hetki ja yritä uudestaan.';
+const BUSY = "Liian monta yritystä. Odota hetki ja yritä uudestaan.";
 
 async function signIn(request, env) {
-	if (await slow(env, request)) return show('signIn', { note: BUSY, status: 429 });
-	const email = ((await form(request)).get('email') ?? '').trim().normalize('NFC').toLowerCase();
-	if (email.length > EMAIL_MAX || !EMAIL.test(email)) return show('signIn', { note: 'Tarkista sähköpostiosoite.', email: email.slice(0, EMAIL_MAX), status: 400 });
+	if (await slow(env, request)) return show("signIn", { note: BUSY, status: 429 });
+	const email = ((await form(request)).get("email") ?? "").trim().normalize("NFC").toLowerCase();
+	if (email.length > EMAIL_MAX || !EMAIL.test(email)) return show("signIn", { note: "Tarkista sähköpostiosoite.", email: email.slice(0, EMAIL_MAX), status: 400 });
 	const login = token();
 	const code = digits();
 	if (!(await accounts(env).begin(await digest(login), email, await digest(login + code)))) {
-		return show('signIn', { note: 'Tähän osoitteeseen on lähetetty liian monta koodia. Yritä myöhemmin uudestaan.', email, status: 429 });
+		return show("signIn", { note: "Tähän osoitteeseen on lähetetty liian monta koodia. Yritä myöhemmin uudestaan.", email, status: 429 });
 	}
 	try {
 		await mail(env, email, code);
 	} catch (error) {
 		console.error(error);
-		return show('signIn', { note: 'Koodin lähettäminen ei onnistunut. Tarkista osoite tai yritä hetken päästä uudestaan.', email, status: 503 });
+		return show("signIn", { note: "Koodin lähettäminen ei onnistunut. Tarkista osoite tai yritä hetken päästä uudestaan.", email, status: 503 });
 	}
-	return go('/tili/koodi', [cookie(LOGIN, login, CODE_TIME / 1000)]);
+	return go("/tili/koodi", [cookie(LOGIN, login, CODE_TIME / 1000)]);
 }
 
 async function enter(request, env, jar) {
 	const login = secret(jar, LOGIN);
-	if (!login) return go('/tili');
-	if (await slow(env, request)) return show('code', { note: BUSY, email: (await accounts(env).pending(await digest(login))) ?? '', status: 429 });
-	const code = ((await form(request)).get('code') ?? '').replace(/\s/g, '');
+	if (!login) return go("/tili");
+	if (await slow(env, request)) return show("code", { note: BUSY, email: (await accounts(env).pending(await digest(login))) ?? "", status: 429 });
+	const code = ((await form(request)).get("code") ?? "").replace(/\s/g, "");
 	const session = token();
 	const done = /^\d{8}$/.test(code)
 		? await accounts(env).finish(await digest(login), await digest(login + code), await digest(session))
-		: await accounts(env).finish(await digest(login), '', '');
-	if (done.gone) return show('signIn', { note: 'Koodi vanheni tai sitä yritettiin liian monta kertaa. Pyydä uusi koodi.', status: 400, set: [cookie(LOGIN, '', 0)] });
-	if (!done.ok) return show('code', { note: 'Koodi ei ole oikein.', email: done.email, status: 400 });
-	return go('/tili', [cookie(SESSION, session, KEEP), cookie(LOGIN, '', 0)]);
+		: await accounts(env).finish(await digest(login), "", "");
+	if (done.gone) return show("signIn", { note: "Koodi vanheni tai sitä yritettiin liian monta kertaa. Pyydä uusi koodi.", status: 400, set: [cookie(LOGIN, "", 0)] });
+	if (!done.ok) return show("code", { note: "Koodi ei ole oikein.", email: done.email, status: 400 });
+	return go("/tili", [cookie(SESSION, session, KEEP), cookie(LOGIN, "", 0)]);
 }
 
 // user is the signed-in user of a request, or null.
@@ -341,52 +341,52 @@ export async function user(request, env) {
 // account answers /tili and the paths under it, or returns null for any other.
 export async function account(request, env, url) {
 	const path = url.pathname;
-	const post = request.method === 'POST';
-	if (!['/tili', '/tili/koodi', '/tili/ulos', '/tili/poista', '/tili/tilaa', '/tili/hallitse'].includes(path)) return null;
-	if (!post && request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD, POST' } });
-	if (post && request.headers.get('Origin') !== url.origin) return new Response('forbidden', { status: 403, headers: guarded(new Headers()) });
+	const post = request.method === "POST";
+	if (!["/tili", "/tili/koodi", "/tili/ulos", "/tili/poista", "/tili/tilaa", "/tili/hallitse"].includes(path)) return null;
+	if (!post && request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { Allow: "GET, HEAD, POST" } });
+	if (post && request.headers.get("Origin") !== url.origin) return new Response("forbidden", { status: 403, headers: guarded(new Headers()) });
 	const jar = cookies(request);
 	const session = secret(jar, SESSION);
-	if (path === '/tili') {
+	if (path === "/tili") {
 		if (post) return signIn(request, env);
 		const me = session ? await accounts(env).who(await digest(session)) : null;
-		const note = SAID[url.search.slice(1)] ?? '';
+		const note = SAID[url.search.slice(1)] ?? "";
 		if (me) return own(env, me, note);
-		return show('signIn', { note, set: session ? [cookie(SESSION, '', 0)] : [] });
+		return show("signIn", { note, set: session ? [cookie(SESSION, "", 0)] : [] });
 	}
-	if (path === '/tili/koodi') {
+	if (path === "/tili/koodi") {
 		if (post) return enter(request, env, jar);
 		const login = secret(jar, LOGIN);
 		const email = login ? await accounts(env).pending(await digest(login)) : null;
-		return email ? show('code', { email }) : go('/tili');
+		return email ? show("code", { email }) : go("/tili");
 	}
-	if (!post) return go('/tili');
+	if (!post) return go("/tili");
 	const fields = await form(request);
-	if (path === '/tili/ulos') {
-		if (session) await accounts(env).end(await digest(session), fields.get('kaikki') === '1');
-		return go('/tili?ulos', [cookie(SESSION, '', 0)]);
+	if (path === "/tili/ulos") {
+		if (session) await accounts(env).end(await digest(session), fields.get("kaikki") === "1");
+		return go("/tili?ulos", [cookie(SESSION, "", 0)]);
 	}
 	const me = session ? await accounts(env).who(await digest(session)) : null;
-	if (!me) return go('/tili');
-	if (path === '/tili/tilaa' || path === '/tili/hallitse') {
+	if (!me) return go("/tili");
+	if (path === "/tili/tilaa" || path === "/tili/hallitse") {
 		try {
-			if (path === '/tili/tilaa' && !me.live) return go(await checkout(env, me, fields.get('kausi') === 'v', url.origin));
+			if (path === "/tili/tilaa" && !me.live) return go(await checkout(env, me, fields.get("kausi") === "v", url.origin));
 			if (me.customer) return go(await portal(env, me, url.origin));
 		} catch (error) {
 			console.error(error);
-			return own(env, me, 'Stripeen ei juuri nyt saatu yhteyttä. Yritä hetken päästä uudestaan.', 503);
+			return own(env, me, "Stripeen ei juuri nyt saatu yhteyttä. Yritä hetken päästä uudestaan.", 503);
 		}
-		return go('/tili');
+		return go("/tili");
 	}
-	if (fields.get('varma') !== '1') return go('/tili');
+	if (fields.get("varma") !== "1") return go("/tili");
 	if (me.live && me.subscription) {
 		try {
 			await cancel(env, me.subscription);
 		} catch (error) {
 			console.error(error);
-			return own(env, me, 'Tilauksen peruminen ei onnistunut, joten tiliä ei poistettu. Yritä hetken päästä uudestaan.', 503);
+			return own(env, me, "Tilauksen peruminen ei onnistunut, joten tiliä ei poistettu. Yritä hetken päästä uudestaan.", 503);
 		}
 	}
 	await accounts(env).remove(await digest(session));
-	return go('/tili?poistettu', [cookie(SESSION, '', 0)]);
+	return go("/tili?poistettu", [cookie(SESSION, "", 0)]);
 }

@@ -5,10 +5,10 @@ export class Store {
 	constructor(storage, assets, root, version) {
 		Object.assign(this, { storage, assets, root, version });
 		this.sql = storage.sql;
-		this.sql.exec('CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, hash TEXT NOT NULL, body BLOB)');
-		this.sql.exec('CREATE INDEX IF NOT EXISTS todo ON files (name) WHERE body IS NULL');
-		this.sql.exec('CREATE TABLE IF NOT EXISTS synced (version TEXT NOT NULL)');
-		this.current = this.sql.exec('SELECT version FROM synced').toArray()[0]?.version === version;
+		this.sql.exec("CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, hash TEXT NOT NULL, body BLOB)");
+		this.sql.exec("CREATE INDEX IF NOT EXISTS todo ON files (name) WHERE body IS NULL");
+		this.sql.exec("CREATE TABLE IF NOT EXISTS synced (version TEXT NOT NULL)");
+		this.current = this.sql.exec("SELECT version FROM synced").toArray()[0]?.version === version;
 	}
 
 	async fetch(name) {
@@ -23,27 +23,27 @@ export class Store {
 	}
 
 	async compare() {
-		const manifest = await (await this.fetch('manifest')).text();
+		const manifest = await (await this.fetch("manifest")).text();
 		this.storage.transactionSync(() => {
-			this.sql.exec('DELETE FROM files WHERE name NOT IN (SELECT key FROM json_each(?))', manifest);
+			this.sql.exec("DELETE FROM files WHERE name NOT IN (SELECT key FROM json_each(?))", manifest);
 			this.sql.exec(
 				`INSERT INTO files (name, hash) SELECT key, value FROM json_each(?) WHERE true
 				ON CONFLICT (name) DO UPDATE SET hash = excluded.hash, body = NULL WHERE hash <> excluded.hash`,
 				manifest
 			);
-			this.sql.exec('DELETE FROM synced');
-			this.sql.exec('INSERT INTO synced VALUES (?)', this.version);
+			this.sql.exec("DELETE FROM synced");
+			this.sql.exec("INSERT INTO synced VALUES (?)", this.version);
 		});
 		this.current = true;
 	}
 
 	peek(name) {
-		return this.current ? this.sql.exec('SELECT body FROM files WHERE name = ?', name).toArray()[0]?.body : undefined;
+		return this.current ? this.sql.exec("SELECT body FROM files WHERE name = ?", name).toArray()[0]?.body : undefined;
 	}
 
 	async load(name) {
 		const body = await (await this.fetch(name)).arrayBuffer();
-		this.sql.exec('UPDATE files SET body = ? WHERE name = ?', body, name);
+		this.sql.exec("UPDATE files SET body = ? WHERE name = ?", body, name);
 		return body;
 	}
 
@@ -54,9 +54,9 @@ export class Store {
 
 	async fill() {
 		if (!this.current) await this.sync();
-		const names = this.sql.exec('SELECT name FROM files WHERE body IS NULL LIMIT ?', PER_ALARM).toArray();
+		const names = this.sql.exec("SELECT name FROM files WHERE body IS NULL LIMIT ?", PER_ALARM).toArray();
 		await this.each(names, ({ name }) => this.load(name));
-		return this.sql.exec('SELECT 1 FROM files WHERE body IS NULL LIMIT 1').toArray().length === 0;
+		return this.sql.exec("SELECT 1 FROM files WHERE body IS NULL LIMIT 1").toArray().length === 0;
 	}
 
 	async each(items, f) {

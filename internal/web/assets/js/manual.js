@@ -1,6 +1,6 @@
 const WORD = /\p{Alphabetic}(?:[\p{Alphabetic}-]*\p{Alphabetic})?/gu;
-const mirror = el('mirror');
-const found = el('found');
+const mirror = el("mirror");
+const found = el("found");
 let marks = [];
 let current;
 let markTimer;
@@ -13,20 +13,20 @@ function draw() {
 	const all = marks.map((m) => ({
 		start: m.start,
 		end: m.end,
-		kind: m.synonyms ? 'synonyms' : m.idioms ? 'idiom' : 'none',
+		kind: m.synonyms ? "synonyms" : m.idioms ? "idiom" : "none",
 		current: current?.start === m.start
 	}));
 	if (current && !marks.some((m) => m.start === current.start)) {
-		all.push({ start: current.start, end: current.end, kind: 'none', current: true });
+		all.push({ start: current.start, end: current.end, kind: "none", current: true });
 	}
 	all.sort((a, b) => a.start - b.start);
 	const out = [];
 	let upTo = 0;
 	for (const m of all) {
 		if (m.start < upTo) continue;
-		const mark = document.createElement('mark');
+		const mark = document.createElement("mark");
 		mark.dataset.kind = m.kind;
-		mark.toggleAttribute('data-current', m.current);
+		mark.toggleAttribute("data-current", m.current);
 		mark.textContent = text.slice(m.start, m.end);
 		out.push(text.slice(upTo, m.start), mark);
 		upTo = m.end;
@@ -44,19 +44,19 @@ function check() {
 	markRequest?.abort();
 	const text = area.value;
 	if (!text.trim()) {
-		status.textContent = '';
+		status.textContent = "";
 		return;
 	}
 	markTimer = setTimeout(async () => {
 		markRequest = new AbortController();
 		try {
-			marks = await (await post('/api/marks', { text, seed: 0 }, markRequest.signal)).json();
-			status.textContent = marks.length ? '' : 'Ei ehdotuksia.';
+			marks = await (await post("/api/marks", { text, seed: 0 }, markRequest.signal)).json();
+			status.textContent = marks.length ? "" : "Ei ehdotuksia.";
 			draw();
 		} catch (error) {
-			if (error.name === 'AbortError') return;
-			status.textContent = 'Ehdotuksia ei saatu.';
-			console.error('Could not check the text.', error);
+			if (error.name === "AbortError") return;
+			status.textContent = "Ehdotuksia ei saatu.";
+			console.error("Could not check the text.", error);
 		}
 	}, 400);
 }
@@ -74,27 +74,27 @@ async function pick() {
 	if (!hit) return;
 	current = hit;
 	draw();
-	const from = Math.max(...['.', '!', '?', '\n'].map((c) => (hit.start ? text.lastIndexOf(c, hit.start - 1) : -1))) + 1;
+	const from = Math.max(...[".", "!", "?", "\n"].map((c) => (hit.start ? text.lastIndexOf(c, hit.start - 1) : -1))) + 1;
 	const rest = text.slice(hit.end).search(/[.!?\n]/);
 	const sentence = text.slice(from, rest < 0 ? undefined : hit.end + rest);
 	wordRequest = new AbortController();
 	try {
-		const body = await (await post('/api/alternatives', { sentence, word: hit.word }, wordRequest.signal)).text();
+		const body = await (await post("/api/alternatives", { sentence, word: hit.word }, wordRequest.signal)).text();
 		if (current === hit) found.innerHTML = body;
 	} catch (error) {
-		if (error.name === 'AbortError') return;
+		if (error.name === "AbortError") return;
 		if (current === hit) {
 			current = undefined;
 			draw();
-			say('Ehdotuksia ei saatu.');
+			say("Ehdotuksia ei saatu.");
 		}
-		console.error('Could not load suggestions.', error);
+		console.error("Could not load suggestions.", error);
 	}
 }
 
 function later(event) {
 	clearTimeout(pickTimer);
-	pickTimer = setTimeout(pick, event.type === 'click' ? 0 : 300);
+	pickTimer = setTimeout(pick, event.type === "click" ? 0 : 300);
 }
 
 area.oninput = (event) => {
@@ -102,7 +102,7 @@ area.oninput = (event) => {
 	marks = [];
 	current = undefined;
 	wordRequest?.abort();
-	if (!area.value.trim()) say('Valitse sana tekstistä.');
+	if (!area.value.trim()) say("Valitse sana tekstistä.");
 	draw();
 	check();
 	later(event);
@@ -110,16 +110,16 @@ area.oninput = (event) => {
 area.onclick = later;
 area.onkeyup = later;
 found.onclick = (event) => {
-	const form = event.target.closest('[data-form]')?.dataset.form;
+	const form = event.target.closest("[data-form]")?.dataset.form;
 	if (!form || !current) return;
 	const { start, end } = current;
 	area.focus();
 	area.setSelectionRange(start, end);
-	if (!document.execCommand('insertText', false, form)) {
-		area.setRangeText(form, start, end, 'end');
-		area.dispatchEvent(new Event('input'));
+	if (!document.execCommand("insertText", false, form)) {
+		area.setRangeText(form, start, end, "end");
+		area.dispatchEvent(new Event("input"));
 	}
 };
-el('copy').onclick = () => copy(area.value);
+el("copy").onclick = () => copy(area.value);
 draw();
 check();

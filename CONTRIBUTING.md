@@ -30,7 +30,7 @@ docs: add style guide
 - Delete dead code; don't comment it out.
 - No new dependency unless it clearly earns its place.
 - Go: `gofmt`, run `make check` and `make test` before pushing.
-- JS: tabs, single quotes, semicolons, ES modules.
+- JS: tabs, double quotes, semicolons, ES modules.
 - Don't edit generated `*_templ.go`; edit the `.templ` file and run `make html`.
 
 ## Writing

@@ -1,7 +1,7 @@
-import { DurableObject } from 'cloudflare:workers';
-import { Store } from '../store.js';
-import wasm from '../../dist/engine.wasm';
-import data from '../../dist/data.json';
+import { DurableObject } from "cloudflare:workers";
+import { Store } from "../store.js";
+import wasm from "../../dist/engine.wasm";
+import data from "../../dist/data.json";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -22,7 +22,7 @@ function wasi(memory) {
 		fd_write: (fd, list, n, written) => {
 			const v = view();
 			let size = 0;
-			let text = '';
+			let text = "";
 			for (let i = 0; i < n; i++) {
 				const at = v.getUint32(list + 8 * i, true);
 				const len = v.getUint32(list + 8 * i + 4, true);
@@ -56,7 +56,7 @@ class Go {
 			return 1;
 		};
 		const imports = wasi(() => this.go.memory);
-		for (const { module, name } of WebAssembly.Module.imports(wasm)) if (module !== 'host') imports[name] ??= () => 52;
+		for (const { module, name } of WebAssembly.Module.imports(wasm)) if (module !== "host") imports[name] ??= () => 52;
 		this.go = new WebAssembly.Instance(wasm, { wasi_snapshot_preview1: imports, host: { read } }).exports;
 		this.go._initialize();
 	}
@@ -92,7 +92,7 @@ class Go {
 export class Engine extends DurableObject {
 	constructor(ctx, env) {
 		super(ctx, env);
-		this.store = new Store(ctx.storage, env.ASSETS, '', data.files);
+		this.store = new Store(ctx.storage, env.ASSETS, "", data.files);
 		setInterval(() => {}, AWAKE);
 	}
 
@@ -134,7 +134,7 @@ export class Engine extends DurableObject {
 
 	async fetch(request) {
 		const go = await this.start();
-		const q = JSON.stringify({ method: request.method, url: request.url, body: request.body ? await request.text() : '' });
+		const q = JSON.stringify({ method: request.method, url: request.url, body: request.body ? await request.text() : "" });
 		for (let i = 0; i < ROUNDS; i++) {
 			const result = this.run(go, q);
 			if (!result.missing?.length) {
@@ -144,7 +144,7 @@ export class Engine extends DurableObject {
 			go.tidy();
 			await Promise.all(result.missing.map(async (m) => go.put(m, new Uint8Array(await this.store.get(`${m.name}/${m.block}`)))));
 		}
-		throw new Error('too many rounds');
+		throw new Error("too many rounds");
 	}
 
 	run(go, q) {
@@ -152,7 +152,7 @@ export class Engine extends DurableObject {
 			return go.handle(q);
 		} catch (error) {
 			console.error(error);
-			this.ctx.abort('engine crashed');
+			this.ctx.abort("engine crashed");
 			throw error;
 		}
 	}
@@ -160,6 +160,6 @@ export class Engine extends DurableObject {
 
 export default {
 	fetch(request, env) {
-		return env.ENGINE.get(env.ENGINE.idFromName('main'), { locationHint: 'eeur' }).fetch(request);
+		return env.ENGINE.get(env.ENGINE.idFromName("main"), { locationHint: "eeur" }).fetch(request);
 	}
 };
