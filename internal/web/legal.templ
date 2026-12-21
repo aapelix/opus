@@ -1,0 +1,158 @@
+package web
+
+templ Privacy() {
+	@Base(Meta{Title: "Tietosuoja – aaropus", Description: "Mitä tietoja aaropus käsittelee, miksi ja kuinka kauan.", Path: "/tietosuoja"}) {
+		<article class="about">
+			<h1>Tietosuoja</h1>
+			<p class="lead">Tämä seloste kertoo, mitä tietoja aaropus käsittelee, miksi ja kuinka kauan. Lyhyesti: sanakirjaa voi käyttää ilman tiliä, tilistä tallennetaan vain sähköpostiosoite, eikä käännettäviä tekstejä tallenneta.</p>
+			<section>
+				<h2>Rekisterinpitäjä</h2>
+				<p>{ owner }, <a href={ mailto }>{ contact }</a>. Tähän osoitteeseen voit kysyä tietojesi käsittelystä ja käyttää alla lueteltuja oikeuksiasi.</p>
+			</section>
+			<section>
+				<h2>Mitä tietoja käsitellään</h2>
+				<dl>
+					<div>
+						<dt>Tili</dt>
+						<dd>Sähköpostiosoite ja satunnainen käyttäjätunniste. Niillä kirjaudut sisään ja tili pysyy sinun. Peruste: sopimus eli <a href="/ehdot">käyttöehdot</a>.</dd>
+						<dd>Säilytetään, kunnes poistat tilin.</dd>
+					</div>
+					<div>
+						<dt>Kirjautumiskoodit</dt>
+						<dd>Koodista tallennetaan vain tiiviste, josta koodia ei saa takaisin, sekä tieto siitä, mihin osoitteeseen ja milloin koodi lähetettiin. Niillä rajoitetaan, montako koodia yhteen osoitteeseen voi lähettää. Peruste: sopimus ja oikeutettu etu (palvelun turvallisuus).</dd>
+						<dd>Koodi on voimassa { itoa(codeMinutes) } minuuttia. Tiedot poistetaan noin vuorokauden kuluttua.</dd>
+					</div>
+					<div>
+						<dt>Istunnot</dt>
+						<dd>Kirjautumisevästeen tiiviste ja tieto siitä, milloin sitä viimeksi käytettiin. Peruste: sopimus.</dd>
+						<dd>Poistuu, kun kirjaudut ulos tai kun istuntoa ei ole käytetty { itoa(sessionDays) } päivään.</dd>
+					</div>
+					<div>
+						<dt>Käännösten määrä</dt>
+						<dd>Kuinka suuren osan päivän käännöksistäsi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd>
+						<dd>Laskuri alkaa alusta joka päivä.</dd>
+					</div>
+					<div>
+						<dt>Plus-tilaus</dt>
+						<dd>Stripen asiakas- ja tilaustunniste, tilauksen tila ja kauden päättymispäivä. Korttitietojasi emme näe emmekä tallenna. Peruste: sopimus.</dd>
+						<dd>Säilytetään, kunnes poistat tilin.</dd>
+					</div>
+					<div>
+						<dt>Käännettävät tekstit</dt>
+						<dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd>
+						<dd>Ei säilytetä.</dd>
+					</div>
+					<div>
+						<dt>IP-osoite</dt>
+						<dd>Käytetään väärinkäytön estämiseen: kirjautumisia ja käännöksiä voi tehdä vain tietyn määrän minuutissa. Emme tallenna IP-osoitteita itse. Cloudflare käsittelee niitä toimittaakseen sivuston. Peruste: oikeutettu etu (palvelun turvallisuus).</dd>
+						<dd>Ei säilytetä.</dd>
+					</div>
+					<div>
+						<dt>Kävijätilastot</dt>
+						<dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog tallentaa selaimeesi satunnaisen tunnisteen ja kerää tietoja sivujen katseluista. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd>
+						<dd>Säilytetään PostHogin säilytysajan mukaan.</dd>
+					</div>
+				</dl>
+			</section>
+			<section>
+				<h2>Evästeet ja selaimen tallennustila</h2>
+				<dl>
+					<div>
+						<dt><code>__Host-tili</code></dt>
+						<dd>Pitää sinut kirjautuneena. Välttämätön tilin käyttämiseen.</dd>
+					</div>
+					<div>
+						<dt><code>__Host-koodi</code></dt>
+						<dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu { itoa(codeMinutes) } minuutissa.</dd>
+					</div>
+					<div>
+						<dt>Teema, käännöksen kieli ja keskeneräinen teksti</dt>
+						<dd>Tumma tai vaalea tila ja viimeksi valittu kieli tallennetaan selaimeesi, ja kirjoittamasi teksti säilyy välilehdessä, kunnes suljet sen. Nämä eivät lähde selaimesta.</dd>
+					</div>
+					<div>
+						<dt>PostHog</dt>
+						<dd>Kävijätilastojen tunniste, ks. yllä.</dd>
+					</div>
+				</dl>
+			</section>
+			<section>
+				<h2>Kenelle tietoja luovutetaan</h2>
+				<p>Emme myy tietoja emmekä luovuta niitä markkinointiin. Seuraavat palveluntarjoajat käsittelevät tietoja puolestamme:</p>
+				<dl>
+					<div>
+						<dt><a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a></dt>
+						<dd>Sivuston palvelimet ja tietokanta, kirjautumiskoodien sähköpostit ja käännösten kielimallit.</dd>
+					</div>
+					<div>
+						<dt><a href="https://stripe.com/fi/privacy">Stripe</a></dt>
+						<dd>Plus-tilausten maksut. Stripe myy Plus-tilauksen jälleenmyyjänä ja vastaa itse niistä maksu- ja laskutustiedoista, jotka se kerää maksusivulla. Annamme Stripelle sähköpostiosoitteesi ja käyttäjätunnisteesi, jotta tilaus yhdistyy tiliisi.</dd>
+					</div>
+					<div>
+						<dt><a href="https://posthog.com/privacy">PostHog</a></dt>
+						<dd>Kävijätilastot.</dd>
+					</div>
+				</dl>
+				<p>Nämä palveluntarjoajat voivat käsitellä tietoja myös EU:n ja ETA:n ulkopuolella, esimerkiksi Yhdysvalloissa. Siirrot perustuvat EU:n ja Yhdysvaltojen tietosuojakehykseen tai Euroopan komission hyväksymiin vakiolausekkeisiin.</p>
+			</section>
+			<section>
+				<h2>Oikeutesi</h2>
+				<p>Sinulla on oikeus saada tietää, mitä tietoja sinusta on tallennettu, ja saada ne koneluettavassa muodossa. Voit pyytää virheellisten tietojen korjaamista ja vastustaa käsittelyä, joka perustuu oikeutettuun etuun. Tilin ja kaikki siihen liittyvät tiedot voit poistaa itse <a href="/tili">tilisivulla</a>.</p>
+				<p>Lähetä pyynnöt osoitteeseen <a href={ mailto }>{ contact }</a>. Vastaamme kuukauden kuluessa. Jos katsot, että tietojasi käsitellään lainvastaisesti, voit tehdä valituksen <a href="https://tietosuoja.fi">tietosuojavaltuutetun toimistolle</a>.</p>
+			</section>
+			<section>
+				<h2>Muutokset</h2>
+				<p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty { legalUpdated }.</p>
+			</section>
+		</article>
+	}
+}
+
+templ Terms() {
+	@Base(Meta{Title: "Käyttöehdot – aaropus", Description: "aaropuksen ja Plus-tilauksen käyttöehdot.", Path: "/ehdot"}) {
+		<article class="about">
+			<h1>Käyttöehdot</h1>
+			<p class="lead">Nämä ehdot koskevat aaropusta: sanakirjaa, käännöstä, tiliä ja Plus-tilausta. Palvelua ylläpitää { owner } (<a href={ mailto }>{ contact }</a>).</p>
+			<section>
+				<h2>Palvelu</h2>
+				<p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Käännöksiä voi tehdä päivittäin rajallisen määrän: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Ilmaisia määriä voidaan muuttaa.</p>
+				<p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href="/tietoa">Tietoa</a>-sivulla.</p>
+			</section>
+			<section>
+				<h2>Käännökset</h2>
+				<p>Käännökset tekee tekoäly, joka voi erehtyä. Tarkista tärkeät käännökset itse. Lähetä käännettäväksi vain tekstiä, jota sinulla on oikeus käyttää.</p>
+			</section>
+			<section>
+				<h2>Tili</h2>
+				<p>Tili on henkilökohtainen, ja kirjautumiskoodit ovat vain sinulle. Voit poistaa tilin milloin tahansa <a href="/tili">tilisivulla</a>. Samalla mahdollinen Plus-tilaus päättyy heti, eikä jäljellä olevaa maksettua aikaa hyvitetä, ellei peruuttamisoikeutesi ole vielä voimassa.</p>
+			</section>
+			<section>
+				<h2>Plus</h2>
+				<p>Plus maksaa { plusMonth } kuukaudessa tai { plusYear } vuodessa. Hinnat sisältävät arvonlisäveron. Plussalla saat joka päivä { itoa(plusTimes) } kertaa ilmaisen tilin käännösmäärän, eivätkä muiden käyttäjien käännökset vie sitä sinulta. Emme pienennä Plussan määrää kesken maksetun jakson.</p>
+				<p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p>
+				<p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p>
+				<p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p>
+			</section>
+			<section>
+				<h2>Peruuttamisoikeus</h2>
+				<p>Kuluttajana voit peruuttaa tilauksen 14 päivän kuluessa sen tekemisestä ilmoittamalla siitä osoitteeseen <a href={ mailto }>{ contact }</a>. Koska Plus alkaa heti pyynnöstäsi, palautamme maksun, josta on vähennetty jo käytettyä aikaa vastaava osuus.</p>
+			</section>
+			<section>
+				<h2>Kielletty käyttö</h2>
+				<p>Älä yritä kiertää käännösten rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p>
+			</section>
+			<section>
+				<h2>Vastuu</h2>
+				<p>Palvelu tarjotaan sellaisenaan. Emme vastaa välillisistä vahingoista, kuten käännösvirheiden seurauksista, siltä osin kuin laki sen sallii. Tämä ei rajoita kuluttajansuojalain mukaisia oikeuksiasi.</p>
+			</section>
+			<section>
+				<h2>Muutokset ja palvelun päättyminen</h2>
+				<p>Ilmoitamme olennaisista ehtojen muutoksista tällä sivulla ja Plus-tilaajille sähköpostitse ennen kuin ne tulevat voimaan. Jos lopetamme Plussan tai koko palvelun, palautamme maksetun jakson käyttämättömän osuuden.</p>
+			</section>
+			<section>
+				<h2>Sovellettava laki ja riidat</h2>
+				<p>Ehtoihin sovelletaan Suomen lakia. Jos emme pääse sopuun, voit kuluttajana viedä asian <a href="https://www.kuluttajariita.fi">kuluttajariitalautakuntaan</a> sen jälkeen, kun olet ensin ollut yhteydessä <a href="https://www.kkv.fi/kuluttaja-asiat/kuluttajaneuvonta/">kuluttajaneuvontaan</a>.</p>
+			</section>
+			<p>Viimeksi päivitetty { legalUpdated }.</p>
+		</article>
+	}
+}

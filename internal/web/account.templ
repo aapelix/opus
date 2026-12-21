@@ -28,7 +28,7 @@ templ SignIn(s slots) {
 			<input id="email" name="email" type="email" value={ s.Email } autocomplete="email" autocapitalize="off" spellcheck="false" maxlength={ itoa(emailMax) } required autofocus/>
 			<button type="submit">Lähetä koodi</button>
 		</form>
-		<p class="fine">Tallennamme vain sähköpostiosoitteesi. Emme lähetä siihen mitään muuta kuin pyytämäsi koodit.</p>
+		<p class="fine">Käytämme osoitetta vain kirjautumiseen ja tiliäsi tai tilaustasi koskeviin ilmoituksiin, emme markkinointiin. Lue <a href="/tietosuoja">tietosuojaseloste</a> ja <a href="/ehdot">käyttöehdot</a>.</p>
 	}
 }
 
@@ -68,9 +68,10 @@ templ Own(s slots, plus bool) {
 		} else {
 			<p>Plussalla saat joka päivä { itoa(plusTimes) } kertaa enemmän käännöksiä, eivätkä muiden käyttäjien käännökset koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p>
 			<form method="post" action="/tili/tilaa" class="row">
-				<button type="submit" name="kausi" value="kk">2 € / kk</button>
-				<button type="submit" name="kausi" value="v">20 € / vuosi</button>
+				<button type="submit" name="kausi" value="kk">{ plusMonth } / kk</button>
+				<button type="submit" name="kausi" value="v">{ plusYear } / vuosi</button>
 			</form>
+			<p class="fine">Tilaamalla hyväksyt <a href="/ehdot">käyttöehdot</a>. Hinnat sisältävät arvonlisäveron.</p>
 		}
 		<h2>Poista tili</h2>
 		<p>Tili ja sähköpostiosoitteesi poistetaan heti, ja mahdollinen Plus-tilaus perutaan. Tätä ei voi perua.</p>

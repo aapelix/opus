@@ -14,6 +14,8 @@ const ETAG = `W/"${shell.version}"`;
 const encoder = new TextEncoder();
 const pages = {
 	'/tietoa': 'tietoa',
+	'/tietosuoja': 'tietosuoja',
+	'/ehdot': 'ehdot',
 	'/tyhmennys': 'tyhmennys',
 	'/tyhmennys/kasin': 'tyhmennys-kasin',
 	'/kaannos': 'kaannos'

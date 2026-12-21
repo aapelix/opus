@@ -67,7 +67,19 @@ const (
 	emailMax    = 254
 	codeMinutes = 15
 	plusTimes   = 2
+	plusMonth   = "2 €"
+	plusYear    = "20 €"
+	sessionDays = 60 // IDLE in cloudflare/site/account.js
 )
+
+// Who runs the site, for the privacy policy and the terms.
+const (
+	owner        = "Aaro Larjo"
+	contact      = "hello@aapelix.dev"
+	legalUpdated = "21.12.2026"
+)
+
+var mailto = templ.SafeURL("mailto:" + contact)
 
 const translateMax = 3000
 

@@ -168,7 +168,7 @@ func SignIn(s slots) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" required autofocus> <button type=\"submit\">Lähetä koodi</button></form><p class=\"fine\">Tallennamme vain sähköpostiosoitteesi. Emme lähetä siihen mitään muuta kuin pyytämäsi koodit.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "\" required autofocus> <button type=\"submit\">Lähetä koodi</button></form><p class=\"fine\">Käytämme osoitetta vain kirjautumiseen ja tiliäsi tai tilaustasi koskeviin ilmoituksiin, emme markkinointiin. Lue <a href=\"/tietosuoja\">tietosuojaseloste</a> ja <a href=\"/ehdot\">käyttöehdot</a>.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -371,12 +371,38 @@ func Own(s slots, plus bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, " kertaa enemmän käännöksiä, eivätkä muiden käyttäjien käännökset koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p><form method=\"post\" action=\"/tili/tilaa\" class=\"row\"><button type=\"submit\" name=\"kausi\" value=\"kk\">2 € / kk</button> <button type=\"submit\" name=\"kausi\" value=\"v\">20 € / vuosi</button></form>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, " kertaa enemmän käännöksiä, eivätkä muiden käyttäjien käännökset koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p><form method=\"post\" action=\"/tili/tilaa\" class=\"row\"><button type=\"submit\" name=\"kausi\" value=\"kk\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var20 string
+				templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(plusMonth)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `account.templ`, Line: 71, Col: 61}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, " / kk</button> <button type=\"submit\" name=\"kausi\" value=\"v\">")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				var templ_7745c5c3_Var21 string
+				templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(plusYear)
+				if templ_7745c5c3_Err != nil {
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `account.templ`, Line: 72, Col: 59}
+				}
+				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 23, " / vuosi</button></form><p class=\"fine\">Tilaamalla hyväksyt <a href=\"/ehdot\">käyttöehdot</a>. Hinnat sisältävät arvonlisäveron.</p>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, " <h2>Poista tili</h2><p>Tili ja sähköpostiosoitteesi poistetaan heti, ja mahdollinen Plus-tilaus perutaan. Tätä ei voi perua.</p><form method=\"post\" action=\"/tili/poista\"><label class=\"check\"><input type=\"checkbox\" name=\"varma\" value=\"1\" required> Haluan poistaa tilini</label> <button type=\"submit\">Poista tili</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 24, " <h2>Poista tili</h2><p>Tili ja sähköpostiosoitteesi poistetaan heti, ja mahdollinen Plus-tilaus perutaan. Tätä ei voi perua.</p><form method=\"post\" action=\"/tili/poista\"><label class=\"check\"><input type=\"checkbox\" name=\"varma\" value=\"1\" required> Haluan poistaa tilini</label> <button type=\"submit\">Poista tili</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

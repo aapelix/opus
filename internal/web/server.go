@@ -249,6 +249,8 @@ func Handler(a *app.App, version string) http.Handler {
 		return Browse(page.Browse(a, q.Get("q"), q.Get("lahde"), q.Get("jarj"), q.Get("sivu")))
 	}))
 	m.HandleFunc("GET /tietoa", s.static(func(*http.Request) templ.Component { return About() }))
+	m.HandleFunc("GET /tietosuoja", s.static(func(*http.Request) templ.Component { return Privacy() }))
+	m.HandleFunc("GET /ehdot", s.static(func(*http.Request) templ.Component { return Terms() }))
 	m.HandleFunc("GET /tyhmennys", s.static(func(*http.Request) templ.Component { return Funny() }))
 	m.HandleFunc("GET /tyhmennys/kasin", s.static(func(*http.Request) templ.Component { return Manual() }))
 	m.HandleFunc("GET /kaannos", s.static(func(*http.Request) templ.Component { return Translate() }))
