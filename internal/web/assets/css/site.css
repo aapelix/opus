@@ -245,7 +245,6 @@
 		width: 1.125rem;
 		height: 1.125rem;
 		padding: 0;
-		box-shadow: none;
 	}
 
 	.page a {
@@ -334,7 +333,7 @@
 		font-variant-numeric: tabular-nums;
 	}
 
-	.page input,
+	.page input:not([type="range"], [type="checkbox"]),
 	.page select,
 	.page textarea {
 		background: var(--surface);
@@ -352,7 +351,7 @@
 		cursor: pointer;
 	}
 
-	.page input:focus-visible,
+	.page input:not([type="range"], [type="checkbox"]):focus-visible,
 	.page select:focus-visible,
 	.page textarea:focus-visible {
 		outline: none;
