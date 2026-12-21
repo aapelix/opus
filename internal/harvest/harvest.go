@@ -117,7 +117,7 @@ func Run(ix *dict.Index, ss *senses.Senses, inputs []string, out string) (Stats,
 		old := isOld(s.Kind)
 		original := ""
 		if s.Kind == "sananlasku" || s.Kind == "kirja" {
-			modern := Modernise(ix, s.Text)
+			modern := Modernise(ix, s.Text, s.Kind == "kirja")
 			if modern != strings.NewReplacer("w", "v", "W", "V").Replace(s.Text) {
 				original = s.Text
 			}

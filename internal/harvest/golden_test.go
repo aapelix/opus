@@ -32,7 +32,7 @@ func TestGoldenOld(t *testing.T) {
 			t.Fatal(err)
 		}
 		n++
-		if got := Modernise(ix, l.Text); got != l.Modern {
+		if got := Modernise(ix, l.Text, false); got != l.Modern {
 			bad++
 			if bad <= 5 {
 				t.Errorf("%q\nwant %q\ngot  %q", l.Text, l.Modern, got)

@@ -99,7 +99,7 @@ func run(args []string) error {
 		if err != nil {
 			return err
 		}
-		return eachStdin(func(l string) { fmt.Printf("%s\n  -> %s\n", l, harvest.Modernise(ix, l)) })
+		return eachStdin(func(l string) { fmt.Printf("%s\n  -> %s\n", l, harvest.Modernise(ix, l, false)) })
 	case cmd == "harmony" && len(args) >= 3:
 		ix, err := dict.Open(args[1])
 		if err != nil {
