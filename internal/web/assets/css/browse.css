@@ -15,9 +15,13 @@
 }
 
 .count {
-	font-size: 0.8em;
-	opacity: 0.6;
-	margin-left: 0.25rem;
+	font-size: var(--text-xs);
+	color: var(--faint);
+	font-variant-numeric: tabular-nums;
+}
+
+.finds {
+	border-top: 1px solid var(--line);
 }
 
 .finds li {

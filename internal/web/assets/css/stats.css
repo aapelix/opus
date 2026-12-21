@@ -1,17 +1,18 @@
 .tiles {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
-	gap: 0.75rem;
-	margin-top: 1.5rem;
+	grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+	gap: 1.5rem 1.25rem;
+	margin-top: 2rem;
 }
 
-.tiles div {
+.page .tiles div {
 	margin: 0;
-	padding: 1rem 1.125rem;
-	border: 1px solid var(--line);
-	border-radius: var(--r-lg);
-	background: var(--surface);
-	box-shadow: var(--shadow-sm);
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--fg);
+}
+
+.tiles dt {
+	font-weight: 400;
 }
 
 .tiles dt,
@@ -21,8 +22,9 @@
 }
 
 .tiles .big {
-	font-size: 1.75rem;
-	font-weight: 700;
+	margin-block: 0.25rem 0.125rem;
+	font-size: 2rem;
+	font-weight: 600;
 	line-height: 1.2;
 	letter-spacing: -0.02em;
 	font-variant-numeric: tabular-nums;
@@ -70,7 +72,7 @@
 
 .track {
 	display: block;
-	height: 0.625rem;
+	height: 0.5rem;
 }
 
 .fill {
@@ -78,7 +80,7 @@
 	width: var(--w);
 	height: 100%;
 	background: var(--accent);
-	border-radius: 0 var(--r-sm) var(--r-sm) 0;
+	border-radius: 0 var(--round) var(--round) 0;
 }
 
 .bars.wide {

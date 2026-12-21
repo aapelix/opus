@@ -7,13 +7,6 @@
 	font-size: var(--text-xl);
 }
 
-kbd {
-	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-	padding: 0 0.3rem;
-	border-radius: var(--r-sm);
-	background: var(--tint);
-}
-
 .explore .row {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
@@ -50,22 +43,41 @@ kbd {
 	margin-top: 1.25rem;
 }
 
+.letters {
+	gap: 0.125rem;
+}
+
 .page .letters button {
 	min-width: 2.25rem;
 	min-height: 2.25rem;
-	padding: 0.25rem 0.5rem;
+	padding: 0.25rem;
+	border-color: transparent;
+	background: transparent;
 	text-transform: uppercase;
 }
 
-.page .presets button {
-	min-height: 2.25rem;
-	padding: 0.25rem 0.875rem;
+.presets {
+	color: var(--muted);
 	font-size: var(--text-sm);
 }
 
+.page .presets button {
+	min-height: 2rem;
+	padding: 0.125rem 0.625rem;
+	font-size: var(--text-sm);
+	color: var(--fg);
+}
+
+@media (hover: hover) and (pointer: fine) {
+	.page .letters button:hover {
+		background: var(--tint);
+		border-color: transparent;
+	}
+}
+
 #count {
-	margin-top: 1.5rem;
-	font-weight: 700;
+	margin-top: 2rem;
+	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 }
 

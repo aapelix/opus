@@ -13,7 +13,7 @@ textarea {
 	font: inherit;
 	line-height: 1.6;
 	letter-spacing: inherit;
-	padding: 0.625rem 0.875rem;
+	padding: 0.5625rem 0.75rem;
 	border: 1px solid var(--line-strong);
 	border-radius: var(--r);
 	white-space: pre-wrap;
@@ -39,9 +39,9 @@ mark {
 	background: transparent;
 	color: transparent;
 	text-decoration-line: underline;
-	text-decoration-thickness: 2px;
-	text-underline-offset: 4px;
-	text-decoration-color: color-mix(in srgb, var(--fg) 45%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+	text-decoration-color: var(--muted);
 }
 
 mark[data-kind="idiom"] {
@@ -110,12 +110,10 @@ aside li small {
 
 	aside {
 		position: sticky;
-		top: 1.5rem;
+		top: 5rem;
 		align-self: start;
-		padding: 1.25rem;
-		border: 1px solid var(--line);
-		border-radius: var(--r-lg);
-		background: var(--surface);
-		box-shadow: var(--shadow);
+		padding: 0 0 0 1.5rem;
+		border-top: 0;
+		border-left: 1px solid var(--line);
 	}
 }

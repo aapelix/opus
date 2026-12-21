@@ -15,7 +15,7 @@
 .cols {
 	display: grid;
 	gap: 2rem;
-	margin-top: 1.5rem;
+	margin-top: 5rem;
 }
 
 #reading {
@@ -38,13 +38,12 @@
 	border: none;
 	border-radius: var(--r-sm);
 	background: transparent;
-	box-shadow: none;
 	font-weight: inherit;
 	line-height: inherit;
 	text-decoration-line: underline;
-	text-decoration-thickness: 2px;
-	text-underline-offset: 4px;
-	text-decoration-color: color-mix(in srgb, var(--fg) 25%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+	text-decoration-color: var(--line-strong);
 	transition: background-color 120ms ease;
 }
 
@@ -59,7 +58,7 @@
 
 .page #reading .w[aria-pressed="true"] {
 	background: var(--mark);
-	text-decoration-color: currentColor;
+	text-decoration-color: var(--accent);
 }
 
 #found {
@@ -76,9 +75,10 @@
 #found h3 {
 	display: flex;
 	align-items: center;
-	gap: 0.5rem;
+	gap: 0.25rem;
 	margin-top: 1.25rem;
 	font-size: var(--text-xl);
+	letter-spacing: -0.02em;
 }
 
 #found .reading + .reading {
@@ -93,7 +93,7 @@
 #found .forms li {
 	margin-block: 0.25rem;
 	padding-left: 0.75rem;
-	border-left: 3px solid var(--mark);
+	border-left: 2px solid var(--accent);
 }
 
 #found .parts li {
@@ -123,7 +123,6 @@
 	padding: 0;
 	border-color: transparent;
 	background: var(--tint);
-	box-shadow: none;
 	font-size: var(--text-xl);
 	line-height: 1;
 }
@@ -144,7 +143,7 @@
 		border: 1px solid var(--line);
 		border-bottom: 0;
 		border-radius: var(--r-lg) var(--r-lg) 0 0;
-		box-shadow: 0 -8px 24px -8px rgb(0 0 0 / 0.15);
+		box-shadow: var(--shadow);
 	}
 }
 
@@ -165,14 +164,12 @@
 
 	#found {
 		position: sticky;
-		top: 1.5rem;
+		top: 5rem;
 		align-self: start;
-		max-height: calc(100vh - 3rem);
+		max-height: calc(100vh - 6rem);
 		overflow-y: auto;
-		padding: 1.25rem;
-		border: 1px solid var(--line);
-		border-radius: var(--r-lg);
-		background: var(--surface);
-		box-shadow: var(--shadow);
+		padding: 0 0 0 1.5rem;
+		border-top: 0;
+		border-left: 1px solid var(--line);
 	}
 }
