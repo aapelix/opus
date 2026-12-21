@@ -142,7 +142,7 @@ def prose(n, kind, src):
             s = s.strip()
             if not 4 <= len(s.split()) <= 28 or not s[0].isupper() or s[-1] not in ".!?":
                 continue
-            if s.count("»") % 2 or s.count("(") != s.count(")") or re.search(r"\d|\[|=|\b(?![IVXLCDM]+\b)[A-ZÅÄÖ]{3,}\b", s):
+            if s.count("»") % 2 or s.count("(") != s.count(")") or re.search(r"\d|\[|<|=|\b(?![IVXLCDM]+\b)[A-ZÅÄÖ]{3,}\b", s):
                 continue
             yield record(n, kind, src, s, who)
 
