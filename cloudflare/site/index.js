@@ -22,6 +22,7 @@ const pages = {
 	'/kaannos': 'kaannos',
 	'/lukija': 'lukija',
 	'/omat': 'omat',
+	'/sanat': 'sanat',
 	'/tilastot': 'tilastot'
 };
 

@@ -223,14 +223,8 @@ func (s *Stats) lemmas(ix *dict.Index) {
 			best[i].Word, best[i].N = w, n
 		}
 	}
-	seen := map[string]bool{}
-	for id := range uint32(ix.Len()) {
-		r, ok := ix.Rec(id)
-		w := morph.Norm(r.Lemma)
-		if !ok || r.Source > morph.Wikt || seen[w] || strings.IndexFunc(w, func(r rune) bool { return !letter(r) && r != '-' }) >= 0 || strings.HasPrefix(w, "-") {
-			continue
-		}
-		seen[w] = true
+	for _, w := range modern(ix) {
+		w := w.Word
 		rs := []rune(w)
 		s.Lemmas++
 		s.LemmaChars += len(rs)

@@ -18,3 +18,4 @@ __pycache__/
 .wrangler
 node_modules
 /data/stats.json
+/data/sanat.txt

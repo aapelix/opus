@@ -357,8 +357,8 @@
 	white-space: nowrap;
 }
 
-/* The header. Below 68rem the links are in a menu that drops down from the
-   top as a popover; from 68rem on the same nav sits in the header. */
+/* The header. Below 78rem the links are in a menu that drops down from the
+   top as a popover; from 78rem on the same nav sits in the header. */
 .bar {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
@@ -457,7 +457,7 @@
 	fill: #facc15;
 }
 
-@media (width < 68rem) {
+@media (width < 78rem) {
 	#menu:popover-open {
 		position: fixed;
 		inset: 0 0 auto;
@@ -591,7 +591,7 @@
 	}
 }
 
-@media (min-width: 68rem) {
+@media (min-width: 78rem) {
 	.bar {
 		grid-template-columns: auto minmax(16rem, 28rem) 1fr;
 		grid-template-areas: "logo search nav";

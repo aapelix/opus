@@ -1,6 +1,9 @@
 package stats
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestWord(t *testing.T) {
 	for _, c := range []struct {
@@ -27,5 +30,17 @@ func TestWord(t *testing.T) {
 		if p := palindrome([]rune(c.w)); p != c.pal {
 			t.Errorf("palindrome(%s) = %v", c.w, p)
 		}
+	}
+}
+
+func TestSplit(t *testing.T) {
+	parts := Split([]byte("aamu\t2\t1\nauto\t2\t1\näiti\t2\t1\nöljy\t2\t1\n"))
+	var got []string
+	for _, p := range parts {
+		got = append(got, p.Letter+":"+string(p.Lines))
+	}
+	want := []string{"a:aamu\t2\t1\nauto\t2\t1\n", "ä:äiti\t2\t1\n", "ö:öljy\t2\t1\n"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Errorf("Split = %q", got)
 	}
 }

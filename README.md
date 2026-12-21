@@ -1,6 +1,5 @@
 todo:
 
-- pattern search (`k??la`, `*kko`, length)
 - spell check, no AI
 - daily inflection drill
 - links to one meaning / one form
