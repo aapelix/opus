@@ -1,12 +1,3 @@
-.stats .lead {
-	font-size: 1.125rem;
-}
-
-.stats .note {
-	font-size: 0.875rem;
-	color: var(--muted);
-}
-
 .tiles {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));

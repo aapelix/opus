@@ -21,20 +21,6 @@
 	letter-spacing: 0.15em;
 }
 
-.account .check {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	cursor: pointer;
-}
-
-.account input[type="checkbox"] {
-	width: 1.25rem;
-	height: 1.25rem;
-	padding: 0;
-	accent-color: var(--fg);
-}
-
 .account .notice {
 	padding: 0.5rem 0.875rem;
 	border: 2px dashed var(--line);

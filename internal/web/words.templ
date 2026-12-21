@@ -1,7 +1,7 @@
 package web
 
 templ Words(files []wordFile) {
-	@Base(Meta{Title: "Sanat – aaropus", Description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.", Path: "/sanat", CSS: wordsCSS, JS: wordsJS}) {
+	@Base(Meta{Title: "Sanat – aaropus", Description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.", Path: "/sanat", CSS: "words.css", JS: "words.js"}) {
 		<section class="explore" data-files={ filesJSON(files) }>
 			<h1>Sanat</h1>
 			<p class="lead">Kaikki { number(wordCount(files)) } nykysuomen sanaa. Etsi kuviolla tai rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.</p>

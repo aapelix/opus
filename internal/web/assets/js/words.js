@@ -1,14 +1,14 @@
 // Sanat: the words of today's Finnish, filtered in the browser. The words
 // come in one static file for each first letter, fetched only when needed.
-const root = document.querySelector('.explore');
+const root = document.querySelector(".explore");
 const files = new Map(JSON.parse(root.dataset.files));
-const form = document.getElementById('filters');
-const count = document.getElementById('count');
-const results = document.getElementById('results');
-const more = document.getElementById('more');
+const form = document.getElementById("filters");
+const count = document.getElementById("count");
+const results = document.getElementById("results");
+const more = document.getElementById("more");
 const PAGE = 300;
 const loaded = new Map();
-const order = new Intl.Collator('fi');
+const order = new Intl.Collator("fi");
 let shown = [];
 let upTo = 0;
 let run = 0;
@@ -24,10 +24,10 @@ function load(letter) {
 			})
 			.then((text) =>
 				text
-					.split('\n')
+					.split("\n")
 					.filter(Boolean)
 					.map((line) => {
-						const [w, s, p] = line.split('\t');
+						const [w, s, p] = line.split("\t");
 						return [w, +s, +p];
 					})
 			);
@@ -49,21 +49,21 @@ function settings() {
 function matcher(p) {
 	if (!p) return null;
 	const wild = /[?*]/.test(p);
-	const body = [...p].map((c) => (c === '?' ? '.' : c === '*' ? '.*' : c.replace(/[.+^${}()|[\]\\]/g, '\\$&'))).join('');
-	return new RegExp(`^${body}${wild ? '$' : ''}`, 'u');
+	const body = [...p].map((c) => (c === "?" ? "." : c === "*" ? ".*" : c.replace(/[.+^${}()|[\]\\]/g, "\\$&"))).join("");
+	return new RegExp(`^${body}${wild ? "$" : ""}`, "u");
 }
 
 function harmony(w) {
 	const back = /[aou]/.test(w);
 	const front = /[äöy]/.test(w);
-	if (back && front) return 'molemmat';
-	if (back) return 'taka';
-	if (front) return 'etu';
-	return 'ei';
+	if (back && front) return "molemmat";
+	if (back) return "taka";
+	if (front) return "etu";
+	return "ei";
 }
 
-const palindrome = (w) => w === [...w].reverse().join('');
-const backwards = (w) => [...w].reverse().join('');
+const palindrome = (w) => w === [...w].reverse().join("");
+const backwards = (w) => [...w].reverse().join("");
 
 function keep(q) {
 	const re = matcher(q.kuvio);
@@ -75,18 +75,18 @@ function keep(q) {
 		w.length >= least &&
 		w.length <= most &&
 		(!syllables || s === syllables) &&
-		(!q.luokka || (q.luokka === 'muu' ? !(p & 15) : p & +q.luokka)) &&
+		(!q.luokka || (q.luokka === "muu" ? !(p & 15) : p & +q.luokka)) &&
 		(!q.sointu || harmony(w) === q.sointu) &&
 		(!q.palindromi || (w.length > 1 && palindrome(w)));
 }
 
 function sort(ws, by) {
-	if (by === 'takaperin') {
+	if (by === "takaperin") {
 		const back = new Map(ws.map(([w]) => [w, backwards(w)]));
 		return ws.sort((a, b) => order.compare(back.get(a[0]), back.get(b[0])));
 	}
-	if (by === 'pisin') return ws.sort((a, b) => b[0].length - a[0].length);
-	if (by === 'lyhyin') return ws.sort((a, b) => a[0].length - b[0].length);
+	if (by === "pisin") return ws.sort((a, b) => b[0].length - a[0].length);
+	if (by === "lyhyin") return ws.sort((a, b) => a[0].length - b[0].length);
 	return ws;
 }
 
@@ -100,8 +100,8 @@ function letters(q) {
 
 function draw() {
 	const next = shown.slice(upTo, upTo + PAGE).map(([w]) => {
-		const li = document.createElement('li');
-		const a = document.createElement('a');
+		const li = document.createElement("li");
+		const a = document.createElement("a");
 		a.href = `/w/${encodeURIComponent(w)}`;
 		a.textContent = w;
 		li.append(a);
@@ -115,28 +115,28 @@ function draw() {
 async function update() {
 	const q = settings();
 	const url = new URLSearchParams(q).toString();
-	history.replaceState(null, '', url ? `?${url}` : location.pathname);
+	history.replaceState(null, "", url ? `?${url}` : location.pathname);
 	const mine = ++run;
 	results.replaceChildren();
 	more.hidden = true;
 	shown = [];
 	upTo = 0;
 	if (!Object.keys(q).length) {
-		count.textContent = 'Valitse kirjain tai kirjoita kuvio.';
+		count.textContent = "Valitse kirjain tai kirjoita kuvio.";
 		return;
 	}
 	const need = letters(q);
-	if (need.some((l) => !loaded.has(l))) count.textContent = 'Ladataan sanoja…';
+	if (need.some((l) => !loaded.has(l))) count.textContent = "Ladataan sanoja…";
 	let lists;
 	try {
 		lists = await Promise.all(need.map(load));
 	} catch {
-		if (mine === run) count.textContent = 'Sanoja ei saatu ladattua. Yritä uudestaan.';
+		if (mine === run) count.textContent = "Sanoja ei saatu ladattua. Yritä uudestaan.";
 		return;
 	}
 	if (mine !== run) return;
 	shown = sort(lists.flat().filter(keep(q)), q.jarj);
-	count.textContent = `${shown.length.toLocaleString('fi-FI')} ${shown.length === 1 ? 'sana' : 'sanaa'}`;
+	count.textContent = `${shown.length.toLocaleString("fi-FI")} ${shown.length === 1 ? "sana" : "sanaa"}`;
 	draw();
 }
 
@@ -145,20 +145,20 @@ function show(search) {
 	const q = new URLSearchParams(search);
 	for (const el of form.elements) {
 		if (!el.name) continue;
-		if (el.type === 'checkbox') el.checked = q.get(el.name) === el.value;
-		else el.value = q.get(el.name) ?? '';
+		if (el.type === "checkbox") el.checked = q.get(el.name) === el.value;
+		else el.value = q.get(el.name) ?? "";
 	}
 	update();
 }
 
-form.addEventListener('input', () => {
+form.addEventListener("input", () => {
 	clearTimeout(timer);
 	timer = setTimeout(update, 150);
 });
-form.addEventListener('submit', (e) => {
+form.addEventListener("submit", (e) => {
 	e.preventDefault();
 	update();
 });
 more.onclick = draw;
-for (const b of document.querySelectorAll('[data-q]')) b.onclick = () => show(b.dataset.q);
+for (const b of document.querySelectorAll("[data-q]")) b.onclick = () => show(b.dataset.q);
 show(location.search);

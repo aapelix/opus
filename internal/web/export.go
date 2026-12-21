@@ -329,16 +329,12 @@ func Export(a *app.App, src, dir string) error {
 			return err
 		}
 	}
-	for name, at := range assets {
-		b, err := fs.ReadFile(staticFS, "static/"+name)
-		if err != nil {
-			return err
-		}
-		if err := site.write(strings.TrimPrefix(at, "/"), b); err != nil {
+	for name, f := range files {
+		if err := site.write(strings.TrimPrefix(f.path, "/"), f.body); err != nil {
 			return err
 		}
 		if name == "logo.png" {
-			if err := site.write(name, b); err != nil {
+			if err := site.write(name, f.body); err != nil {
 				return err
 			}
 		}

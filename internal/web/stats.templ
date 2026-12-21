@@ -3,7 +3,7 @@ package web
 import "sana/internal/stats"
 
 templ Stats(s *stats.Stats) {
-	@Base(Meta{Title: "Tilastot – aaropus", Description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.", Path: "/tilastot", CSS: statsCSS, JS: statsJS}) {
+	@Base(Meta{Title: "Tilastot – aaropus", Description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.", Path: "/tilastot", CSS: "stats.css", JS: "stats.js"}) {
 		<article class="stats">
 			<h1>Suomi numeroina</h1>
 			if s == nil {

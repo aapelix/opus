@@ -1,10 +1,10 @@
 const el = (id) => document.getElementById(id);
-const area = el('text');
-const status = el('status');
-const KEY = area.dataset.keep ?? 'sana-text';
+const area = el("text");
+const status = el("status");
+const KEY = area.dataset.keep ?? "sana-text";
 
 try {
-	area.value = sessionStorage.getItem(KEY) ?? '';
+	area.value = sessionStorage.getItem(KEY) ?? "";
 } catch {}
 
 function keep() {
@@ -15,8 +15,8 @@ function keep() {
 
 async function post(path, body, signal) {
 	const res = await fetch(path, {
-		method: 'POST',
-		headers: { 'Content-Type': 'application/json' },
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
 		body: JSON.stringify(body),
 		signal
 	});
@@ -27,8 +27,8 @@ async function post(path, body, signal) {
 async function copy(text) {
 	try {
 		await navigator.clipboard.writeText(text);
-		status.textContent = 'Kopioitu.';
+		status.textContent = "Kopioitu.";
 	} catch {
-		status.textContent = 'Kopiointi ei onnistunut.';
+		status.textContent = "Kopiointi ei onnistunut.";
 	}
 }

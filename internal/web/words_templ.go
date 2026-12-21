@@ -170,7 +170,7 @@ func Words(files []wordFile) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Sanat – aaropus", Description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.", Path: "/sanat", CSS: wordsCSS, JS: wordsJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Sanat – aaropus", Description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.", Path: "/sanat", CSS: "words.css", JS: "words.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

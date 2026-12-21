@@ -143,7 +143,7 @@ func Reader() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Lukija – aaropus", Description: "Liitä suomenkielinen teksti ja klikkaa mitä tahansa sanaa: näet sen perusmuodon, taivutusmuodon ja merkityksen.", Path: "/lukija", CSS: readerCSS, JS: readerJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Lukija – aaropus", Description: "Liitä suomenkielinen teksti ja klikkaa mitä tahansa sanaa: näet sen perusmuodon, taivutusmuodon ja merkityksen.", Path: "/lukija", CSS: "read.css", JS: "read.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -186,7 +186,7 @@ func Mine() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: omatCSS, JS: omatJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: "omat.css", JS: "omat.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

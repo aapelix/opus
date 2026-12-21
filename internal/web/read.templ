@@ -13,7 +13,7 @@ templ saveButton(word string) {
 }
 
 templ Reader() {
-	@Base(Meta{Title: "Lukija – aaropus", Description: "Liitä suomenkielinen teksti ja klikkaa mitä tahansa sanaa: näet sen perusmuodon, taivutusmuodon ja merkityksen.", Path: "/lukija", CSS: readerCSS, JS: readerJS}) {
+	@Base(Meta{Title: "Lukija – aaropus", Description: "Liitä suomenkielinen teksti ja klikkaa mitä tahansa sanaa: näet sen perusmuodon, taivutusmuodon ja merkityksen.", Path: "/lukija", CSS: "read.css", JS: "read.js"}) {
 		<section class="reader">
 			<h1>Lukija</h1>
 			<p>Liitä suomenkielinen teksti, niin voit klikata mitä tahansa sen sanaa ja nähdä, mistä sanasta se on taivutettu, missä muodossa se on ja mitä se tarkoittaa.</p>
@@ -29,7 +29,7 @@ templ Reader() {
 }
 
 templ Mine() {
-	@Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: omatCSS, JS: omatJS}) {
+	@Base(Meta{Title: "Omat sanat – aaropus", Path: "/omat", NoIndex: true, CSS: "omat.css", JS: "omat.js"}) {
 		<section class="mine">
 			<h1>Omat sanat</h1>
 			<p id="local">Tallentamasi sanat ja katsomiesi sanojen historia pysyvät tässä selaimessa. <a href="/tili">Kirjaudu</a>, niin ne kulkevat mukanasi laitteelta toiselle.</p>

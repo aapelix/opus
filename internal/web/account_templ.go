@@ -59,7 +59,7 @@ func accountPage(title string) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: title + " – aaropus", Path: "/tili", NoIndex: true, CSS: accountCSS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: title + " – aaropus", Path: "/tili", NoIndex: true, CSS: "account.css"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
