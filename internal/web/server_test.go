@@ -56,6 +56,7 @@ func TestRoutes(t *testing.T) {
 		{"/s?q=kisss", "kissa", 200},
 		{"/esimerkit?q=kala&sivu=2", "kala", 200},
 		{"/tietoa", "Tietoa", 200},
+		{"/tilastot", "saippuakauppias", 200},
 		{"/tietoa/", "/tietoa", 301},
 		{"/tyhmennys", "Arvo uudestaan", 200},
 		{"/tyhmennys/kasin", "Kopioi", 200},

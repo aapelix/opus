@@ -1,0 +1,170 @@
+package web
+
+import "sana/internal/stats"
+
+templ Stats(s *stats.Stats) {
+	@Base(Meta{Title: "Tilastot – aaropus", Description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.", Path: "/tilastot", CSS: statsCSS, JS: statsJS}) {
+		<article class="stats">
+			<h1>Suomi numeroina</h1>
+			if s == nil {
+				<p>Tilastoja ei ole vielä laskettu.</p>
+			} else {
+				<p class="lead">{ number(s.Sentences) } esimerkkilausetta, { number(s.Words) } sanaa ja { number(s.Lemmas) } sanakirjan sanaa laskettuna. Luvut lasketaan uudelleen aina, kun aineisto päivittyy.</p>
+				<dl class="tiles">
+					for _, t := range tiles(s) {
+						<div>
+							<dt>{ t.Label }</dt>
+							<dd class="big">{ t.Value }</dd>
+							<dd>{ t.Note }</dd>
+						</div>
+					}
+				</dl>
+				<section aria-labelledby="letters">
+					<h2 id="letters">Kirjaimet</h2>
+					<p>Kuinka suuri osa tekstin kirjaimista on mitäkin. Vokaalit on lihavoitu.</p>
+					@bars(letterBars(s), "letters")
+				</section>
+				<section aria-labelledby="words">
+					<h2 id="words">Sanat</h2>
+					<div class="grid">
+						<div>
+							<h3>Yleisimmät sanat</h3>
+							@bars(ranked(s.Word, s.Words, true), "")
+						</div>
+						<div>
+							<h3>Lause alkaa näin</h3>
+							@bars(ranked(s.First, s.Sentences, true), "")
+						</div>
+						<div>
+							<h3>Yleisimmät päätteet</h3>
+							<p class="note">Sanojen kolme viimeistä kirjainta, osuus kaikista sanoista. Mukana viisikirjaimiset ja pidemmät.</p>
+							@bars(ranked(s.End, s.Words, false), "")
+						</div>
+						<div>
+							<h3>Sanakirjan sana alkaa</h3>
+							@bars(head(ranked(s.Start, s.Lemmas, false), 20), "")
+						</div>
+					</div>
+				</section>
+				<section aria-labelledby="lengths">
+					<h2 id="lengths">Pituudet</h2>
+					<h3>Sanan pituus tekstissä</h3>
+					@columns(lengths(s.WordLen, "kirjainta"), "kirjainta")
+					<h3>Sanakirjan sanan pituus</h3>
+					@columns(lengths(s.LemmaLen, "kirjainta"), "kirjainta")
+					<h3>Lauseen pituus</h3>
+					<p class="note">Esimerkeiksi on valittu lyhyehköjä lauseita, joten hyvin pitkiä on vähän.</p>
+					@columns(lengths(s.SentenceLen, "sanaa"), "sanaa")
+				</section>
+				<section aria-labelledby="sounds">
+					<h2 id="sounds">Äänteet</h2>
+					<div class="grid">
+						<div>
+							<h3>Kaksoiskirjaimet</h3>
+							<p class="note">Kertaa sataa sanaa kohti.</p>
+							@bars(perHundred(s.Double, s.Words), "")
+						</div>
+						<div>
+							<h3>Vokaaliparit</h3>
+							<p class="note">Kaksi eri vokaalia peräkkäin, kertaa sataa sanaa kohti.</p>
+							@bars(perHundred(s.Pair, s.Words), "")
+						</div>
+					</div>
+					<h3>Vokaalisointu</h3>
+					<p class="note">Sanakirjan sanat sen mukaan, mitä vokaaleja niissä on. Molempia on yleensä yhdyssanoissa ja lainasanoissa.</p>
+					@bars(harmonyBars(s), "wide")
+				</section>
+				<section aria-labelledby="sources">
+					<h2 id="sources">Lähteittäin</h2>
+					<div class="scroll">
+						<table class="sources">
+							<thead>
+								<tr><th scope="col">Lähde</th><th scope="col">Lauseita</th><th scope="col">Sanaa lauseessa</th><th scope="col">Kirjainta sanassa</th></tr>
+							</thead>
+							<tbody>
+								for _, x := range s.Sources {
+									<tr>
+										<th scope="row">{ x.Name }</th>
+										<td>{ number(x.Sentences) }</td>
+										<td>{ decimal(ratio(x.Words, x.Sentences)) }</td>
+										<td>{ decimal(ratio(x.Chars, x.Words)) }</td>
+									</tr>
+								}
+							</tbody>
+						</table>
+					</div>
+				</section>
+				<section aria-labelledby="records">
+					<h2 id="records">Ennätykset</h2>
+					<dl class="records">
+						for _, r := range s.Records {
+							<div>
+								<dt>{ r.Name }</dt>
+								<dd><a href={ wordURL(r.Word) }>{ r.Word }</a> <span class="chip">{ itoa(r.N) } { r.Unit }</span></dd>
+							</div>
+						}
+					</dl>
+				</section>
+				<section aria-labelledby="own" class="own-stats" data-finnish={ statsData(s) }>
+					<h2 id="own">Omat luvut</h2>
+					<p>Kirjoita tai liitä teksti, niin näet sen luvut suomen rinnalla. Teksti pysyy selaimessasi.</p>
+					<label for="text" class="sr-only">Oma teksti</label>
+					<textarea id="text" data-keep="sana-tilastot" lang="fi" maxlength={ itoa(maxText) } spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
+					<p role="status" id="status"></p>
+					<table id="text-stats" class="compare" hidden>
+						<thead>
+							<tr><th scope="col"></th><th scope="col">Sinun tekstisi</th><th scope="col">Suomi</th></tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+					<div id="word-stats" hidden>
+						<h3>Katsomasi ja tallentamasi sanat</h3>
+						<p class="note">Lasketaan <a href="/omat">omista sanoistasi</a>, jotka pysyvät tässä selaimessa tai tililläsi.</p>
+						<table class="compare">
+							<thead>
+								<tr><th scope="col"></th><th scope="col">Sinun sanasi</th><th scope="col">Sanakirja</th></tr>
+							</thead>
+							<tbody></tbody>
+						</table>
+					</div>
+				</section>
+			}
+		</article>
+	}
+}
+
+// bars draws counts as a row of bars each, the label first.
+templ bars(bs []bar, class string) {
+	<ol class={ "bars", class }>
+		for _, b := range bs {
+			<li title={ b.Title }>
+				if b.Href != "" {
+					<a href={ b.Href } class="k">{ b.Label }</a>
+				} else if b.Vowel {
+					<b class="k">{ b.Label }</b>
+				} else {
+					<span class="k">{ b.Label }</span>
+				}
+				<span class="track"><span class="fill" style={ b.Width }></span></span>
+				<span class="v">{ b.Value }</span>
+			</li>
+		}
+	</ol>
+}
+
+// columns draws a histogram, one column per length, unit after the numbers.
+templ columns(bs []bar, unit string) {
+	<figure class="columns">
+		<ol style={ templ.SafeCSS("--n:" + itoa(len(bs))) }>
+			for i, b := range bs {
+				<li title={ b.Title } aria-label={ b.Title }>
+					<span class="fill" style={ b.Width }></span>
+					if tick(i, len(bs)) {
+						<span class="k" aria-hidden="true">{ b.Label }</span>
+					}
+				</li>
+			}
+		</ol>
+		<figcaption>{ unit }</figcaption>
+	</figure>
+}

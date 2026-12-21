@@ -21,7 +21,8 @@ const pages = {
 	'/tyhmennys/kasin': 'tyhmennys-kasin',
 	'/kaannos': 'kaannos',
 	'/lukija': 'lukija',
-	'/omat': 'omat'
+	'/omat': 'omat',
+	'/tilastot': 'tilastot'
 };
 
 let daily;

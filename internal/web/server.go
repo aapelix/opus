@@ -263,6 +263,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("GET /kaannos", s.static(func(*http.Request) templ.Component { return Translate() }))
 	m.HandleFunc("GET /lukija", s.static(func(*http.Request) templ.Component { return Reader() }))
 	m.HandleFunc("GET /omat", s.static(func(*http.Request) templ.Component { return Mine() }))
+	m.HandleFunc("GET /tilastot", s.static(func(*http.Request) templ.Component { return Stats(a.Stats) }))
 	m.HandleFunc("GET /tili", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		render(w, r, http.StatusOK, SignIn(slots{}))
