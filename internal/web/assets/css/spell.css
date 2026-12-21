@@ -1,0 +1,90 @@
+mark[data-kind] {
+	text-decoration-line: underline;
+	text-decoration-style: wavy;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 0.25em;
+	text-decoration-skip-ink: none;
+	text-decoration-color: var(--accent);
+}
+
+mark:is([data-kind="case"], [data-kind="repeat"]) {
+	text-decoration-style: dotted;
+	text-decoration-thickness: 2.5px;
+}
+
+.kind {
+	color: var(--muted);
+	font-size: var(--text-sm);
+}
+
+.fixes {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem;
+	margin-block: 0.75rem 1rem;
+	list-style: none;
+}
+
+.fixes li {
+	margin: 0;
+}
+
+.page .fixes button {
+	min-height: 2rem;
+	padding: 0.125rem 0.875rem;
+}
+
+.page .fixes li:first-child button {
+	background: var(--fg);
+	border-color: var(--fg);
+	color: var(--bg);
+}
+
+.more {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+}
+
+.page .more button {
+	min-height: 2rem;
+	padding: 0.125rem 0.875rem;
+}
+
+.issues {
+	list-style: none;
+}
+
+.page .issues button {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	gap: 0 0.5rem;
+	width: 100%;
+	min-height: 2.25rem;
+	margin: 0;
+	padding: 0.25rem 0.5rem;
+	border: 0;
+	border-radius: var(--r-sm);
+	background: transparent;
+	font-weight: inherit;
+	text-align: left;
+}
+
+.page .issues button:hover {
+	background: var(--tint);
+}
+
+.issues :is(s, span) {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.issues s {
+	text-decoration-color: var(--accent);
+}
+
+.issues span {
+	color: var(--muted);
+}

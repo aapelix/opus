@@ -214,3 +214,65 @@ func (ix *Index) Analyse(word string) []Analysis {
 	}
 	return nil
 }
+
+var unlistedEnds = [...]string{"", "a", "ä", "e", "i", "n", "s", "u", "y", "ut", "yt", "nen"}
+
+// Unlisted reports whether w is a form the index does not list: a case of a
+// participle, a comparative or superlative, or a case of an entry the index
+// does not inflect.
+func (ix *Index) Unlisted(w string) bool {
+	w = morph.Norm(w)
+	r := []rune(w)
+	seen := map[uint32]bool{}
+	for cut := 1; cut <= 7 && len(r)-cut >= 3; cut++ {
+		stem := string(r[:len(r)-cut])
+		for _, end := range unlistedEnds {
+			for _, id := range ix.LookupAll(stem + end) {
+				if !seen[id] && ix.unlistedOf(id, w) {
+					return true
+				}
+				seen[id] = true
+			}
+		}
+	}
+	return false
+}
+
+// unlistedOf reports whether w is a form of entry id the index does not list.
+func (ix *Index) unlistedOf(id uint32, w string) bool {
+	is := func(s string) bool { return morph.Norm(s) == w }
+	if slices.ContainsFunc(ix.AllForms(id), func(f morph.Tagged) bool { return is(f.Text) }) {
+		return true
+	}
+	r, out, ok := ix.Paradigm(id)
+	if !ok {
+		return false
+	}
+	if IsVerb(r) {
+		for _, f := range out {
+			if f.Tag == "pcp.agent" && slices.ContainsFunc(morph.Forms(ix.Tables, f.Text, morph.Spec{TN: 10}), func(f morph.Form) bool { return is(f.Text) }) {
+				return true
+			}
+		}
+		return false
+	}
+	if r.Specs[0].TN == 0 {
+		var s morph.Spec
+		switch {
+		case r.Pos&morph.Num != 0 && strings.HasSuffix(r.Lemma, "s"):
+			s.TN = 45
+		case strings.HasSuffix(r.Lemma, "nen"):
+			s.TN = 38
+		case strings.HasSuffix(r.Lemma, "as"), strings.HasSuffix(r.Lemma, "äs"):
+			s.TN = 41
+		default:
+			return false
+		}
+		return slices.ContainsFunc(morph.Forms(ix.Tables, r.Lemma, s), func(f morph.Form) bool { return is(f.Text) })
+	}
+	if r.Pos&(morph.Adj|morph.Pron) == 0 {
+		return false
+	}
+	c, ok := morph.Compare(out, r.Lemma, r.Cut, r.Specs)
+	return ok && slices.ContainsFunc(c.AllForms(ix.Tables, func(string) bool { return false }), is)
+}

@@ -1,6 +1,5 @@
 todo:
 
-- spell check, no AI
 - daily inflection drill
 - links to one meaning / one form
 - plus: one shared AI allowance, shown as counts

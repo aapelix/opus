@@ -117,6 +117,7 @@ func match(t *testing.T, local func(r blob.Ref) bool) {
 		calls = append(calls,
 			call{"POST", "/api/funny", fmt.Sprintf(`{"text":%q,"seed":%d}`, text, i)},
 			call{"POST", "/api/marks", fmt.Sprintf(`{"text":%q}`, text)},
+			call{"POST", "/api/spell", fmt.Sprintf(`{"text":%q}`, text)},
 			call{"POST", "/api/alternatives", fmt.Sprintf(`{"sentence":%q,"word":%q}`, text, word)})
 	}
 	worst, most := 0, 0

@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json/v2"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -16,6 +17,7 @@ import (
 
 	"sana/internal/app"
 	"sana/internal/page"
+	"sana/internal/spell"
 )
 
 var loaded = sync.OnceValues(func() (http.Handler, error) {
@@ -64,6 +66,7 @@ func TestRoutes(t *testing.T) {
 		{"/tyhmennys/kasin", "Kopioi", 200},
 		{"/kaannos", "Englanniksi", 200},
 		{"/lukija", "Luettava teksti", 200},
+		{"/oikoluku", "Tarkistettava teksti", 200},
 		{"/omat", "Omat sanat", 200},
 		{"/w/kissa", `data-save="kissa"`, 200},
 		{"/tili", "Lähetä koodi", 200},
@@ -118,6 +121,22 @@ func TestReads(t *testing.T) {
 	}
 }
 
+func TestSpells(t *testing.T) {
+	text := "😀 Menin kauppan <b>ja ja</b>."
+	w := send(t, "POST", "/api/spell", fmt.Sprintf(`{"text":%q}`, text))
+	var got []spell.Issue
+	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != 200 || err != nil || len(got) != 2 {
+		t.Fatalf("%d %v %.200s", w.Code, err, w.Body)
+	}
+	units := utf16.Encode([]rune(text))
+	if s := string(utf16.Decode(units[got[0].Start:got[0].End])); s != "kauppan" || got[0].Fixes[0] != "kaupan" {
+		t.Errorf("typo: %q %+v", s, got[0])
+	}
+	if s := string(utf16.Decode(units[got[1].Start:got[1].End])); s != " ja" || got[1].Kind != "repeat" {
+		t.Errorf("repeat: %q %+v", s, got[1])
+	}
+}
+
 func TestRevalidates(t *testing.T) {
 	for _, p := range []string{"/", "/w/kissa", "/tietoa"} {
 		first := send(t, "GET", p, "")
@@ -142,6 +161,9 @@ func TestLimitsText(t *testing.T) {
 	} {
 		if w := send(t, "POST", "/api/read", body); w.Code != want {
 			t.Errorf("read %.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
+		}
+		if w := send(t, "POST", "/api/spell", body); w.Code != want {
+			t.Errorf("spell %.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
 		}
 		if w := send(t, "POST", "/api/marks", body); w.Code != want {
 			t.Errorf("%.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
@@ -182,7 +204,7 @@ func TestWordFiles(t *testing.T) {
 
 func TestAssets(t *testing.T) {
 	ref := regexp.MustCompile(`/a/[0-9a-f]{8}/[\w.-]+`)
-	for _, p := range []string{"/", "/w/kissa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/omat", "/sanat", "/tilastot", "/esimerkit", "/tili"} {
+	for _, p := range []string{"/", "/w/kissa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/oikoluku", "/omat", "/sanat", "/tilastot", "/esimerkit", "/tili"} {
 		page := send(t, "GET", p, "").Body.String()
 		if strings.Contains(page, "<style>") {
 			t.Errorf("%s has inline styles", p)

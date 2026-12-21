@@ -52,6 +52,48 @@ func (ix *Index) PartsOfUnknown(word string) []Part {
 	return ix.guess(w, morph.Subst|morph.Adj, false, maxParts)
 }
 
+// Compound reports whether w is a compound: modifiers followed by a form of a
+// noun or adjective, which may have a possessive suffix or clitic.
+func (ix *Index) Compound(w string) bool {
+	w = morph.Norm(w)
+	if strings.IndexFunc(w, morph.IsSpace) >= 0 {
+		return false
+	}
+	for i := range w {
+		front, head := strings.TrimRight(w[:i], "-"), w[i:]
+		if morph.Runes(front) < 2 || morph.Runes(head) < guessMin || !ix.nominal(head) {
+			continue
+		}
+		if _, ok := ix.modifier(front); ok || ix.numeral(front) || ix.modifierParts(front, maxParts-1) != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// nominal reports whether w is a form of a noun or adjective, or a
+// participle or noun made of a verb.
+func (ix *Index) nominal(w string) bool {
+	for _, a := range ix.Analyse(w) {
+		if r, ok := ix.Rec(a.ID); ok && (r.Pos == 0 || r.Pos&(morph.Subst|morph.Adj) != 0) {
+			return true
+		}
+		if slices.ContainsFunc(a.Tags, func(t morph.Tag) bool { return t.Form == "inf4" || strings.HasPrefix(t.Form, "pcp.") }) {
+			return true
+		}
+	}
+	return false
+}
+
+// numeral reports whether w is a form of a numeral, which a compound numeral
+// starts with in the same case as it ends: "kahteenkymmeneen".
+func (ix *Index) numeral(w string) bool {
+	return slices.ContainsFunc(ix.LookupAll(w), func(id uint32) bool {
+		r, ok := ix.Rec(id)
+		return ok && r.Pos&morph.Num != 0
+	})
+}
+
 func (ix *Index) guess(w string, pos uint16, baseForm bool, max int) []Part {
 	if strings.IndexFunc(w, morph.IsSpace) >= 0 {
 		return nil

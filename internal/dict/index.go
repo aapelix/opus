@@ -253,37 +253,53 @@ func (ix *Index) Search(q string) ([]Hit, string) {
 	if chars >= 6 {
 		d = 2
 	}
-	if dfa, err := lev()[d].BuildDfa(key, uint8(d)); err == nil {
-		type cand struct {
-			d         int
-			inflected bool
-			form      string
-			v         uint64
-		}
-		var found []cand
-		it, err := ix.forms.Search(dfa, nil, nil)
-		each(it, err, func(k []byte, v uint64) bool {
-			form := string(k)
-			_, lemma := get(ix.lemmas, string(k))
-			found = append(found, cand{distance(key, form), !lemma, form, v})
-			return true
-		})
-		slices.SortFunc(found, func(a, b cand) int {
-			return cmp.Or(cmp.Compare(a.d, b.d), cmp.Compare(b2i(a.inflected), b2i(b.inflected)),
-				strings.Compare(a.form, b.form), cmp.Compare(a.v, b.v))
-		})
-		for _, c := range found {
-			if len(hits) >= 20 {
-				break
-			}
-			hits = ix.pushHits(c.form, c.v, hits)
-		}
-		hits = hits[:min(len(hits), 20)]
+	type cand struct {
+		d         int
+		inflected bool
+		form      string
+		v         uint64
 	}
+	var found []cand
+	ix.near(key, d, func(k []byte, v uint64) {
+		form := string(k)
+		_, lemma := get(ix.lemmas, form)
+		found = append(found, cand{distance(key, form), !lemma, form, v})
+	})
+	slices.SortFunc(found, func(a, b cand) int {
+		return cmp.Or(cmp.Compare(a.d, b.d), cmp.Compare(b2i(a.inflected), b2i(b.inflected)),
+			strings.Compare(a.form, b.form), cmp.Compare(a.v, b.v))
+	})
+	for _, c := range found {
+		if len(hits) >= 20 {
+			break
+		}
+		hits = ix.pushHits(c.form, c.v, hits)
+	}
+	hits = hits[:min(len(hits), 20)]
 	if len(hits) > 0 {
 		return hits, NoteFuzzy
 	}
 	return hits, NoteNone
+}
+
+// near calls f with every form at most d edits, 1 or 2, from key.
+func (ix *Index) near(key string, d int, f func(k []byte, v uint64)) {
+	dfa, err := lev()[d].BuildDfa(key, uint8(d))
+	if err != nil {
+		return
+	}
+	it, err := ix.forms.Search(dfa, nil, nil)
+	each(it, err, func(k []byte, v uint64) bool {
+		f(k, v)
+		return true
+	})
+}
+
+// Near returns the forms at most d edits, 1 or 2, from w.
+func (ix *Index) Near(w string, d int) []string {
+	var out []string
+	ix.near(morph.Norm(w), d, func(k []byte, _ uint64) { out = append(out, string(k)) })
+	return out
 }
 
 func (ix *Index) Paradigm(id uint32) (Rec, morph.Out, bool) {
