@@ -116,7 +116,7 @@ func Privacy() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " uusinta sanaa. Muuten säilytetään, kunnes poistat sanan, tyhjennät historian tai poistat tilin.</dd></div><div><dt>Käännösten määrä</dt><dd>Kuinka suuren osan päivän käännöksistäsi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd><dd>Laskuri alkaa alusta joka päivä.</dd></div><div><dt>Plus-tilaus</dt><dd>Stripen asiakas- ja tilaustunniste, tilauksen tila ja kauden päättymispäivä. Korttitietojasi emme näe emmekä tallenna. Peruste: sopimus.</dd><dd>Säilytetään, kunnes poistat tilin.</dd></div><div><dt>Käännettävät tekstit</dt><dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>Luettavat ja tyhmennettävät tekstit</dt><dd>Lukijaan ja tyhmennykseen kirjoittamasi teksti lähetetään palvelimelle, joka etsii sen sanat sanakirjasta. Tekstiä ei tallenneta. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>IP-osoite</dt><dd>Käytetään väärinkäytön estämiseen: kirjautumisia ja käännöksiä voi tehdä vain tietyn määrän minuutissa. Emme tallenna IP-osoitteita itse. Cloudflare käsittelee niitä toimittaakseen sivuston. Peruste: oikeutettu etu (palvelun turvallisuus).</dd><dd>Ei säilytetä.</dd></div><div><dt>Kävijätilastot</dt><dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog kerää tietoja sivujen katseluista eikä tallenna selaimeesi mitään. Kävijät se laskee tunnisteella, joka muodostetaan IP-osoitteesta ja selaimen tiedoista ja vaihtuu joka päivä, joten saman päivän käynnit yhdistetään toisiinsa mutta eri päivien eivät. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd><dd>Säilytetään PostHogin säilytysajan mukaan.</dd></div></dl></section><section><h2>Evästeet ja selaimen tallennustila</h2><p>Sivusto ei käytä seuranta- eikä mainosevästeitä. Selaimeesi tallennetaan vain nämä:</p><dl><div><dt><code>__Host-tili</code></dt><dd>Pitää sinut kirjautuneena. Välttämätön tilin käyttämiseen.</dd></div><div><dt><code>__Host-koodi</code></dt><dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " uusinta sanaa. Muuten säilytetään, kunnes poistat sanan, tyhjennät historian tai poistat tilin.</dd></div><div><dt>Tekoälykertojen määrä</dt><dd>Montako päivän tekoälykerroistasi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd><dd>Laskuri alkaa alusta joka päivä.</dd></div><div><dt>Plus-tilaus</dt><dd>Stripen asiakas- ja tilaustunniste, tilauksen tila ja kauden päättymispäivä. Korttitietojasi emme näe emmekä tallenna. Peruste: sopimus.</dd><dd>Säilytetään, kunnes poistat tilin.</dd></div><div><dt>Käännettävät tekstit</dt><dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>Luettavat ja tyhmennettävät tekstit</dt><dd>Lukijaan ja tyhmennykseen kirjoittamasi teksti lähetetään palvelimelle, joka etsii sen sanat sanakirjasta. Tekstiä ei tallenneta. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>IP-osoite</dt><dd>Käytetään väärinkäytön estämiseen: kirjautumisia ja tekoälypyyntöjä voi tehdä vain tietyn määrän minuutissa. Emme tallenna IP-osoitteita itse. Cloudflare käsittelee niitä toimittaakseen sivuston. Peruste: oikeutettu etu (palvelun turvallisuus).</dd><dd>Ei säilytetä.</dd></div><div><dt>Kävijätilastot</dt><dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog kerää tietoja sivujen katseluista eikä tallenna selaimeesi mitään. Kävijät se laskee tunnisteella, joka muodostetaan IP-osoitteesta ja selaimen tiedoista ja vaihtuu joka päivä, joten saman päivän käynnit yhdistetään toisiinsa mutta eri päivien eivät. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd><dd>Säilytetään PostHogin säilytysajan mukaan.</dd></div></dl></section><section><h2>Evästeet ja selaimen tallennustila</h2><p>Sivusto ei käytä seuranta- eikä mainosevästeitä. Selaimeesi tallennetaan vain nämä:</p><dl><div><dt><code>__Host-tili</code></dt><dd>Pitää sinut kirjautuneena. Välttämätön tilin käyttämiseen.</dd></div><div><dt><code>__Host-koodi</code></dt><dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -250,7 +250,7 @@ func Terms() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</a>).</p><section><h2>Palvelu</h2><p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Käännöksiä voi tehdä päivittäin rajallisen määrän: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Ilmaisia määriä voidaan muuttaa.</p><p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href=\"/tietoa\">Tietoa</a>-sivulla.</p></section><section><h2>Käännökset</h2><p>Käännökset tekee tekoäly, joka voi erehtyä. Tarkista tärkeät käännökset itse. Lähetä käännettäväksi vain tekstiä, jota sinulla on oikeus käyttää.</p></section><section><h2>Tili</h2><p>Tili on henkilökohtainen, ja kirjautumiskoodit ovat vain sinulle. Voit poistaa tilin milloin tahansa <a href=\"/tili\">tilisivulla</a>. Samalla mahdollinen Plus-tilaus päättyy heti, eikä jäljellä olevaa maksettua aikaa hyvitetä, ellei peruuttamisoikeutesi ole vielä voimassa.</p></section><section><h2>Plus</h2><p>Plus maksaa ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</a>).</p><section><h2>Palvelu</h2><p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Tekoälyä käyttäviä työkaluja, kuten käännöstä, voi käyttää päivittäin rajallisen määrän kertoja: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Kaikki työkalut käyttävät samoja kertoja. Ilmaisia määriä voidaan muuttaa.</p><p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href=\"/tietoa\">Tietoa</a>-sivulla.</p></section><section><h2>Käännökset</h2><p>Käännökset tekee tekoäly, joka voi erehtyä. Tarkista tärkeät käännökset itse. Lähetä käännettäväksi vain tekstiä, jota sinulla on oikeus käyttää.</p></section><section><h2>Tili</h2><p>Tili on henkilökohtainen, ja kirjautumiskoodit ovat vain sinulle. Voit poistaa tilin milloin tahansa <a href=\"/tili\">tilisivulla</a>. Samalla mahdollinen Plus-tilaus päättyy heti, eikä jäljellä olevaa maksettua aikaa hyvitetä, ellei peruuttamisoikeutesi ole vielä voimassa.</p></section><section><h2>Plus</h2><p>Plus maksaa ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -281,54 +281,67 @@ func Terms() templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var20 string
-			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(plusTimes))
+			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiPlus))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 155}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 152}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var20))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " kertaa ilmaisen tilin käännösmäärän, eivätkä muiden käyttäjien käännökset vie sitä sinulta. Emme pienennä Plussan määrää kesken maksetun jakson.</p><p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p><p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p><p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p></section><section><h2>Peruuttamisoikeus</h2><p>Kuluttajana voit peruuttaa tilauksen 14 päivän kuluessa sen tekemisestä ilmoittamalla siitä osoitteeseen <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, " tekoälykertaa ilmaisen tilin ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var21 string
-			templ_7745c5c3_Var21, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
+			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(aiFree))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 132}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 141, Col: 199}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var21)
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, " sijaan, eivätkä muut käyttäjät vie niitä sinulta. Emme pienennä Plussan määrää kesken maksetun jakson.</p><p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p><p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p><p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p></section><section><h2>Peruuttamisoikeus</h2><p>Kuluttajana voit peruuttaa tilauksen 14 päivän kuluessa sen tekemisestä ilmoittamalla siitä osoitteeseen <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var22 string
-			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
+			templ_7745c5c3_Var22, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 144}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 132}
 			}
-			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var22)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "</a>. Koska Plus alkaa heti pyynnöstäsi, palautamme maksun, josta on vähennetty jo käytettyä aikaa vastaava osuus.</p></section><section><h2>Kielletty käyttö</h2><p>Älä yritä kiertää käännösten rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p></section><section><h2>Vastuu</h2><p>Palvelu tarjotaan sellaisenaan. Emme vastaa välillisistä vahingoista, kuten käännösvirheiden seurauksista, siltä osin kuin laki sen sallii. Tämä ei rajoita kuluttajansuojalain mukaisia oikeuksiasi.</p></section><section><h2>Muutokset ja palvelun päättyminen</h2><p>Ilmoitamme olennaisista ehtojen muutoksista tällä sivulla ja Plus-tilaajille sähköpostitse ennen kuin ne tulevat voimaan. Jos lopetamme Plussan tai koko palvelun, palautamme maksetun jakson käyttämättömän osuuden.</p></section><section><h2>Sovellettava laki ja riidat</h2><p>Ehtoihin sovelletaan Suomen lakia. Jos emme pääse sopuun, voit kuluttajana viedä asian <a href=\"https://www.kuluttajariita.fi\">kuluttajariitalautakuntaan</a> sen jälkeen, kun olet ensin ollut yhteydessä <a href=\"https://www.kkv.fi/kuluttaja-asiat/kuluttajaneuvonta/\">kuluttajaneuvontaan</a>.</p></section><p>Viimeksi päivitetty ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 20, "\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var23 string
-			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 166, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 148, Col: 144}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, ".</p></article>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "</a>. Koska Plus alkaa heti pyynnöstäsi, palautamme maksun, josta on vähennetty jo käytettyä aikaa vastaava osuus.</p></section><section><h2>Kielletty käyttö</h2><p>Älä yritä kiertää tekoälykertojen rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p></section><section><h2>Vastuu</h2><p>Palvelu tarjotaan sellaisenaan. Emme vastaa välillisistä vahingoista, kuten käännösvirheiden seurauksista, siltä osin kuin laki sen sallii. Tämä ei rajoita kuluttajansuojalain mukaisia oikeuksiasi.</p></section><section><h2>Muutokset ja palvelun päättyminen</h2><p>Ilmoitamme olennaisista ehtojen muutoksista tällä sivulla ja Plus-tilaajille sähköpostitse ennen kuin ne tulevat voimaan. Jos lopetamme Plussan tai koko palvelun, palautamme maksetun jakson käyttämättömän osuuden.</p></section><section><h2>Sovellettava laki ja riidat</h2><p>Ehtoihin sovelletaan Suomen lakia. Jos emme pääse sopuun, voit kuluttajana viedä asian <a href=\"https://www.kuluttajariita.fi\">kuluttajariitalautakuntaan</a> sen jälkeen, kun olet ensin ollut yhteydessä <a href=\"https://www.kkv.fi/kuluttaja-asiat/kuluttajaneuvonta/\">kuluttajaneuvontaan</a>.</p></section><p>Viimeksi päivitetty ")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			var templ_7745c5c3_Var24 string
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
+			if templ_7745c5c3_Err != nil {
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 166, Col: 41}
+			}
+			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, ".</p></article>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -1,12 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { Store } from "../store.js";
 import shell from "../../dist/shell.json";
-import { translate } from "./translate.js";
+import * as ai from "./ai.js";
+import { translation } from "./translate.js";
 import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
 
-export { Budget } from "./translate.js";
+export { Budget } from "./ai.js";
 export { Accounts } from "./account.js";
 
 const DAY = 86_400;
@@ -26,6 +27,9 @@ const pages = {
 	"/sanat": "sanat",
 	"/tilastot": "tilastot"
 };
+
+// tasks are the AI tools. They all share one daily allowance; see ai.js.
+const tasks = { "/api/translate": translation };
 
 let daily;
 
@@ -166,7 +170,8 @@ function failed(request, error) {
 async function route(request, env) {
 	const url = new URL(request.url);
 	const path = url.pathname;
-	if (path === "/api/translate") return translate(request, env);
+	if (Object.hasOwn(tasks, path)) return ai.ask(request, env, tasks[path]);
+	if (path === "/api/ai") return ai.usage(request, env);
 	if (path === "/api/stripe") return webhook(request, env);
 	if (path === "/api/omat") return own(request, env);
 	if (path.startsWith("/tili")) {

@@ -57,9 +57,9 @@ templ Own(s slots, plus bool) {
 		</form>
 		<h2>Omat sanat</h2>
 		<p data-tili>Tallentamasi sanat ja katsomiesi sanojen historia tallentuvat tilillesi, joten ne kulkevat mukanasi laitteelta toiselle. <a href="/omat">Näytä omat sanat</a></p>
-		<h2>Käännökset</h2>
-		<p>Olet käyttänyt tänään <b>{ s.Used } %</b> päivän käännöksistäsi. Laskuri nollautuu joka yö.</p>
-		<progress max="100" value={ s.Used } aria-hidden="true"></progress>
+		<h2>Tekoäly</h2>
+		<p>Olet käyttänyt tänään <b>{ s.Used } / { itoa(aiLimit(plus)) }</b> tekoälykertaa. Kaikki tekoälyä käyttävät työkalut käyttävät samoja kertoja. Laskuri nollautuu joka yö.</p>
+		<progress max={ itoa(aiLimit(plus)) } value={ s.Used } aria-hidden="true"></progress>
 		<h2>Plus</h2>
 		if plus {
 			<p>Plus-tilauksesi on voimassa. Nykyinen jakso päättyy { s.Until }.</p>
@@ -68,7 +68,7 @@ templ Own(s slots, plus bool) {
 				<button type="submit">Hallitse tilausta</button>
 			</form>
 		} else {
-			<p>Plussalla saat joka päivä { itoa(plusTimes) } kertaa enemmän käännöksiä, eivätkä muiden käyttäjien käännökset koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p>
+			<p>Plussalla saat joka päivä { itoa(aiPlus) } tekoälykertaa { itoa(aiFree) } sijaan, eivätkä muut käyttäjät koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p>
 			<form method="post" action="/tili/tilaa" class="row">
 				<button type="submit" name="kausi" value="kk">{ plusMonth } / kk</button>
 				<button type="submit" name="kausi" value="v">{ plusYear } / vuosi</button>

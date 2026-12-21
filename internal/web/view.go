@@ -45,7 +45,7 @@ var bundles = [][]string{
 	{"manual.css", "write.css", "manual.css"},
 	{"manual.js", "write.js", "manual.js"},
 	{"translate.css", "write.css", "translate.css"},
-	{"translate.js", "write.js", "translate.js"},
+	{"translate.js", "write.js", "ai.js", "translate.js"},
 	{"read.css", "write.css", "read.css"},
 	{"read.js", "write.js", "read.js"},
 	{"spell.css", "write.css", "manual.css", "spell.css"},
@@ -100,7 +100,8 @@ var themeJS = string(embedded("js/theme.js"))
 const (
 	emailMax    = 254
 	codeMinutes = 15
-	plusTimes   = 2
+	aiFree      = 10 // FREE in cloudflare/site/plans.js
+	aiPlus      = 40 // PLUS in cloudflare/site/plans.js
 	plusMonth   = "2 €"
 	plusYear    = "20 €"
 	sessionDays = 60  // IDLE in cloudflare/site/account.js
@@ -115,6 +116,14 @@ const (
 )
 
 var mailto = templ.SafeURL("mailto:" + contact)
+
+// aiLimit is how many AI uses a day a user has.
+func aiLimit(plus bool) int {
+	if plus {
+		return aiPlus
+	}
+	return aiFree
+}
 
 const translateMax = 3000
 
