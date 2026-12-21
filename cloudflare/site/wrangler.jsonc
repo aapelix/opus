@@ -9,16 +9,28 @@
 	"durable_objects": {
 		"bindings": [
 			{ "name": "LIBRARY", "class_name": "Library" },
-			{ "name": "BUDGET", "class_name": "Budget" }
+			{ "name": "BUDGET", "class_name": "Budget" },
+			{ "name": "ACCOUNTS", "class_name": "Accounts" }
 		]
 	},
 	"migrations": [
 		{ "tag": "v1", "new_sqlite_classes": ["Library"] },
-		{ "tag": "v2", "new_sqlite_classes": ["Budget"] }
+		{ "tag": "v2", "new_sqlite_classes": ["Budget"] },
+		{ "tag": "v3", "new_sqlite_classes": ["Accounts"] }
 	],
 	"services": [{ "binding": "ENGINE", "service": "aaropus-engine" }],
 	"ai": { "binding": "AI" },
-	"ratelimits": [{ "name": "TRANSLATIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }],
+	"ratelimits": [
+		{ "name": "TRANSLATIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+		{ "name": "LOGINS", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } }
+	],
+	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["kirjaudu@s.aapelix.dev"] }],
+	"vars": {
+		"MAIL_FROM": "kirjaudu@s.aapelix.dev",
+		"STRIPE_VERSION": "2026-08-26.dahlia",
+		"STRIPE_PRICE_MONTH": "price_1Up1F5KGh0dNNGMx3xJKE3fK",
+		"STRIPE_PRICE_YEAR": "price_1Up1F5KGh0dNNGMxtrC5QXKY"
+	},
 	"assets": {
 		"directory": "../../dist/site",
 		"binding": "ASSETS",

@@ -1,0 +1,83 @@
+package web
+
+// The account pages are exported as shells: the export renders each slot as
+// gap and a letter naming it, and the worker fills them in.
+type slots struct {
+	Note, Email, Used, Until string
+}
+
+templ accountPage(title string) {
+	@Base(Meta{Title: title + " – aaropus", Path: "/tili", NoIndex: true, CSS: accountCSS}) {
+		<section class="account">
+			{ children... }
+		</section>
+	}
+}
+
+templ notice(note string) {
+	<p role="status" class="notice">{ note }</p>
+}
+
+templ SignIn(s slots) {
+	@accountPage("Kirjaudu") {
+		<h1>Kirjaudu</h1>
+		<p>Kirjoita sähköpostiosoitteesi, niin lähetämme siihen koodin. Salasanaa ei tarvita, ja tili luodaan, jos sinulla ei vielä ole sellaista.</p>
+		@notice(s.Note)
+		<form method="post" action="/tili">
+			<label for="email">Sähköpostiosoite</label>
+			<input id="email" name="email" type="email" value={ s.Email } autocomplete="email" autocapitalize="off" spellcheck="false" maxlength={ itoa(emailMax) } required autofocus/>
+			<button type="submit">Lähetä koodi</button>
+		</form>
+		<p class="fine">Käytämme osoitetta vain kirjautumiseen ja tiliäsi tai tilaustasi koskeviin ilmoituksiin, emme markkinointiin. Lue <a href="/tietosuoja">tietosuojaseloste</a> ja <a href="/ehdot">käyttöehdot</a>.</p>
+	}
+}
+
+templ Code(s slots) {
+	@accountPage("Koodi") {
+		<h1>Tarkista sähköpostisi</h1>
+		@notice(s.Note)
+		<p>Lähetimme osoitteeseen <b>{ s.Email }</b> koodin, joka on voimassa { itoa(codeMinutes) } minuuttia. Kirjoita se tähän.</p>
+		<form method="post" action="/tili/koodi">
+			<label for="code">Koodi</label>
+			<input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="12" spellcheck="false" required autofocus/>
+			<button type="submit">Kirjaudu</button>
+		</form>
+		<p class="fine">Väärä osoite tai ei koodia? <a href="/tili">Aloita alusta</a>.</p>
+	}
+}
+
+templ Own(s slots, plus bool) {
+	@accountPage("Tili") {
+		<h1>Tili</h1>
+		@notice(s.Note)
+		<p>Olet kirjautunut osoitteella <b>{ s.Email }</b>.</p>
+		<form method="post" action="/tili/ulos" class="row">
+			<button type="submit">Kirjaudu ulos</button>
+			<button type="submit" name="kaikki" value="1">Kirjaudu ulos kaikilta laitteilta</button>
+		</form>
+		<h2>Käännökset</h2>
+		<p>Olet käyttänyt tänään <b>{ s.Used } %</b> päivän käännöksistäsi. Laskuri nollautuu joka yö.</p>
+		<progress max="100" value={ s.Used } aria-hidden="true"></progress>
+		<h2>Plus</h2>
+		if plus {
+			<p>Plus-tilauksesi on voimassa. Nykyinen jakso päättyy { s.Until }.</p>
+			<p>Voit vaihtaa maksutapaa, katsoa kuitteja tai perua tilauksen Stripessä.</p>
+			<form method="post" action="/tili/hallitse">
+				<button type="submit">Hallitse tilausta</button>
+			</form>
+		} else {
+			<p>Plussalla saat joka päivä { itoa(plusTimes) } kertaa enemmän käännöksiä, eivätkä muiden käyttäjien käännökset koskaan vie niitä sinulta. Maksu hoidetaan Stripen kautta, ja tilauksen voi perua milloin vain.</p>
+			<form method="post" action="/tili/tilaa" class="row">
+				<button type="submit" name="kausi" value="kk">{ plusMonth } / kk</button>
+				<button type="submit" name="kausi" value="v">{ plusYear } / vuosi</button>
+			</form>
+			<p class="fine">Tilaamalla hyväksyt <a href="/ehdot">käyttöehdot</a>. Hinnat sisältävät arvonlisäveron.</p>
+		}
+		<h2>Poista tili</h2>
+		<p>Tili ja sähköpostiosoitteesi poistetaan heti, ja mahdollinen Plus-tilaus perutaan. Tätä ei voi perua.</p>
+		<form method="post" action="/tili/poista">
+			<label class="check"><input type="checkbox" name="varma" value="1" required/> Haluan poistaa tilini</label>
+			<button type="submit">Poista tili</button>
+		</form>
+	}
+}

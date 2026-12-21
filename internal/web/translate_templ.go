@@ -87,7 +87,7 @@ func Translate() templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><div id=\"out\" role=\"region\" aria-label=\"Käännös\" aria-live=\"polite\" data-empty=\"Käännös tulee tähän.\"></div><div class=\"actions\"><button type=\"button\" id=\"go\">Käännä</button> <button type=\"button\" id=\"copy\">Kopioi</button><p role=\"status\" id=\"status\"></p></div><p class=\"note\">Kääntäjä on tekoäly, joten se voi erehtyä. Tekstiä ei tallenneta eikä käytetä tekoälyn opettamiseen.</p></section>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div><div id=\"out\" role=\"region\" aria-label=\"Käännös\" aria-live=\"polite\" data-empty=\"Käännös tulee tähän.\"></div><div class=\"actions\"><button type=\"button\" id=\"go\">Käännä</button> <button type=\"button\" id=\"copy\">Kopioi</button><p role=\"status\" id=\"status\"></p></div><p class=\"note\">Kääntäjä on tekoäly, joten se voi erehtyä. Tekstiä ei tallenneta eikä käytetä tekoälyn opettamiseen. <a href=\"/tietosuoja\">Tietosuoja</a></p></section>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

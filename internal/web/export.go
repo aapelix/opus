@@ -45,6 +45,40 @@ type shell struct {
 	Home    []string `json:"home"`
 	Day     int      `json:"day"`
 	Missing string   `json:"missing"`
+	Account account  `json:"account"`
+}
+
+// account holds the account pages. Each is cut where its slots go; Slots
+// names them in order: n note, e email, u used, d until.
+type account struct {
+	SignIn  accountShell `json:"signIn"`
+	Code    accountShell `json:"code"`
+	OwnFree accountShell `json:"ownFree"`
+	OwnPlus accountShell `json:"ownPlus"`
+}
+
+type accountShell struct {
+	Parts []string `json:"parts"`
+	Slots string   `json:"slots"`
+}
+
+var allSlots = slots{Note: gap + "n", Email: gap + "e", Used: gap + "u", Until: gap + "d"}
+
+func cutAccount(c templ.Component) (accountShell, error) {
+	s, err := markup(c)
+	if err != nil {
+		return accountShell{}, err
+	}
+	pieces := strings.Split(s, gap)
+	a := accountShell{Parts: []string{pieces[0]}}
+	for _, p := range pieces[1:] {
+		if p == "" || !strings.ContainsRune("neud", rune(p[0])) {
+			return accountShell{}, fmt.Errorf("account page has a stray slot: %.20q", p)
+		}
+		a.Slots += p[:1]
+		a.Parts = append(a.Parts, p[1:])
+	}
+	return a, nil
 }
 
 type data struct {
@@ -267,8 +301,21 @@ func Export(a *app.App, src, dir string) error {
 	if sh.Missing, err = markup(Missing()); err != nil {
 		return err
 	}
+	for _, p := range []struct {
+		to *accountShell
+		c  templ.Component
+	}{
+		{&sh.Account.SignIn, SignIn(allSlots)},
+		{&sh.Account.Code, Code(allSlots)},
+		{&sh.Account.OwnFree, Own(allSlots, false)},
+		{&sh.Account.OwnPlus, Own(allSlots, true)},
+	} {
+		if *p.to, err = cutAccount(p.c); err != nil {
+			return err
+		}
+	}
 	h := Handler(a, sh.Version)
-	paths := []string{"/tietoa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/esimerkit", "/robots.txt", "/sitemap.xml"}
+	paths := []string{"/tietoa", "/tietosuoja", "/ehdot", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/esimerkit", "/robots.txt", "/sitemap.xml"}
 	for i := range (a.Index.Len() + perSitemap - 1) / perSitemap {
 		paths = append(paths, fmt.Sprintf("/sitemap/%d.xml", i))
 	}

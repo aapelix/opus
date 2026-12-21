@@ -155,7 +155,8 @@ function track() {
 	s.onload = () =>
 		posthog.init('phc_Cgm8mfeQJYpXGgQk8VqJQZnFBaHXoCUr9EsyXwmqBKDz', {
 			api_host: 'https://j.aapelix.dev',
-			defaults: '2026-08-30'
+			defaults: '2026-08-30',
+			persistence: 'memory'
 		});
 	document.head.append(s);
 }
