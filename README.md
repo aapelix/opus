@@ -1,5 +1,6 @@
 todo:
 
+- language stats (e.g most common character, vowel, consonant, word length, word in sentence)
 - pattern search (`k??la`, `*kko`, length)
 - spell check, no AI
 - daily inflection drill
