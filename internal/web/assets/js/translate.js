@@ -166,6 +166,7 @@ area.onkeydown = (e) => {
 go.onclick = translate;
 addEventListener("ai", () => {
 	area.maxLength = ai.plus ? +area.dataset.plusMax : FREE_MAX;
+	for (const chip of document.querySelectorAll(".pills .chip")) chip.hidden = ai.plus;
 	if (!allowed(pills.find((p) => p.dataset.to === to))) chosen = false;
 	follow();
 	draw();

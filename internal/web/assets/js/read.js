@@ -112,7 +112,9 @@ function explainer(at) {
 	const text = sentence(at);
 	const box = make("div", undefined, { class: "explain", "aria-live": "polite" });
 	const button = make("button", "Selitä lause", { type: "button", class: "explain-go" });
-	if (!ai.plus) button.append(make("span", "Plus", { class: "chip" }));
+	const chip = make("span", "Plus", { class: "chip" });
+	chip.hidden = ai.plus;
+	button.append(chip);
 	button.onclick = () => explain(text, box, button);
 	if (explained.has(text)) {
 		lay(box, text, explained.get(text));
@@ -193,6 +195,10 @@ function readText() {
 		}
 	}, 350);
 }
+
+addEventListener("ai", () => {
+	for (const chip of found.querySelectorAll(".explain-go .chip")) chip.hidden = ai.plus;
+});
 
 reading.onclick = (e) => {
 	const b = e.target.closest(".w");
