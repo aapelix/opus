@@ -211,6 +211,13 @@ func (s *server) marks(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (s *server) reading(w http.ResponseWriter, r *http.Request) {
+	var q textRequest
+	if read(w, r, &q, &q.Text) {
+		sendJSON(w, page.Read(s.a, q.Text))
+	}
+}
+
 func (s *server) alternatives(w http.ResponseWriter, r *http.Request) {
 	var q wordRequest
 	if read(w, r, &q, &q.Sentence, &q.Word) {
@@ -254,6 +261,8 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("GET /tyhmennys", s.static(func(*http.Request) templ.Component { return Funny() }))
 	m.HandleFunc("GET /tyhmennys/kasin", s.static(func(*http.Request) templ.Component { return Manual() }))
 	m.HandleFunc("GET /kaannos", s.static(func(*http.Request) templ.Component { return Translate() }))
+	m.HandleFunc("GET /lukija", s.static(func(*http.Request) templ.Component { return Reader() }))
+	m.HandleFunc("GET /omat", s.static(func(*http.Request) templ.Component { return Mine() }))
 	m.HandleFunc("GET /tili", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
 		render(w, r, http.StatusOK, SignIn(slots{}))
@@ -262,6 +271,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("POST /api/funny", s.heavy(s.funny))
 	m.HandleFunc("POST /api/marks", s.heavy(s.marks))
 	m.HandleFunc("POST /api/alternatives", s.heavy(s.alternatives))
+	m.HandleFunc("POST /api/read", s.heavy(s.reading))
 	m.HandleFunc("GET /a/{hash}/{name}", file)
 	m.HandleFunc("GET /logo.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")

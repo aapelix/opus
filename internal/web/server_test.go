@@ -1,16 +1,20 @@
 package web
 
 import (
+	"encoding/json/v2"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+	"unicode/utf16"
 
 	"sana/internal/app"
+	"sana/internal/page"
 )
 
 var loaded = sync.OnceValues(func() (http.Handler, error) {
@@ -56,6 +60,9 @@ func TestRoutes(t *testing.T) {
 		{"/tyhmennys", "Arvo uudestaan", 200},
 		{"/tyhmennys/kasin", "Kopioi", 200},
 		{"/kaannos", "Englanniksi", 200},
+		{"/lukija", "Luettava teksti", 200},
+		{"/omat", "Omat sanat", 200},
+		{"/w/kissa", `data-save="kissa"`, 200},
 		{"/tili", "Lähetä koodi", 200},
 		{"/tietosuoja", "Rekisterinpitäjä", 200},
 		{"/ehdot", "Peruuttamisoikeus", 200},
@@ -88,6 +95,26 @@ func TestEscapes(t *testing.T) {
 	}
 }
 
+func TestReads(t *testing.T) {
+	w := send(t, "POST", "/api/read", `{"text":"😀 Talossani asui <b>kissoja</b>."}`)
+	var got page.ReadPage
+	if err := json.Unmarshal(w.Body.Bytes(), &got); w.Code != 200 || err != nil {
+		t.Fatalf("%d %v %.200s", w.Code, err, w.Body)
+	}
+	text := utf16.Encode([]rune("😀 Talossani asui <b>kissoja</b>."))
+	var words []string
+	for _, x := range got.Words {
+		words = append(words, string(utf16.Decode(text[x[0]:x[1]])))
+	}
+	if strings.Join(words, " ") != "Talossani asui b kissoja b" {
+		t.Errorf("words %q", words)
+	}
+	first := got.Found[got.Words[0][2]]
+	if len(first.Readings) == 0 || first.Readings[0].Lemma != "talo" || !slices.Contains(first.Readings[0].Forms, "inessiivi, yksikkö, omistusliite -ni (minun)") {
+		t.Errorf("talossani: %+v", first)
+	}
+}
+
 func TestRevalidates(t *testing.T) {
 	for _, p := range []string{"/", "/w/kissa", "/tietoa"} {
 		first := send(t, "GET", p, "")
@@ -110,6 +137,9 @@ func TestLimitsText(t *testing.T) {
 		`{"text":"` + strings.Repeat("a", 1<<20) + `"}`: 413,
 		`{`: 400,
 	} {
+		if w := send(t, "POST", "/api/read", body); w.Code != want {
+			t.Errorf("read %.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
+		}
 		if w := send(t, "POST", "/api/marks", body); w.Code != want {
 			t.Errorf("%.20s… (%d bytes): %d, want %d", body, len(body), w.Code, want)
 		}

@@ -22,7 +22,8 @@
 	"ai": { "binding": "AI" },
 	"ratelimits": [
 		{ "name": "TRANSLATIONS", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
-		{ "name": "LOGINS", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } }
+		{ "name": "LOGINS", "namespace_id": "1002", "simple": { "limit": 6, "period": 60 } },
+		{ "name": "SYNCS", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
 	],
 	"send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["kirjaudu@s.aapelix.dev"] }],
 	"vars": {

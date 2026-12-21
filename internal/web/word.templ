@@ -312,7 +312,10 @@ templ Word(w page.WordPage) {
 	@Base(Meta{Title: w.Lemma + " – aaropus", Path: wordPath(w.Lemma), Description: describe(w)}) {
 		<article class="word">
 			<header class="top">
-				<h1>{ w.Lemma }</h1>
+				<div class="title">
+					<h1>{ w.Lemma }</h1>
+					@saveButton(w.Lemma)
+				</div>
 				<p class="meta">
 					if w.Syllables != "" {
 						<span><span class="sr-only">Tavutus: </span>{ w.Syllables }</span>

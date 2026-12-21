@@ -55,12 +55,16 @@ var (
 	funnyCSS     = source("write.css") + source("funny.css")
 	manualCSS    = source("write.css") + source("manual.css")
 	themeJS      = source("theme.js")
-	baseJS       = source("base.js")
+	baseJS       = source("base.js") + source("mine.js")
 	funnyJS      = source("write.js") + source("funny.js")
 	manualJS     = source("write.js") + source("manual.js")
 	translateCSS = source("write.css") + source("translate.css")
 	translateJS  = source("write.js") + source("translate.js")
 	accountCSS   = source("account.css")
+	readerCSS    = source("write.css") + source("read.css")
+	readerJS     = source("write.js") + source("read.js")
+	omatCSS      = source("omat.css")
+	omatJS       = source("omat.js")
 )
 
 const (
@@ -69,7 +73,8 @@ const (
 	plusTimes   = 2
 	plusMonth   = "2 €"
 	plusYear    = "20 €"
-	sessionDays = 60 // IDLE in cloudflare/site/account.js
+	sessionDays = 60  // IDLE in cloudflare/site/account.js
+	historyMost = 200 // MOST in cloudflare/site/plans.js and internal/web/assets/mine.js
 )
 
 // Who runs the site, for the privacy policy and the terms.
