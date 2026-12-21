@@ -13,8 +13,8 @@ textarea {
 	font: inherit;
 	line-height: 1.6;
 	letter-spacing: inherit;
-	padding: 0.5625rem 0.75rem;
-	border: 1px solid var(--line-strong);
+	padding: 0.5rem 0.875rem;
+	border: 2px solid;
 	border-radius: var(--r);
 	white-space: pre-wrap;
 	overflow-wrap: break-word;
@@ -39,9 +39,9 @@ mark {
 	background: transparent;
 	color: transparent;
 	text-decoration-line: underline;
-	text-decoration-thickness: 1px;
-	text-underline-offset: 0.3em;
-	text-decoration-color: var(--muted);
+	text-decoration-thickness: 2px;
+	text-underline-offset: 4px;
+	text-decoration-color: color-mix(in srgb, var(--fg) 45%, transparent);
 }
 
 mark[data-kind="idiom"] {
@@ -59,7 +59,7 @@ mark[data-current] {
 }
 
 aside {
-	border-top: 1px solid var(--line);
+	border-top: 2px solid var(--line);
 	padding-top: 1rem;
 	font-size: var(--text-base);
 	overflow-wrap: break-word;
@@ -88,8 +88,7 @@ aside li small {
 	margin-block: 0.5rem 1rem;
 }
 
-.page .swaps button {
-	min-height: 2rem;
+.swaps button {
 	padding: 0.125rem 0.75rem;
 }
 
@@ -110,10 +109,11 @@ aside li small {
 
 	aside {
 		position: sticky;
-		top: 5rem;
+		top: 1.5rem;
 		align-self: start;
-		padding: 0 0 0 1.5rem;
-		border-top: 0;
-		border-left: 1px solid var(--line);
+		border-top: none;
+		padding-top: 0;
+		border-left: 2px solid var(--line);
+		padding-left: 1.25rem;
 	}
 }

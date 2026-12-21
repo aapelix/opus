@@ -7,8 +7,8 @@ textarea {
 #out {
 	margin-top: 1rem;
 	min-height: 9rem;
-	padding: 0.5625rem 0.75rem;
-	border: 1px dashed var(--line-strong);
+	padding: 0.5rem 0.875rem;
+	border: 2px dashed var(--line);
 	border-radius: var(--r);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
@@ -22,7 +22,7 @@ textarea {
 	transition: background-color 150ms ease;
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) {
 	#out span:hover {
 		background: var(--mark-strong);
 	}
@@ -36,6 +36,11 @@ textarea {
 
 #style {
 	margin-top: 1rem;
+}
+
+summary {
+	width: fit-content;
+	cursor: pointer;
 }
 
 #style label {

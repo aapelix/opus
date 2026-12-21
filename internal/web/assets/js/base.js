@@ -6,7 +6,7 @@ const toggle = $("#theme");
 const showTheme = () => {
 	const next = root.dataset.theme === "dark" ? "Vaalea tila" : "Tumma tila";
 	toggle.title = next;
-	toggle.setAttribute("aria-label", next);
+	$(".label", toggle).textContent = next;
 };
 toggle.onclick = () => {
 	root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
@@ -129,7 +129,7 @@ form.onsubmit = (e) => {
 // wide enough to show the links, or the page comes back from the history.
 const menu = $("#menu");
 const shut = () => menu.matches(":popover-open") && menu.hidePopover();
-matchMedia("(min-width: 72rem)").addEventListener("change", shut);
+matchMedia("(min-width: 78rem)").addEventListener("change", shut);
 addEventListener("pageshow", (e) => {
 	if (!e.persisted) return;
 	open(false);

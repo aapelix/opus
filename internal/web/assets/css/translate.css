@@ -4,10 +4,19 @@ textarea {
 	margin-top: 1rem;
 }
 
+.page .pills button {
+	padding: 0.125rem 0.875rem;
+}
+
+.page .pills [aria-checked="true"] {
+	background: var(--fg);
+	color: var(--bg);
+}
+
 #out {
 	min-height: 9rem;
-	padding: 0.5625rem 0.75rem;
-	border: 1px dashed var(--line-strong);
+	padding: 0.5rem 0.875rem;
+	border: 2px dashed var(--line);
 	border-radius: var(--r);
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
