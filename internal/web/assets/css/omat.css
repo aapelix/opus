@@ -6,6 +6,11 @@
 
 .mine h2 .chip {
 	font-size: var(--text-sm);
+	font-weight: 400;
+}
+
+.mine h2 .chip:empty {
+	display: none;
 }
 
 .list {
@@ -45,8 +50,7 @@
 	padding: 0;
 	border-color: transparent;
 	background: transparent;
-	box-shadow: none;
-	color: var(--muted);
+	color: var(--faint);
 	font-size: var(--text-xl);
 	line-height: 1;
 }

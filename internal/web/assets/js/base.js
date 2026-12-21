@@ -6,7 +6,7 @@ const toggle = $("#theme");
 const showTheme = () => {
 	const next = root.dataset.theme === "dark" ? "Vaalea tila" : "Tumma tila";
 	toggle.title = next;
-	$(".label", toggle).textContent = next;
+	toggle.setAttribute("aria-label", next);
 };
 toggle.onclick = () => {
 	root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";

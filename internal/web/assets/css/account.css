@@ -8,7 +8,9 @@
 
 .account label:not(.check) {
 	flex-basis: 100%;
-	font-weight: 600;
+	margin-bottom: -0.25rem;
+	font-size: var(--text-sm);
+	font-weight: 500;
 }
 
 .account input:not([type="checkbox"]) {
@@ -22,9 +24,8 @@
 }
 
 .account .notice {
-	padding: 0.5rem 0.875rem;
-	border: 1px solid var(--line);
-	border-radius: var(--r);
+	padding: 0.625rem 0.875rem;
+	border-left: 2px solid var(--accent);
 	background: var(--tint);
 }
 
@@ -42,7 +43,7 @@
 	display: block;
 	width: 100%;
 	max-width: 24rem;
-	height: 0.5rem;
+	height: 0.375rem;
 	appearance: none;
 	border: 0;
 	border-radius: var(--round);
@@ -55,9 +56,9 @@
 }
 
 .account progress::-webkit-progress-value {
-	background: var(--fg);
+	background: var(--accent);
 }
 
 .account progress::-moz-progress-bar {
-	background: var(--fg);
+	background: var(--accent);
 }
