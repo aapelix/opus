@@ -61,6 +61,7 @@
 	}
 
 	html {
+		accent-color: var(--fg);
 		font-family: Katagami, KatagamiArial, KatagamiRoboto, sans-serif;
 		line-height: 1.5;
 		-webkit-text-size-adjust: 100%;
@@ -135,6 +136,7 @@
 	.page h1,
 	.page h2 {
 		overflow-wrap: anywhere;
+		text-wrap: balance;
 	}
 
 	.page h1 {
@@ -167,6 +169,29 @@
 
 	.page p {
 		margin-block: 0.5rem;
+		text-wrap: pretty;
+	}
+
+	.page .lead {
+		font-size: 1.125rem;
+	}
+
+	.page .note {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.check {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		cursor: pointer;
+	}
+
+	.page .check input {
+		width: 1.25rem;
+		height: 1.25rem;
+		padding: 0;
 	}
 
 	.page a {
@@ -1209,10 +1234,6 @@ details .idioms > li:first-child {
 
 .origin details {
 	margin-block: 0.25rem 0;
-}
-
-.about .lead {
-	font-size: 1.125rem;
 }
 
 .about dd {

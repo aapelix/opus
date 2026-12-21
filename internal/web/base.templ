@@ -9,8 +9,9 @@ type Meta struct {
 	Query       string
 	Home        bool
 	NoIndex     bool
-	CSS         string
-	JS          string
+	// CSS and JS name the page's own bundles in view.go.
+	CSS string
+	JS  string
 }
 
 templ Base(m Meta) {
@@ -30,13 +31,13 @@ templ Base(m Meta) {
 			<link rel="icon" type="image/png" href="/logo.png"/>
 			<link rel="preload" href={ asset("KatagamiSans.woff2") } as="font" type="font/woff2" crossorigin/>
 			@script(themeJS)
-			@style(siteCSS)
+			<link rel="stylesheet" href={ asset("site.css") }/>
 			if m.CSS != "" {
-				@style(m.CSS)
+				<link rel="stylesheet" href={ asset(m.CSS) }/>
 			}
-			@module(baseJS)
+			<script type="module" src={ asset("site.js") } data-cfasync="false"></script>
 			if m.JS != "" {
-				@module(m.JS)
+				<script type="module" src={ asset(m.JS) } data-cfasync="false"></script>
 			}
 			@templ.Raw(speculation)
 		</head>

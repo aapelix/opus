@@ -93,7 +93,7 @@ func Translate() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Käännös – aaropus", Description: "Käännä viesti suomesta englanniksi tai ruotsiksi ja takaisin niin, että merkitys säilyy.", Path: "/kaannos", CSS: translateCSS, JS: translateJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Käännös – aaropus", Description: "Käännä viesti suomesta englanniksi tai ruotsiksi ja takaisin niin, että merkitys säilyy.", Path: "/kaannos", CSS: "translate.css", JS: "translate.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

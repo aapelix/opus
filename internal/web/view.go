@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"fmt"
@@ -9,7 +10,7 @@ import (
 	"io"
 	"io/fs"
 	"net/url"
-	"regexp"
+	"path"
 	"strconv"
 	"strings"
 
@@ -19,57 +20,80 @@ import (
 	"sana/internal/page"
 )
 
-//go:embed static
-var staticFS embed.FS
-
 //go:embed assets
 var assetFS embed.FS
 
-var indent = regexp.MustCompile(`(?m)^\s+`)
-
-func source(name string) string {
+func embedded(name string) []byte {
 	b, err := assetFS.ReadFile("assets/" + name)
 	if err != nil {
 		panic(err)
 	}
-	return indent.ReplaceAllString(string(b), "")
+	return b
 }
 
 func hash(b []byte) string { return fmt.Sprintf("%08x", crc32.ChecksumIEEE(b)) }
 
-var assets = func() map[string]string {
-	out := map[string]string{}
-	files, _ := fs.ReadDir(staticFS, "static")
-	for _, f := range files {
-		b, _ := staticFS.ReadFile("static/" + f.Name())
-		out[f.Name()] = "/a/" + hash(b) + "/" + f.Name()
+// bundles are the styles and scripts the pages load, each joined from files
+// in assets/css or assets/js.
+var bundles = [][]string{
+	{"site.css", "site.css"},
+	{"site.js", "base.js", "mine.js"},
+	{"account.css", "account.css"},
+	{"browse.css", "browse.css"},
+	{"funny.css", "write.css", "funny.css"},
+	{"funny.js", "write.js", "funny.js"},
+	{"manual.css", "write.css", "manual.css"},
+	{"manual.js", "write.js", "manual.js"},
+	{"translate.css", "write.css", "translate.css"},
+	{"translate.js", "write.js", "translate.js"},
+	{"read.css", "write.css", "read.css"},
+	{"read.js", "write.js", "read.js"},
+	{"omat.css", "omat.css"},
+	{"omat.js", "omat.js"},
+	{"words.css", "words.css"},
+	{"words.js", "words.js"},
+	{"stats.css", "write.css", "stats.css"},
+	{"stats.js", "write.js", "stats.js"},
+}
+
+type file struct {
+	path string
+	body []byte
+}
+
+// files are the files served under /a/, by name. A path holds the hash of
+// the body, so a browser may keep a file for good.
+var files = func() map[string]file {
+	out := map[string]file{}
+	add := func(name string, b []byte) { out[name] = file{"/a/" + hash(b) + "/" + name, b} }
+	for _, dir := range []string{"img", "font"} {
+		list, _ := fs.ReadDir(assetFS, "assets/"+dir)
+		for _, f := range list {
+			add(f.Name(), embedded(dir+"/"+f.Name()))
+		}
+	}
+	for _, b := range bundles {
+		var body []byte
+		for _, part := range b[1:] {
+			body = append(body, embedded(path.Ext(part)[1:]+"/"+part)...)
+		}
+		if b[0] == "site.css" {
+			body = bytes.ReplaceAll(body, []byte("KatagamiSans.woff2"), []byte(out["KatagamiSans.woff2"].path))
+		}
+		add(b[0], body)
 	}
 	return out
 }()
 
-func asset(name string) string { return assets[name] }
+func asset(name string) string {
+	f, ok := files[name]
+	if !ok {
+		panic("no asset " + name)
+	}
+	return f.path
+}
 
-var (
-	siteCSS      = strings.ReplaceAll(source("site.css"), "KatagamiSans.woff2", asset("KatagamiSans.woff2"))
-	browseCSS    = source("browse.css")
-	funnyCSS     = source("write.css") + source("funny.css")
-	manualCSS    = source("write.css") + source("manual.css")
-	themeJS      = source("theme.js")
-	baseJS       = source("base.js") + source("mine.js")
-	funnyJS      = source("write.js") + source("funny.js")
-	manualJS     = source("write.js") + source("manual.js")
-	translateCSS = source("write.css") + source("translate.css")
-	translateJS  = source("write.js") + source("translate.js")
-	accountCSS   = source("account.css")
-	readerCSS    = source("write.css") + source("read.css")
-	readerJS     = source("write.js") + source("read.js")
-	omatCSS      = source("omat.css")
-	omatJS       = source("omat.js")
-	wordsCSS     = source("words.css")
-	wordsJS      = source("words.js")
-	statsCSS     = source("write.css") + source("stats.css")
-	statsJS      = source("write.js") + source("stats.js")
-)
+var themeJS = string(embedded("js/theme.js"))
 
 const (
 	emailMax    = 254
@@ -78,7 +102,7 @@ const (
 	plusMonth   = "2 €"
 	plusYear    = "20 €"
 	sessionDays = 60  // IDLE in cloudflare/site/account.js
-	historyMost = 200 // MOST in cloudflare/site/plans.js and internal/web/assets/mine.js
+	historyMost = 200 // MOST in cloudflare/site/plans.js and internal/web/assets/js/mine.js
 )
 
 // Who runs the site, for the privacy policy and the terms.
@@ -96,12 +120,8 @@ var translateTargets = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"
 
 const speculation = `<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/tyhmennys*"}},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>`
 
-func style(s string) templ.Component { return templ.Raw("<style>" + s + "</style>") }
 func script(s string) templ.Component {
 	return templ.Raw(`<script data-cfasync="false">` + s + "</script>")
-}
-func module(s string) templ.Component {
-	return templ.Raw(`<script type="module" data-cfasync="false">` + s + "</script>")
 }
 
 const cc = templ.SafeURL("https://creativecommons.org/licenses/by/4.0/deed.fi")

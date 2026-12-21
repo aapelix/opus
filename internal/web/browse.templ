@@ -3,7 +3,7 @@ package web
 import "sana/internal/page"
 
 templ Browse(r page.BrowsePage) {
-	@Base(Meta{Title: browseTitle(r) + " – aaropus", Path: "/esimerkit", NoIndex: r.Query != "", CSS: browseCSS}) {
+	@Base(Meta{Title: browseTitle(r) + " – aaropus", Path: "/esimerkit", NoIndex: r.Query != "", CSS: "browse.css"}) {
 		<section>
 			<h1>Esimerkit ja sanonnat</h1>
 			<form action="/esimerkit" method="get" role="search" class="filter">

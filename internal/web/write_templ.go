@@ -105,7 +105,7 @@ func Funny() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Tyhmennys – aaropus", Path: "/tyhmennys", CSS: funnyCSS, JS: funnyJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Tyhmennys – aaropus", Path: "/tyhmennys", CSS: "funny.css", JS: "funny.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -156,7 +156,7 @@ func Manual() templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Base(Meta{Title: "Tyhmennys käsin – aaropus", Path: "/tyhmennys/kasin", CSS: manualCSS, JS: manualJS}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Base(Meta{Title: "Tyhmennys käsin – aaropus", Path: "/tyhmennys/kasin", CSS: "manual.css", JS: "manual.js"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var7), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

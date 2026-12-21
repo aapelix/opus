@@ -55,20 +55,6 @@
 	margin-top: 1rem;
 }
 
-.check {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	cursor: pointer;
-}
-
-.page .check input {
-	width: 1.25rem;
-	height: 1.25rem;
-	padding: 0;
-	accent-color: var(--fg);
-}
-
 .page button:disabled {
 	opacity: 0.4;
 	cursor: default;

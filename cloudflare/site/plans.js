@@ -12,7 +12,7 @@ export const PLUS = 3000;
 export const LIVE = ['active', 'trialing', 'past_due'];
 export const GRACE = 3 * 86_400_000;
 
-// The lists a user keeps of words, as internal/web/assets/mine.js keeps them
+// The lists a user keeps of words, as internal/web/assets/js/mine.js keeps them
 // in the browser: how many words each keeps, and how long a removal is
 // remembered.
 export const KINDS = ['saved', 'history'];

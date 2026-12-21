@@ -179,3 +179,24 @@ func TestWordFiles(t *testing.T) {
 		t.Errorf("a stale word file: %d", w.Code)
 	}
 }
+
+func TestAssets(t *testing.T) {
+	ref := regexp.MustCompile(`/a/[0-9a-f]{8}/[\w.-]+`)
+	for _, p := range []string{"/", "/w/kissa", "/tyhmennys", "/tyhmennys/kasin", "/kaannos", "/lukija", "/omat", "/sanat", "/tilastot", "/esimerkit", "/tili"} {
+		page := send(t, "GET", p, "").Body.String()
+		if strings.Contains(page, "<style>") {
+			t.Errorf("%s has inline styles", p)
+		}
+		for _, path := range ref.FindAllString(page, -1) {
+			w := send(t, "GET", path, "")
+			if w.Code != 200 || w.Header().Get("Cache-Control") != "public, max-age=31536000, immutable" {
+				t.Errorf("%s: %s: %d", p, path, w.Code)
+			}
+			for _, inner := range ref.FindAllString(w.Body.String(), -1) {
+				if send(t, "GET", inner, "").Code != 200 {
+					t.Errorf("%s: %s: %s is missing", p, path, inner)
+				}
+			}
+		}
+	}
+}

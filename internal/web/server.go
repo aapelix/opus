@@ -229,18 +229,13 @@ func (s *server) alternatives(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) file(w http.ResponseWriter, r *http.Request) {
-	name := r.PathValue("name")
-	b, listed := s.byPath[r.URL.Path]
-	if assets[name] != r.URL.Path && !listed {
+	b, ok := s.byPath[r.URL.Path]
+	if !ok {
 		http.NotFound(w, r)
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
-	if listed {
-		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(b))
-		return
-	}
-	http.ServeFileFS(w, r, staticFS, "static/"+name)
+	http.ServeContent(w, r, r.PathValue("name"), time.Time{}, bytes.NewReader(b))
 }
 
 func missing(w http.ResponseWriter, r *http.Request) {
@@ -257,6 +252,9 @@ func Handler(a *app.App, version string) http.Handler {
 	s := &server{a: a, version: version, busy: make(chan struct{}, runtime.GOMAXPROCS(0)), files: wordFiles(a.List), byPath: map[string][]byte{}}
 	for _, f := range s.files {
 		s.byPath[f.Path] = f.Body
+	}
+	for _, f := range files {
+		s.byPath[f.path] = f.body
 	}
 	m := http.NewServeMux()
 	m.HandleFunc("GET /{$}", s.home)
@@ -288,7 +286,7 @@ func Handler(a *app.App, version string) http.Handler {
 	m.HandleFunc("GET /a/{hash}/{name}", s.file)
 	m.HandleFunc("GET /logo.png", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "public, max-age=86400")
-		http.ServeFileFS(w, r, staticFS, "static/logo.png")
+		http.ServeContent(w, r, "logo.png", time.Time{}, bytes.NewReader(files["logo.png"].body))
 	})
 	m.HandleFunc("GET /robots.txt", robots)
 	m.HandleFunc("GET /sitemap.xml", s.sitemaps)

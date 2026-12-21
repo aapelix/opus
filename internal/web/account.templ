@@ -7,7 +7,7 @@ type slots struct {
 }
 
 templ accountPage(title string) {
-	@Base(Meta{Title: title + " – aaropus", Path: "/tili", NoIndex: true, CSS: accountCSS}) {
+	@Base(Meta{Title: title + " – aaropus", Path: "/tili", NoIndex: true, CSS: "account.css"}) {
 		<section class="account">
 			{ children... }
 		</section>
