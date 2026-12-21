@@ -103,27 +103,27 @@ func Privacy() templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " päivään.</dd></div><div><dt>Käännösten määrä</dt><dd>Kuinka suuren osan päivän käännöksistäsi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd><dd>Laskuri alkaa alusta joka päivä.</dd></div><div><dt>Plus-tilaus</dt><dd>Stripen asiakas- ja tilaustunniste, tilauksen tila ja kauden päättymispäivä. Korttitietojasi emme näe emmekä tallenna. Peruste: sopimus.</dd><dd>Säilytetään, kunnes poistat tilin.</dd></div><div><dt>Käännettävät tekstit</dt><dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>IP-osoite</dt><dd>Käytetään väärinkäytön estämiseen: kirjautumisia ja käännöksiä voi tehdä vain tietyn määrän minuutissa. Emme tallenna IP-osoitteita itse. Cloudflare käsittelee niitä toimittaakseen sivuston. Peruste: oikeutettu etu (palvelun turvallisuus).</dd><dd>Ei säilytetä.</dd></div><div><dt>Kävijätilastot</dt><dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog tallentaa selaimeesi satunnaisen tunnisteen ja kerää tietoja sivujen katseluista. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd><dd>Säilytetään PostHogin säilytysajan mukaan.</dd></div></dl></section><section><h2>Evästeet ja selaimen tallennustila</h2><dl><div><dt><code>__Host-tili</code></dt><dd>Pitää sinut kirjautuneena. Välttämätön tilin käyttämiseen.</dd></div><div><dt><code>__Host-koodi</code></dt><dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu ")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, " päivään.</dd></div><div><dt>Käännösten määrä</dt><dd>Kuinka suuren osan päivän käännöksistäsi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd><dd>Laskuri alkaa alusta joka päivä.</dd></div><div><dt>Plus-tilaus</dt><dd>Stripen asiakas- ja tilaustunniste, tilauksen tila ja kauden päättymispäivä. Korttitietojasi emme näe emmekä tallenna. Peruste: sopimus.</dd><dd>Säilytetään, kunnes poistat tilin.</dd></div><div><dt>Käännettävät tekstit</dt><dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd><dd>Ei säilytetä.</dd></div><div><dt>IP-osoite</dt><dd>Käytetään väärinkäytön estämiseen: kirjautumisia ja käännöksiä voi tehdä vain tietyn määrän minuutissa. Emme tallenna IP-osoitteita itse. Cloudflare käsittelee niitä toimittaakseen sivuston. Peruste: oikeutettu etu (palvelun turvallisuus).</dd><dd>Ei säilytetä.</dd></div><div><dt>Kävijätilastot</dt><dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog kerää tietoja sivujen katseluista, mutta ei tallenna selaimeesi mitään, joten eri käyntejä ei yhdistetä toisiinsa. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd><dd>Säilytetään PostHogin säilytysajan mukaan.</dd></div></dl></section><section><h2>Evästeet ja selaimen tallennustila</h2><p>Sivusto ei käytä seuranta- eikä mainosevästeitä. Selaimeesi tallennetaan vain nämä:</p><dl><div><dt><code>__Host-tili</code></dt><dd>Pitää sinut kirjautuneena. Välttämätön tilin käyttämiseen.</dd></div><div><dt><code>__Host-koodi</code></dt><dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu ")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var8 string
 			templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(codeMinutes))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 66, Col: 95}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 67, Col: 95}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " minuutissa.</dd></div><div><dt>Teema, käännöksen kieli ja keskeneräinen teksti</dt><dd>Tumma tai vaalea tila ja viimeksi valittu kieli tallennetaan selaimeesi, ja kirjoittamasi teksti säilyy välilehdessä, kunnes suljet sen. Nämä eivät lähde selaimesta.</dd></div><div><dt>PostHog</dt><dd>Kävijätilastojen tunniste, ks. yllä.</dd></div></dl></section><section><h2>Kenelle tietoja luovutetaan</h2><p>Emme myy tietoja emmekä luovuta niitä markkinointiin. Seuraavat palveluntarjoajat käsittelevät tietoja puolestamme:</p><dl><div><dt><a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a></dt><dd>Sivuston palvelimet ja tietokanta, kirjautumiskoodien sähköpostit ja käännösten kielimallit.</dd></div><div><dt><a href=\"https://stripe.com/fi/privacy\">Stripe</a></dt><dd>Plus-tilausten maksut. Stripe myy Plus-tilauksen jälleenmyyjänä ja vastaa itse niistä maksu- ja laskutustiedoista, jotka se kerää maksusivulla. Annamme Stripelle sähköpostiosoitteesi ja käyttäjätunnisteesi, jotta tilaus yhdistyy tiliisi.</dd></div><div><dt><a href=\"https://posthog.com/privacy\">PostHog</a></dt><dd>Kävijätilastot.</dd></div></dl><p>Nämä palveluntarjoajat voivat käsitellä tietoja myös EU:n ja ETA:n ulkopuolella, esimerkiksi Yhdysvalloissa. Siirrot perustuvat EU:n ja Yhdysvaltojen tietosuojakehykseen tai Euroopan komission hyväksymiin vakiolausekkeisiin.</p></section><section><h2>Oikeutesi</h2><p>Sinulla on oikeus saada tietää, mitä tietoja sinusta on tallennettu, ja saada ne koneluettavassa muodossa. Voit pyytää virheellisten tietojen korjaamista ja vastustaa käsittelyä, joka perustuu oikeutettuun etuun. Tilin ja kaikki siihen liittyvät tiedot voit poistaa itse <a href=\"/tili\">tilisivulla</a>.</p><p>Lähetä pyynnöt osoitteeseen <a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, " minuutissa.</dd></div><div><dt>Teema, käännöksen kieli ja keskeneräinen teksti</dt><dd>Tumma tai vaalea tila ja viimeksi valittu kieli tallennetaan selaimeesi, ja kirjoittamasi teksti säilyy välilehdessä, kunnes suljet sen. Nämä eivät lähde selaimesta.</dd></div></dl></section><section><h2>Kenelle tietoja luovutetaan</h2><p>Emme myy tietoja emmekä luovuta niitä markkinointiin. Seuraavat palveluntarjoajat käsittelevät tietoja puolestamme:</p><dl><div><dt><a href=\"https://www.cloudflare.com/privacypolicy/\">Cloudflare</a></dt><dd>Sivuston palvelimet ja tietokanta, kirjautumiskoodien sähköpostit ja käännösten kielimallit.</dd></div><div><dt><a href=\"https://stripe.com/fi/privacy\">Stripe</a></dt><dd>Plus-tilausten maksut. Stripe myy Plus-tilauksen jälleenmyyjänä ja vastaa itse niistä maksu- ja laskutustiedoista, jotka se kerää maksusivulla. Annamme Stripelle sähköpostiosoitteesi ja käyttäjätunnisteesi, jotta tilaus yhdistyy tiliisi.</dd></div><div><dt><a href=\"https://posthog.com/privacy\">PostHog</a></dt><dd>Kävijätilastot.</dd></div></dl><p>Nämä palveluntarjoajat voivat käsitellä tietoja myös EU:n ja ETA:n ulkopuolella, esimerkiksi Yhdysvalloissa. Siirrot perustuvat EU:n ja Yhdysvaltojen tietosuojakehykseen tai Euroopan komission hyväksymiin vakiolausekkeisiin.</p></section><section><h2>Oikeutesi</h2><p>Sinulla on oikeus saada tietää, mitä tietoja sinusta on tallennettu, ja saada ne koneluettavassa muodossa. Voit pyytää virheellisten tietojen korjaamista ja vastustaa käsittelyä, joka perustuu oikeutettuun etuun. Tilin ja kaikki siihen liittyvät tiedot voit poistaa itse <a href=\"/tili\">tilisivulla</a>.</p><p>Lähetä pyynnöt osoitteeseen <a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
 			templ_7745c5c3_Var9, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 100, Col: 54}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 97, Col: 54}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var9)
 			if templ_7745c5c3_Err != nil {
@@ -136,7 +136,7 @@ func Privacy() templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 100, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 97, Col: 66}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
@@ -149,7 +149,7 @@ func Privacy() templ.Component {
 			var templ_7745c5c3_Var11 string
 			templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 104, Col: 91}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 101, Col: 91}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 			if templ_7745c5c3_Err != nil {
@@ -205,7 +205,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var14 string
 			templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(owner)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 114, Col: 133}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 133}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 			if templ_7745c5c3_Err != nil {
@@ -218,7 +218,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 114, Col: 153}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 153}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 			if templ_7745c5c3_Err != nil {
@@ -231,7 +231,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var16 string
 			templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 114, Col: 165}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 111, Col: 165}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 			if templ_7745c5c3_Err != nil {
@@ -244,7 +244,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(plusMonth)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 130, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 127, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 			if templ_7745c5c3_Err != nil {
@@ -257,7 +257,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var18 string
 			templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(plusYear)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 130, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 127, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 			if templ_7745c5c3_Err != nil {
@@ -270,7 +270,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var19 string
 			templ_7745c5c3_Var19, templ_7745c5c3_Err = templ.JoinStringErrs(itoa(plusTimes))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 130, Col: 155}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 127, Col: 155}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var19))
 			if templ_7745c5c3_Err != nil {
@@ -283,7 +283,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var20 string
 			templ_7745c5c3_Var20, templ_7745c5c3_Err = templruntime.NewAttributeExpression(mailto).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 137, Col: 132}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 134, Col: 132}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 			if templ_7745c5c3_Err != nil {
@@ -296,7 +296,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var21 string
 			templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(contact)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 137, Col: 144}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 134, Col: 144}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 			if templ_7745c5c3_Err != nil {
@@ -309,7 +309,7 @@ func Terms() templ.Component {
 			var templ_7745c5c3_Var22 string
 			templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(legalUpdated)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 155, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `legal.templ`, Line: 152, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 			if templ_7745c5c3_Err != nil {
