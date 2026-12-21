@@ -1,10 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import { user } from "./account.js";
-import { allowance, ANYONE, budget, FREE_ALL, uses } from "./plans.js";
+import { allowance, ANYONE, budget, FREE_ALL, share, uses } from "./plans.js";
 
 // Every AI tool runs through ask, so they all draw on one daily allowance. A
-// signed-in user has a count of uses a day; a request costs one use or more.
-// The shared pools, counted in neurons, keep the bill down for everyone else.
+// signed-in user has their own; the shared pools keep the bill down for
+// everyone else. All are counted in neurons: a request reserves RESERVE for
+// each unit of its cost, then settles at what the model actually took.
 const RESERVE = 100;
 const PATIENCE = 25_000;
 
@@ -20,12 +21,13 @@ export class Budget extends DurableObject {
 	}
 
 	// change adds amount to today's use and gives the new total, or null
-	// when that would pass limit.
-	async change(amount, limit = Infinity) {
+	// when that would pass limit. If open, it only needs limit not yet
+	// reached.
+	async change(amount, limit = Infinity, open = false) {
 		const day = today();
 		const now = await this.ctx.storage.get("today");
 		const used = now?.day === day ? now.used : 0;
-		if (used + amount > limit) return null;
+		if (open ? used >= limit : used + amount > limit) return null;
 		const next = Math.max(0, used + amount);
 		await this.ctx.storage.put("today", { day, used: next });
 		return next;
@@ -96,16 +98,17 @@ async function run(env, model, job) {
 	}
 }
 
-// usage answers GET /api/ai with the signed-in user's count for today.
+// usage answers GET /api/ai with how much of today's allowance the
+// signed-in user has used, in percent.
 export async function usage(request, env) {
 	if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
 	const me = await whoever(request, env);
 	if (!me) return reply({});
-	return reply({ plus: Boolean(me.paid), used: await uses(env, me).used(), limit: allowance(me) });
+	return reply({ plus: Boolean(me.paid), used: share(await uses(env, me).used(), allowance(me)) });
 }
 
 // ask answers a POST for an AI tool. A task says who may use it (plus), turns
-// the body into a job with its text and cost in uses (read), and lists the
+// the body into a job with its text and cost (read), and lists the
 // models to try in turn (models); each model gives its system prompt for a
 // job and reads its answer into the reply, or into nothing to try the next.
 export async function ask(request, env, task) {
@@ -122,36 +125,34 @@ export async function ask(request, env, task) {
 	}
 	const job = task.read(body ?? {}, me);
 	if (job.error) return reply({ error: job.error }, job.status ?? 400);
-	let count = {};
-	if (me) {
-		const mine = uses(env, me);
-		const limit = allowance(me);
-		const used = await mine.change(job.cost, limit);
-		if (used === null) return reply({ error: "used", out: "user", plus: Boolean(me.paid), used: await mine.used(), limit }, 429);
-		count = { plus: Boolean(me.paid), used, limit };
+	const amount = RESERVE * job.cost;
+	const plus = Boolean(me?.paid);
+	const mine = me && uses(env, me);
+	const limit = me && allowance(me);
+	if (mine && (await mine.change(amount, limit, true)) === null) {
+		return reply({ error: "used", out: "user", plus, used: 100 }, 429);
 	}
 	const from = pools(env, me);
-	const amount = RESERVE * job.cost;
-	let answered = false;
+	let said, spent, out, used;
 	try {
 		for (const model of task.models) {
-			const out = await reserve(from, amount);
-			if (out === "all") break;
-			if (out) return reply({ error: "used", out }, 429);
-			let spent = amount;
+			out = await reserve(from, amount);
+			if (out) break;
+			spent = amount;
 			try {
-				const { said, neurons } = await run(env, model, job);
-				if (Number.isFinite(neurons)) spent = neurons;
-				answered = true;
-				return reply({ ...said, ...count });
+				const got = await run(env, model, job);
+				said = got.said;
+				if (Number.isFinite(got.neurons)) spent = got.neurons;
 			} catch (error) {
 				console.error(error);
-			} finally {
-				await Promise.all(from.map((b) => b.budget.change(spent - amount))).catch(console.error);
 			}
+			await Promise.all(from.map((b) => b.budget.change(spent - amount))).catch(console.error);
+			if (said) break;
 		}
-		return reply({ error: "unavailable" }, 503);
 	} finally {
-		if (me && !answered) await uses(env, me).change(-job.cost).catch(console.error);
+		if (mine) used = await mine.change((said ? spent : 0) - amount).catch(console.error);
 	}
+	if (out && out !== "all") return reply({ error: "used", out }, 429);
+	if (!said) return reply({ error: "unavailable" }, 503);
+	return reply(mine && Number.isFinite(used) ? { ...said, plus, used: share(used, limit) } : said);
 }

@@ -33,8 +33,8 @@ templ Privacy() {
 						<dd>Historiasta säilytetään { itoa(historyMost) } uusinta sanaa. Muuten säilytetään, kunnes poistat sanan, tyhjennät historian tai poistat tilin.</dd>
 					</div>
 					<div>
-						<dt>Tekoälykertojen määrä</dt>
-						<dd>Montako päivän tekoälykerroistasi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd>
+						<dt>Tekoälyn käyttö</dt>
+						<dd>Kuinka paljon olet tänään käyttänyt tekoälyä. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd>
 						<dd>Laskuri alkaa alusta joka päivä.</dd>
 					</div>
 					<div>
@@ -125,7 +125,7 @@ templ Terms() {
 			<p class="lead">Nämä ehdot koskevat aaropusta: sanakirjaa, käännöstä, tiliä ja Plus-tilausta. Palvelua ylläpitää { owner } (<a href={ mailto }>{ contact }</a>).</p>
 			<section>
 				<h2>Palvelu</h2>
-				<p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Tekoälyä käyttäviä työkaluja, kuten käännöstä, voi käyttää päivittäin rajallisen määrän kertoja: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Kaikki työkalut käyttävät samoja kertoja. Ilmaisia määriä voidaan muuttaa.</p>
+				<p>Sanakirjaa ja muita työkaluja voi käyttää maksutta ilman tiliä. Tekoälyä käyttäviä työkaluja, kuten käännöstä, voi käyttää päivittäin rajallisesti: kirjautumatta kaikkien yhteisestä määrästä, kirjautuneena omasta. Kaikki työkalut käyttävät samaa määrää, ja pyyntö vie siitä sen verran kuin sen laskenta vaatii. Ilmaisia määriä voidaan muuttaa.</p>
 				<p>Pyrimme pitämään palvelun toiminnassa, mutta emme lupaa katkotonta toimintaa. Sanakirjan aineistoihin sovelletaan niiden omia lisenssejä, jotka on lueteltu <a href="/tietoa">Tietoa</a>-sivulla.</p>
 			</section>
 			<section>
@@ -138,7 +138,7 @@ templ Terms() {
 			</section>
 			<section>
 				<h2>Plus</h2>
-				<p>Plus maksaa { plusMonth } kuukaudessa tai { plusYear } vuodessa. Hinnat sisältävät arvonlisäveron. Plussalla saat joka päivä { itoa(aiPlus) } tekoälykertaa ilmaisen tilin { itoa(aiFree) } sijaan, eivätkä muut käyttäjät vie niitä sinulta. Plussalla voit myös kääntää pidempiä tekstejä ja useammalle kielelle sekä pyytää lukijassa selityksen lauseelle. Emme pienennä Plussan määrää kesken maksetun jakson.</p>
+				<p>Plus maksaa { plusMonth } kuukaudessa tai { plusYear } vuodessa. Hinnat sisältävät arvonlisäveron. Plussalla saat joka päivä neljä kertaa enemmän tekoälyn käyttöä kuin ilmaisella tilillä, eivätkä muut käyttäjät vie sitä sinulta. Plussalla voit myös kääntää pidempiä tekstejä ja useammalle kielelle sekä pyytää lukijassa selityksen lauseelle. Emme pienennä Plussan määrää kesken maksetun jakson.</p>
 				<p>Plus-tilauksen myy ja laskuttaa Stripe jälleenmyyjänä (merchant of record), ja se vastaa maksuista, kuiteista ja veroista. Maksuun sovelletaan myös Stripen ehtoja, jotka näet maksusivulla. Palvelun toimittaa aaropus.</p>
 				<p>Tilaus jatkuu jakso kerrallaan, kunnes perut sen. Voit perua tilauksen milloin tahansa tilisivun Hallitse tilausta -painikkeella. Plus on voimassa maksetun jakson loppuun, eikä käyttämättömästä ajasta tehdä hyvitystä.</p>
 				<p>Jos hinta muuttuu, ilmoitamme siitä vähintään 30 päivää etukäteen sähköpostitse. Uusi hinta koskee vasta ilmoituksen jälkeen alkavaa jaksoa, ja voit perua tilauksen ennen sitä.</p>
@@ -149,7 +149,7 @@ templ Terms() {
 			</section>
 			<section>
 				<h2>Kielletty käyttö</h2>
-				<p>Älä yritä kiertää tekoälykertojen rajoituksia esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p>
+				<p>Älä yritä kiertää tekoälyn käyttörajoja esimerkiksi useilla tileillä, kuormita palvelua automaattisilla pyynnöillä äläkä käytä sitä lainvastaiseen toimintaan. Voimme sulkea tilin, jota käytetään näin. Jos suljettuun tiliin kuuluu Plus-tilaus, palautamme käyttämättömän osuuden.</p>
 			</section>
 			<section>
 				<h2>Vastuu</h2>
