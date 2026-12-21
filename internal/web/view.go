@@ -100,8 +100,6 @@ var themeJS = string(embedded("js/theme.js"))
 const (
 	emailMax    = 254
 	codeMinutes = 15
-	aiFree      = 10 // FREE in cloudflare/site/plans.js
-	aiPlus      = 40 // PLUS in cloudflare/site/plans.js
 	plusMonth   = "2 €"
 	plusYear    = "20 €"
 	sessionDays = 60  // IDLE in cloudflare/site/account.js
@@ -118,21 +116,12 @@ const (
 
 var mailto = templ.SafeURL("mailto:" + contact)
 
-// aiLimit is how many AI uses a day a user has.
-func aiLimit(plus bool) int {
-	if plus {
-		return aiPlus
-	}
-	return aiFree
-}
-
 const explainMax = 500 // MAX in cloudflare/site/explain.js
 
-// MAX, PLUS_MAX, PER and LANGS in cloudflare/site/translate.js
+// MAX, PLUS_MAX and LANGS in cloudflare/site/translate.js
 const (
 	translateMax     = 3000
 	translatePlusMax = 12_000
-	translatePer     = 3000
 )
 
 var (

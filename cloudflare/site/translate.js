@@ -1,8 +1,8 @@
 import { DEEPSEEK, GEMMA } from "./ai.js";
 
 // A free translation is up to MAX characters. On Plus it can be up to
-// PLUS_MAX, into more languages, and costs one use for each PER characters
-// begun (translateMax, translatePlusMax and translatePer in view.go).
+// PLUS_MAX, into more languages. Its cost is one for each PER characters
+// begun (translateMax and translatePlusMax in view.go).
 const MAX = 3000;
 const PLUS_MAX = 12_000;
 const PER = 3000;
