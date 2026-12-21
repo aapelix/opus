@@ -2,7 +2,8 @@ const out = el("out");
 const go = el("go");
 const pills = [...document.querySelectorAll("[data-to]")];
 const ABROAD = "sana-kohde";
-const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi" };
+const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi", et: "viroksi", de: "saksaksi", fr: "ranskaksi", es: "espanjaksi", ru: "venäjäksi", uk: "ukrainaksi" };
+const FREE_MAX = area.maxLength;
 const HINTS = {
 	fi: "ja ei mä sä että kun mut mutta joo nyt oon olen oot olet tää tämä mitä kyllä vaan vain niin ku sit sitten jos minä sinä hän me te he oli olla voi voisitko kiitos moi hei ihan tosi siis vielä myös",
 	sv: "och jag det är inte att vi du han hon som för med ska har på så nu kan till vad hur men eller mig dig hej tack också bara när",
@@ -25,12 +26,16 @@ function guess(text) {
 	return score[best] ? best : "";
 }
 
+// allowed says whether the user may translate into the language of a pill.
+const allowed = (p) => Boolean(p) && (ai.plus || p.dataset.plus === undefined);
+
+// abroad is the language other than Finnish chosen last, if it is allowed.
 function abroad() {
 	try {
-		return localStorage.getItem(ABROAD) === "sv" ? "sv" : "en";
-	} catch {
-		return "en";
-	}
+		const lang = localStorage.getItem(ABROAD);
+		if (lang !== "fi" && allowed(pills.find((p) => p.dataset.to === lang))) return lang;
+	} catch {}
+	return "en";
 }
 
 function pick(lang) {
@@ -66,7 +71,9 @@ async function translate() {
 	} catch (error) {
 		if (error.name === "AbortError") return;
 		const told = await error.res?.json().catch(() => ({}));
-		if (!refused(told)) status.textContent = /HTTP 429/.test(error.message) ? "Liikaa käännöksiä kerralla. Odota hetki." : /HTTP 413/.test(error.message) ? "Teksti on liian pitkä." : "Käännös ei juuri nyt onnistunut.";
+		if (refused(told)) return;
+		if (error.res?.status === 413 && !ai.plus) status.replaceChildren("Teksti on liian pitkä. ", tili("Plussalla"), " voit kääntää pidempiä tekstejä.");
+		else status.textContent = /HTTP 429/.test(error.message) ? "Liikaa käännöksiä kerralla. Odota hetki." : /HTTP 413/.test(error.message) ? "Teksti on liian pitkä." : "Käännös ei juuri nyt onnistunut.";
 		console.error("Could not translate the text.", error);
 	} finally {
 		out.removeAttribute("aria-busy");
@@ -75,6 +82,10 @@ async function translate() {
 
 for (const p of pills) {
 	p.onclick = () => {
+		if (!allowed(p)) {
+			status.replaceChildren("Lisää kieliä saat ", tili("Plussalla"), ".");
+			return;
+		}
 		chosen = true;
 		pick(p.dataset.to);
 		if (to !== "fi") {
@@ -97,5 +108,10 @@ area.onkeydown = (e) => {
 	}
 };
 go.onclick = translate;
+addEventListener("ai", () => {
+	area.maxLength = ai.plus ? +area.dataset.plusMax : FREE_MAX;
+	if (!allowed(pills.find((p) => p.dataset.to === to))) chosen = false;
+	follow();
+});
 el("copy").onclick = () => copy(shown);
 follow();

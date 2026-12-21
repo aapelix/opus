@@ -2,7 +2,6 @@ todo:
 
 - daily inflection drill
 - links to one meaning / one form
-- plus: longer translations, more languages
 - plus: casual / formal switch
 - plus: translation meaning line + history
 - plus: explain a sentence (selitä lause)

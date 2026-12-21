@@ -125,9 +125,17 @@ func aiLimit(plus bool) int {
 	return aiFree
 }
 
-const translateMax = 3000
+// MAX, PLUS_MAX, PER and LANGS in cloudflare/site/translate.js
+const (
+	translateMax     = 3000
+	translatePlusMax = 12_000
+	translatePer     = 3000
+)
 
-var translateTargets = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
+var (
+	translateTargets     = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
+	translatePlusTargets = [][2]string{{"et", "Viroksi"}, {"de", "Saksaksi"}, {"fr", "Ranskaksi"}, {"es", "Espanjaksi"}, {"ru", "Venäjäksi"}, {"uk", "Ukrainaksi"}}
+)
 
 const speculation = `<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/tyhmennys*"}},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>`
 

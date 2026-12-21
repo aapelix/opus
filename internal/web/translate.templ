@@ -6,10 +6,13 @@ templ Translate() {
 			<h1>Käännös</h1>
 			<p>Kirjoita tai liitä viesti, niin saat sen toisella kielellä niin kuin sen sanoisi joku, jolle kieli on oma. Sanonnat, slangi ja sävy käännetään merkityksen mukaan, ei sana sanalta.</p>
 			<label for="text" class="sr-only">Käännettävä teksti</label>
-			<textarea id="text" data-keep="sana-kaannos" maxlength={ itoa(translateMax) } spellcheck="false" placeholder="Kirjoita tai liitä viesti tähän…"></textarea>
+			<textarea id="text" data-keep="sana-kaannos" maxlength={ itoa(translateMax) } data-plus-max={ itoa(translatePlusMax) } spellcheck="false" placeholder="Kirjoita tai liitä viesti tähän…"></textarea>
 			<div class="pills" role="radiogroup" aria-label="Kieli, jolle käännetään">
 				for _, l := range translateTargets {
 					<button type="button" role="radio" aria-checked="false" data-to={ l[0] }>{ l[1] }</button>
+				}
+				for _, l := range translatePlusTargets {
+					<button type="button" role="radio" aria-checked="false" data-to={ l[0] } data-plus>{ l[1] } <span class="chip">Plus</span></button>
 				}
 			</div>
 			<div id="out" role="region" aria-label="Käännös" aria-live="polite" data-empty="Käännös tulee tähän."></div>
