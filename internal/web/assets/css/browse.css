@@ -60,6 +60,7 @@
 
 .pager span {
 	color: var(--muted);
+	font-variant-numeric: tabular-nums;
 	font-size: var(--text-sm);
 }
 
