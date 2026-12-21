@@ -52,20 +52,21 @@ kbd {
 
 .page .letters button {
 	min-width: 2.25rem;
+	min-height: 2.25rem;
 	padding: 0.25rem 0.5rem;
-	border-color: var(--line);
 	text-transform: uppercase;
 }
 
 .page .presets button {
-	padding: 0.25rem 0.75rem;
-	border-color: var(--line);
+	min-height: 2.25rem;
+	padding: 0.25rem 0.875rem;
 	font-size: var(--text-sm);
 }
 
 #count {
 	margin-top: 1.5rem;
 	font-weight: 700;
+	font-variant-numeric: tabular-nums;
 }
 
 .page .results {

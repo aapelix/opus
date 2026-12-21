@@ -23,8 +23,9 @@
 
 .account .notice {
 	padding: 0.5rem 0.875rem;
-	border: 2px dashed var(--line);
+	border: 1px solid var(--line);
 	border-radius: var(--r);
+	background: var(--tint);
 }
 
 .account .notice:empty {
@@ -41,16 +42,16 @@
 	display: block;
 	width: 100%;
 	max-width: 24rem;
-	height: 0.75rem;
+	height: 0.5rem;
 	appearance: none;
-	border: 2px solid;
+	border: 0;
 	border-radius: var(--round);
-	background: var(--bg);
+	background: var(--tint);
 	overflow: hidden;
 }
 
 .account progress::-webkit-progress-bar {
-	background: var(--bg);
+	background: var(--tint);
 }
 
 .account progress::-webkit-progress-value {
