@@ -23,6 +23,7 @@ from sentences import get, split_sentences
 
 RAW = Path("raw/gutenberg")
 CATALOG = "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv"
+MIRROR = "https://gutenberg.pglaf.org"  # Gutenberg asks bulk downloads to use a mirror
 KIVI, SANANLASKU = 11940, 65851
 SOURCE = {
     KIVI: "Aleksis Kivi: Seitsemän veljestä (1870)",
@@ -84,7 +85,7 @@ def fetch():
         out = RAW / f"{n}.txt"
         if out.exists():
             continue
-        t = get(f"https://www.gutenberg.org/cache/epub/{n}/pg{n}.txt", "text/plain")
+        t = get(f"{MIRROR}/cache/epub/{n}/pg{n}.txt", "text/plain")
         if t is None:
             print(n, "missing", flush=True)
             continue
