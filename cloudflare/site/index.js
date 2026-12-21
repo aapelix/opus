@@ -4,6 +4,7 @@ import shell from '../../dist/shell.json';
 import { translate } from './translate.js';
 import { account } from './account.js';
 import { webhook } from './billing.js';
+import { own } from './words.js';
 
 export { Budget } from './translate.js';
 export { Accounts } from './account.js';
@@ -18,7 +19,9 @@ const pages = {
 	'/ehdot': 'ehdot',
 	'/tyhmennys': 'tyhmennys',
 	'/tyhmennys/kasin': 'tyhmennys-kasin',
-	'/kaannos': 'kaannos'
+	'/kaannos': 'kaannos',
+	'/lukija': 'lukija',
+	'/omat': 'omat'
 };
 
 let daily;
@@ -162,6 +165,7 @@ async function route(request, env) {
 	const path = url.pathname;
 	if (path === '/api/translate') return translate(request, env);
 	if (path === '/api/stripe') return webhook(request, env);
+	if (path === '/api/omat') return own(request, env);
 	if (path.startsWith('/tili')) {
 		const answer = await account(request, env, url);
 		if (answer) return answer;

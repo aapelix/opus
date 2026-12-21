@@ -53,14 +53,17 @@ function select(i) {
   }
 }
 
-field.oninput = () => {
+field.oninput = (e) => {
   clearTimeout(timer);
   request?.abort();
   select(-1);
   const q = field.value.trim();
   if (!q) {
-    list.replaceChildren();
-    open(false);
+    if (e) recent();
+    else {
+      list.replaceChildren();
+      open(false);
+    }
     return;
   }
   timer = setTimeout(async () => {
@@ -80,8 +83,10 @@ field.oninput = () => {
     }
   }, 60);
 };
-field.onfocus = () =>
-  open(field.value.trim() !== "" && list.childElementCount > 0);
+field.onfocus = () => {
+  if (!field.value.trim()) recent();
+  else open(list.childElementCount > 0);
+};
 field.onblur = () => setTimeout(open, 150, false);
 list.onpointerdown = (e) => e.preventDefault();
 list.onpointerleave = () => select(-1);

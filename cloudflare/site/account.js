@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import shell from '../../dist/shell.json';
-import { accounts, allowance, budget, GRACE, LIVE } from './plans.js';
+import { accounts, allowance, budget, FORGET, GRACE, KINDS, LIVE, MOST } from './plans.js';
 import { cancel, checkout, portal } from './billing.js';
 
 const MINUTE = 60_000;
@@ -36,7 +36,10 @@ export class Accounts extends DurableObject {
 		this.sql.exec('CREATE INDEX IF NOT EXISTS logins_by_email ON logins (email, created)');
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, user TEXT NOT NULL, seen INTEGER NOT NULL)`);
 		this.sql.exec('CREATE INDEX IF NOT EXISTS sessions_by_user ON sessions (user)');
-		for (const column of ['customer TEXT', 'subscription TEXT', 'status TEXT', 'paid_end INTEGER']) {
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS marks (user TEXT NOT NULL, kind TEXT NOT NULL, word TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (user, kind, word))`);
+		this.sql.exec('CREATE INDEX IF NOT EXISTS marks_by_seq ON marks (user, seq)');
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS cleared (user TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, kind))`);
+		for (const column of ['customer TEXT', 'subscription TEXT', 'status TEXT', 'paid_end INTEGER', 'seq INTEGER NOT NULL DEFAULT 0']) {
 			try {
 				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
 			} catch (error) {
@@ -123,6 +126,54 @@ export class Accounts extends DurableObject {
 		return true;
 	}
 
+	// own merges the words a browser marked into a user's lists, as merge does
+	// in internal/web/assets/mine.js: the later mark of a word wins, and a
+	// removal wins a tie. Each mark that changes gets the user's next seq, so
+	// the browser gets back the marks newer than the seq it saw last.
+	own(user, sent) {
+		const now = Date.now();
+		return this.ctx.storage.transactionSync(() => {
+			const me = this.one('SELECT seq FROM users WHERE id = ?', user);
+			if (!me) return null;
+			let seq = me.seq;
+			const out = { who: user, cleared: {} };
+			for (const kind of KINDS) {
+				const was = this.one('SELECT at FROM cleared WHERE user = ? AND kind = ?', user, kind)?.at ?? 0;
+				const cleared = Math.max(was, sent.cleared[kind]);
+				let changed = cleared > was;
+				if (changed) this.sql.exec('INSERT INTO cleared (user, kind, at) VALUES (?, ?, ?) ON CONFLICT (user, kind) DO UPDATE SET at = excluded.at', user, kind, cleared);
+				for (const [word, at, gone] of sent[kind]) {
+					if (at <= cleared) continue;
+					const old = this.one('SELECT at, gone FROM marks WHERE user = ? AND kind = ? AND word = ?', user, kind, word);
+					if (old && (old.at > at || (old.at === at && old.gone >= gone))) continue;
+					this.sql.exec(
+						'INSERT INTO marks (user, kind, word, at, gone, seq) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (user, kind, word) DO UPDATE SET at = excluded.at, gone = excluded.gone, seq = excluded.seq',
+						user, kind, word, at, gone, ++seq
+					);
+					changed = true;
+				}
+				if (changed) {
+					this.sql.exec('DELETE FROM marks WHERE user = ? AND kind = ? AND (at <= ? OR (gone = 1 AND at < ?))', user, kind, cleared, now - FORGET);
+					this.sql.exec(
+						`DELETE FROM marks WHERE user = ? AND kind = ? AND gone = 0 AND word NOT IN
+						(SELECT word FROM marks WHERE user = ? AND kind = ? AND gone = 0 ORDER BY at DESC LIMIT ?)`,
+						user, kind, user, kind, MOST[kind]
+					);
+				}
+				out.cleared[kind] = cleared;
+				out[kind] = {};
+			}
+			if (seq !== me.seq) this.sql.exec('UPDATE users SET seq = ? WHERE id = ?', seq, user);
+			// A browser that has seen more than there is saw another account.
+			const since = sent.since > seq ? 0 : sent.since;
+			for (const row of this.sql.exec('SELECT kind, word, at, gone FROM marks WHERE user = ? AND seq > ?', user, since)) {
+				out[row.kind][row.word] = [row.at, row.gone];
+			}
+			out.seq = seq;
+			return out;
+		});
+	}
+
 	end(session, everywhere) {
 		if (everywhere) this.sql.exec('DELETE FROM sessions WHERE user = (SELECT user FROM sessions WHERE id = ?)', session);
 		else this.sql.exec('DELETE FROM sessions WHERE id = ?', session);
@@ -134,6 +185,8 @@ export class Accounts extends DurableObject {
 			if (!user) return;
 			this.sql.exec('DELETE FROM sessions WHERE user = ?', user.id);
 			this.sql.exec('DELETE FROM logins WHERE email = ?', user.email);
+			this.sql.exec('DELETE FROM marks WHERE user = ?', user.id);
+			this.sql.exec('DELETE FROM cleared WHERE user = ?', user.id);
 			this.sql.exec('DELETE FROM users WHERE id = ?', user.id);
 		});
 	}

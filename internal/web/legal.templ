@@ -4,7 +4,7 @@ templ Privacy() {
 	@Base(Meta{Title: "Tietosuoja – aaropus", Description: "Mitä tietoja aaropus käsittelee, miksi ja kuinka kauan.", Path: "/tietosuoja"}) {
 		<article class="about">
 			<h1>Tietosuoja</h1>
-			<p class="lead">Tämä seloste kertoo, mitä tietoja aaropus käsittelee, miksi ja kuinka kauan. Lyhyesti: sanakirjaa voi käyttää ilman tiliä, tilistä tallennetaan vain sähköpostiosoite, eikä käännettäviä tekstejä tallenneta.</p>
+			<p class="lead">Tämä seloste kertoo, mitä tietoja aaropus käsittelee, miksi ja kuinka kauan. Lyhyesti: sanakirjaa voi käyttää ilman tiliä, tilistä tallennetaan sähköpostiosoite ja tallentamasi sanat, eikä käännettäviä tai luettavia tekstejä tallenneta.</p>
 			<section>
 				<h2>Rekisterinpitäjä</h2>
 				<p>{ owner }, <a href={ mailto }>{ contact }</a>. Tähän osoitteeseen voit kysyä tietojesi käsittelystä ja käyttää alla lueteltuja oikeuksiasi.</p>
@@ -28,6 +28,11 @@ templ Privacy() {
 						<dd>Poistuu, kun kirjaudut ulos tai kun istuntoa ei ole käytetty { itoa(sessionDays) } päivään.</dd>
 					</div>
 					<div>
+						<dt>Omat sanat</dt>
+						<dd>Kirjautuneena tallentamasi sanat ja katsomiesi sanojen historia sekä ajat, jolloin ne merkittiin. Niillä listat kulkevat mukanasi laitteelta toiselle. Peruste: sopimus.</dd>
+						<dd>Historiasta säilytetään { itoa(historyMost) } uusinta sanaa. Muuten säilytetään, kunnes poistat sanan, tyhjennät historian tai poistat tilin.</dd>
+					</div>
+					<div>
 						<dt>Käännösten määrä</dt>
 						<dd>Kuinka suuren osan päivän käännöksistäsi olet käyttänyt. Laskuri on tallennettu käyttäjätunnisteen alle ilman sähköpostiosoitetta. Peruste: sopimus.</dd>
 						<dd>Laskuri alkaa alusta joka päivä.</dd>
@@ -40,6 +45,11 @@ templ Privacy() {
 					<div>
 						<dt>Käännettävät tekstit</dt>
 						<dd>Teksti lähetetään kielimallille, joka toimii Cloudflaren palvelimilla. Emme tallenna tekstejä, eikä niitä käytetä tekoälyn opettamiseen. Peruste: sopimus.</dd>
+						<dd>Ei säilytetä.</dd>
+					</div>
+					<div>
+						<dt>Luettavat ja tyhmennettävät tekstit</dt>
+						<dd>Lukijaan ja tyhmennykseen kirjoittamasi teksti lähetetään palvelimelle, joka etsii sen sanat sanakirjasta. Tekstiä ei tallenneta. Peruste: sopimus.</dd>
 						<dd>Ei säilytetä.</dd>
 					</div>
 					<div>
@@ -65,6 +75,10 @@ templ Privacy() {
 					<div>
 						<dt><code>__Host-koodi</code></dt>
 						<dd>Yhdistää kirjautumiskoodin selaimeen, joka sitä pyysi. Poistuu { itoa(codeMinutes) } minuutissa.</dd>
+					</div>
+					<div>
+						<dt>Omat sanat ja historia</dt>
+						<dd>Tallentamasi sanat ja katsomiesi sanojen historia tallennetaan selaimeesi. Jos et ole kirjautunut, ne eivät lähde selaimesta. Kirjautuneena ne tallentuvat myös tilillesi, ja ne poistetaan selaimesta, kun kirjaudut ulos. Historian voi tyhjentää tai sen pitämisen lopettaa <a href="/omat">omien sanojen sivulla</a>.</dd>
 					</div>
 					<div>
 						<dt>Teema, käännöksen kieli ja keskeneräinen teksti</dt>

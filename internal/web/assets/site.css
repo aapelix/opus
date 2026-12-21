@@ -425,6 +425,61 @@
 	display: none;
 }
 
+.own {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 999px;
+}
+
+.bar nav .own::after {
+	display: none;
+}
+
+.own svg,
+.star svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.own[aria-current="page"] svg,
+.star[aria-pressed="true"] svg {
+	fill: #facc15;
+}
+
+.own:focus-visible {
+	outline: 2px solid;
+	outline-offset: 2px;
+}
+
+.page .star {
+	display: inline-grid;
+	place-items: center;
+	flex-shrink: 0;
+	width: 2.5rem;
+	height: 2.5rem;
+	padding: 0;
+	border-color: transparent;
+}
+
+.page .star:hover {
+	background: var(--tint);
+	color: inherit;
+}
+
+.word .title {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.word .title h1 {
+	min-width: 0;
+}
+
 .search {
 	position: relative;
 	width: 100%;
@@ -947,6 +1002,10 @@ details .idioms > li:first-child {
 		background: var(--tint);
 	}
 
+	.own:hover {
+		background: var(--tint);
+	}
+
 	.go:hover svg {
 		translate: 2px 0;
 	}
@@ -957,7 +1016,7 @@ details .idioms > li:first-child {
 	}
 }
 
-@media (max-width: 26rem) {
+@media (max-width: 34rem) {
 	.bar nav {
 		flex-wrap: wrap;
 		justify-content: flex-end;
