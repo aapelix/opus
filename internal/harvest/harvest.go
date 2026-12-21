@@ -23,7 +23,7 @@ type sentence struct {
 	URL    string `json:"url"`
 }
 
-var ranks = []string{"kivi", "sananlasku", "eduskunta", "wikipedia", "finlex"}
+var ranks = []string{"kivi", "sananlasku", "eduskunta", "wikipedia", "kirja", "finlex"}
 
 func rank(kind string) int {
 	if i := slices.Index(ranks, kind); i >= 0 {
@@ -32,7 +32,7 @@ func rank(kind string) int {
 	return len(ranks)
 }
 
-func isOld(kind string) bool { return kind == "kivi" || kind == "sananlasku" }
+func isOld(kind string) bool { return kind == "kivi" || kind == "sananlasku" || kind == "kirja" }
 
 const (
 	perSense      = 8
@@ -116,7 +116,7 @@ func Run(ix *dict.Index, ss *senses.Senses, inputs []string, out string) (Stats,
 		st.Sentences++
 		old := isOld(s.Kind)
 		original := ""
-		if s.Kind == "sananlasku" {
+		if s.Kind == "sananlasku" || s.Kind == "kirja" {
 			modern := Modernise(ix, s.Text)
 			if modern != strings.NewReplacer("w", "v", "W", "V").Replace(s.Text) {
 				original = s.Text
