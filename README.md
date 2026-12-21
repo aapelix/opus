@@ -1,6 +1,5 @@
 todo:
 
-- web: organize (or do from scratch), bunch of .js files in one folder looks ugly
 - spell check, no AI
 - daily inflection drill
 - links to one meaning / one form
@@ -17,5 +16,5 @@ todo:
 - plus: advanced search + CSV export
 - plus: rhymes by syllables, near rhymes
 - plus: otter hat badge, themes, early access
-- plus: 7-day trial
+- plus?: suggest new words & examples, a good on page form
 - update terms + tili page as plus grows
