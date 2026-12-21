@@ -137,7 +137,7 @@ const (
 
 var (
 	translateTargets     = [][2]string{{"fi", "Suomeksi"}, {"en", "Englanniksi"}, {"sv", "Ruotsiksi"}}
-	translatePlusTargets = [][2]string{{"et", "Viroksi"}, {"de", "Saksaksi"}, {"fr", "Ranskaksi"}, {"es", "Espanjaksi"}, {"ru", "Venäjäksi"}, {"uk", "Ukrainaksi"}}
+	translatePlusTargets = [][2]string{{"et", "Viroksi"}, {"de", "Saksaksi"}, {"fr", "Ranskaksi"}, {"es", "Espanjaksi"}, {"ru", "Venäjäksi"}}
 )
 
 const speculation = `<script type="speculationrules">{"prerender":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":"/tyhmennys*"}},{"not":{"selector_matches":"[target=_blank]"}}]},"eagerness":"moderate"}]}</script>`

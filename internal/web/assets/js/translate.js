@@ -7,7 +7,7 @@ const pills = [...document.querySelectorAll("[data-to]")];
 const ABROAD = "sana-kohde";
 const PAST = "sana-kaannokset";
 const PAST_MOST = 50;
-const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi", et: "viroksi", de: "saksaksi", fr: "ranskaksi", es: "espanjaksi", ru: "venäjäksi", uk: "ukrainaksi" };
+const NAMES = { fi: "suomeksi", en: "englanniksi", sv: "ruotsiksi", et: "viroksi", de: "saksaksi", fr: "ranskaksi", es: "espanjaksi", ru: "venäjäksi" };
 const FREE_MAX = area.maxLength;
 const HINTS = {
 	fi: "ja ei mä sä että kun mut mutta joo nyt oon olen oot olet tää tämä mitä kyllä vaan vain niin ku sit sitten jos minä sinä hän me te he oli olla voi voisitko kiitos moi hei ihan tosi siis vielä myös",

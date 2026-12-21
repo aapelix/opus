@@ -6,7 +6,7 @@ import { DEEPSEEK, GEMMA } from "./ai.js";
 const MAX = 3000;
 const PLUS_MAX = 12_000;
 const PER = 3000;
-const LANGS = { fi: "Finnish", en: "English", sv: "Swedish", et: "Estonian", de: "German", fr: "French", es: "Spanish", ru: "Russian", uk: "Ukrainian" };
+const LANGS = { fi: "Finnish", en: "English", sv: "Swedish", et: "Estonian", de: "German", fr: "French", es: "Spanish", ru: "Russian" };
 const FREE = ["fi", "en", "sv"];
 
 function rules(to) {
