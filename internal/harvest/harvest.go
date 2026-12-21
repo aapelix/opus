@@ -301,7 +301,10 @@ func Run(ix *dict.Index, ss *senses.Senses, inputs []string, out string) (Stats,
 					}
 					return true
 				})
-				if isName(lemma, c.surface, k.text) || len(defs) > 1 && said {
+				if isName(lemma, c.surface, k.text) {
+					continue
+				}
+				if len(defs) > 1 && said {
 					fits = nil
 				}
 				chosen, prob, ok := 0, float32(0), false
