@@ -30,7 +30,7 @@ SOURCE = {
 }
 START = {KIVI: "ENSIMMÄINEN LUKU"}
 NAMELESS = {"Anonymous", "Various", "Unknown"}
-SPEAKER = re.compile(r"^([A-ZÅÄÖ][A-ZÅÄÖ-]+(?: [A-ZÅÄÖ-]+)?)\.\s+")
+SPEAKER = re.compile(r"^(?![IVXLC]+\.)([A-ZÅÄÖ][A-ZÅÄÖ-]+(?: [A-ZÅÄÖ-]+)?)(?: \([^)]*\))?[.:]\s+")
 
 
 def catalog():
@@ -57,8 +57,8 @@ def free(authors, year):
 
 
 def source(row):
-    """'Juhani Aho: Rautatie' from a catalog row: first author by name, first line of the title."""
-    title = row["Title"].splitlines()[0].strip()
+    """'Juhani Aho: Rautatie' from a catalog row: first author by name, title without subtitle."""
+    title = row["Title"].splitlines()[0].split(": ")[0].strip()
     for p in row["Authors"].split("; "):
         if p.endswith("]") or p.split(",")[0] in NAMELESS:
             continue
@@ -124,7 +124,7 @@ def verse(block):
 
 
 def prose(n, kind, src):
-    """Sentences of a book's prose; a line in a play starting 'JUHANI.' names its speaker."""
+    """Sentences of a book's prose; a line in a play starting 'JUHANI.' or 'JUHANI (huutaen):' names its speaker."""
     text = body(n)
     if n in START:
         text = text.split(START[n], 1)[1]
@@ -141,7 +141,7 @@ def prose(n, kind, src):
             s = s.strip()
             if not 4 <= len(s.split()) <= 28 or not s[0].isupper() or s[-1] not in ".!?":
                 continue
-            if s.count("»") % 2 or s.count("(") != s.count(")") or re.search(r"\d|\[|=", s):
+            if s.count("»") % 2 or s.count("(") != s.count(")") or re.search(r"\d|\[|=|\b(?![IVXLCDM]+\b)[A-ZÅÄÖ]{3,}\b", s):
                 continue
             yield record(n, kind, src, s, who)
 
