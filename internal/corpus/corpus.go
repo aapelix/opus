@@ -46,8 +46,6 @@ func Open(path string) (*Examples, error) {
 	return parse(blob.Of(b)), nil
 }
 
-func FromBlob(b *blob.Blob) *Examples { return parse(b) }
-
 func (e *Examples) Len() int { return e.nEx }
 
 func (e *Examples) key(i int) string {
@@ -75,22 +73,6 @@ func (e *Examples) Ex(i int) Ex {
 	return x
 }
 
-func (e *Examples) Fetch(is ...int) {
-	e.b.Need(func() {
-		for _, i := range is {
-			e.b.Want(e.exs+4*i, 8)
-			e.b.Want(e.lemmas+4*e.lemmaAt(i), 4)
-		}
-	})
-	e.b.Need(func() {
-		for _, i := range is {
-			from, to := e.at(i)
-			e.b.Want(from, to-from)
-			e.b.Want(e.b.U32(e.lemmas+4*e.lemmaAt(i)), 64)
-		}
-	})
-}
-
 func (e *Examples) span(l int) (int, int) {
 	return e.b.U32(e.first + 4*l), e.b.U32(e.first + 4*(l+1))
 }
@@ -100,10 +82,6 @@ func (e *Examples) Get(lemma string) []Ex {
 	if from == to {
 		return []Ex{}
 	}
-	e.b.Want(e.exs+4*from, 4*(to-from+1))
-	e.b.Flush()
-	e.b.Want(e.b.U32(e.exs+4*from), e.b.U32(e.exs+4*to)-e.b.U32(e.exs+4*from))
-	e.b.Flush()
 	out := make([]Ex, 0, to-from)
 	for i := from; i < to; i++ {
 		out = append(out, e.Ex(i))

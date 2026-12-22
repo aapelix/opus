@@ -3,7 +3,6 @@ package browse
 import (
 	"cmp"
 	"encoding/binary"
-	"fmt"
 	"math/bits"
 	"slices"
 	"sort"
@@ -88,14 +87,6 @@ type Browse struct {
 	pairs                    int
 	buckets, tops, pairAt    int
 	kindAt                   [kinds + 1]int
-	sets                     map[string]bitset
-	found                    map[int]Found
-	walked                   walk
-}
-
-type walk struct {
-	key string
-	is  []int
 }
 
 const (
@@ -105,11 +96,7 @@ const (
 	pairBits  = 16
 	pairSize  = 6
 	doubted   = 100
-	atOnce    = 64
-	remember  = 32
 	telling   = 12
-	keptItems = 256
-	chunk     = 4096
 )
 
 func Open(path string, ex *corpus.Examples) (*Browse, error) {
@@ -117,13 +104,13 @@ func Open(path string, ex *corpus.Examples) (*Browse, error) {
 	if err != nil {
 		return nil, err
 	}
-	return FromBlob(blob.Of(m), ex), nil
+	return parse(blob.Of(m), ex), nil
 }
 
 func Hot(b []byte) int { return blob.Of(b).U32(0) }
 
-func FromBlob(m *blob.Blob, ex *corpus.Examples) *Browse {
-	b := &Browse{b: m, ex: ex, sets: map[string]bitset{}, found: map[int]Found{}}
+func parse(m *blob.Blob, ex *corpus.Examples) *Browse {
+	b := &Browse{b: m, ex: ex}
 	at := 4
 	for _, p := range []*int{
 		&b.nItems, &b.nBuckets, &b.nPairs, &b.items, &b.own, &b.postings,
@@ -148,30 +135,11 @@ func (b *Browse) kind(i int) Kind {
 	return Kind(k)
 }
 
-func (b *Browse) fetch(is []int) []Found {
+func (b *Browse) list(is []int) []Found {
 	out := make([]Found, len(is))
-	if len(b.found) > keptItems {
-		clear(b.found)
-	}
 	for j, i := range is {
-		f, ok := b.found[i]
-		if !ok {
-			b.b.Try(func() {
-				f = b.item(i)
-				if b.b.IsPaged() {
-					for _, s := range [...]*string{&f.Text, &f.Gloss, &f.En, &f.Source, &f.URL, &f.Original, &f.Lemma} {
-						*s = strings.Clone(*s)
-					}
-					b.found[i] = f
-				}
-			})
-			if b.b.Pending() > atOnce {
-				break
-			}
-		}
-		out[j] = f
+		out[j] = b.item(i)
 	}
-	b.b.Flush()
 	return out
 }
 
@@ -181,7 +149,6 @@ func (b *Browse) item(i int) Found {
 	f := Found{Kind: Kind(v >> kindBit)}
 	if v&ownBit != 0 {
 		at := b.b.U32(b.own + 4*k)
-		b.b.Need(func() { b.b.Want(at, b.b.U32(b.own+4*(k+1))-at) })
 		f.Text, at = b.b.Str(at)
 		f.Gloss, at = b.b.Str(at)
 		f.En, at = b.b.Str(at)
@@ -189,7 +156,6 @@ func (b *Browse) item(i int) Found {
 		f.Lemma, _ = b.b.Str(at)
 		return f
 	}
-	b.ex.Fetch(k)
 	x := b.ex.Ex(k)
 	f.Text, f.Source, f.URL, f.Original, f.Lemma = x.Text, x.Source, x.URL, x.Original, b.ex.LemmaOf(k)
 	return f
@@ -225,24 +191,13 @@ func (b *Browse) words(i int, f func(w string, s span) bool) bool {
 }
 
 func (b *Browse) exact(forms []string) []span {
-	in := make([]int, len(forms))
-	for k, f := range forms {
-		in[k] = b.bucketOf(f)
-	}
-	b.b.Need(func() {
-		for _, i := range in {
-			if i >= 0 {
-				_, at, end := b.bucket(i)
-				b.b.Want(at, end-at)
-			}
-		}
-	})
 	var out []span
-	for k, f := range forms {
-		if in[k] < 0 {
+	for _, f := range forms {
+		i := b.bucketOf(f)
+		if i < 0 {
 			continue
 		}
-		b.words(in[k], func(w string, s span) bool {
+		b.words(i, func(w string, s span) bool {
 			if w == f {
 				out = append(out, s)
 			}
@@ -254,37 +209,22 @@ func (b *Browse) exact(forms []string) []span {
 
 func (b *Browse) starting(p string) []span {
 	var out []span
-	first := max(b.bucketOf(p), 0)
-	last := first
-	for last+1 < b.nBuckets {
-		if s, _, _ := b.bucket(last + 1); s > p && !strings.HasPrefix(s, p) {
-			break
-		}
-		last++
-	}
-	if first >= b.nBuckets {
-		return nil
-	}
-	_, at, _ := b.bucket(first)
-	_, _, end := b.bucket(last)
-	b.b.Need(func() { b.b.Want(at, end-at) })
-	for i := first; i <= last; i++ {
-		b.words(i, func(w string, s span) bool {
+	for i := max(b.bucketOf(p), 0); i < b.nBuckets; i++ {
+		more := b.words(i, func(w string, s span) bool {
 			if strings.HasPrefix(w, p) {
 				out = append(out, s)
 			}
 			return w < p || strings.HasPrefix(w, p)
 		})
+		if !more {
+			break
+		}
 	}
 	return out
 }
 
-func (b *Browse) post(spans []span, set bitset) {
-	b.b.Need(func() {
-		for _, s := range spans {
-			b.b.Want(b.postings+s.at, s.n)
-		}
-	})
+func (b *Browse) post(spans []span) bitset {
+	set := newSet(b.nItems)
 	for _, s := range spans {
 		v, i := b.b.At(b.postings+s.at, s.n), 0
 		for len(v) > 0 {
@@ -294,6 +234,7 @@ func (b *Browse) post(spans []span, set bitset) {
 			v = v[n:]
 		}
 	}
+	return set
 }
 
 func pairHash(x, y string) uint32 {
@@ -326,10 +267,12 @@ func newSet(n int) bitset       { return make(bitset, (n+63)/64) }
 func (s bitset) add(i int)      { s[i/64] |= 1 << (i % 64) }
 func (s bitset) has(i int) bool { return s[i/64]>>(i%64)&1 == 1 }
 
-func (s bitset) and(o bitset) {
+// and keeps in o what is in s too. A nil s has everything.
+func (s bitset) and(o bitset) bitset {
 	for i := range s {
-		s[i] &= o[i]
+		o[i] &= s[i]
 	}
+	return o
 }
 
 func (s bitset) list() []int {
@@ -435,27 +378,26 @@ func mark(text string, terms []term) string {
 
 func (b *Browse) phrase(text string) bitset {
 	tokens := morph.Tokens(text)
-	var parts []part
+	var set bitset
 	first := tokens[:min(len(tokens), telling)]
 	paired := make([]bool, len(first)+1)
 	for i := 1; i < len(first); i++ {
 		if strings.Contains(text, first[i-1]+" "+first[i]) {
 			paired[i-1], paired[i] = true, true
-			parts = append(parts, part{"+" + first[i-1] + " " + first[i], func() bitset { return b.pair(first[i-1], first[i]) }})
+			set = set.and(b.pair(first[i-1], first[i]))
 		}
 	}
 	for i, t := range first {
 		if !paired[i] {
-			parts = append(parts, b.word([]string{t}))
+			set = set.and(b.post(b.exact([]string{t})))
 		}
 	}
-	set := b.all(parts)
 	found := set.list()
 	if len(found) > doubted || len(tokens) <= 2 && text == strings.Join(tokens, " ") {
 		return set
 	}
 	out := newSet(b.nItems)
-	for j, f := range b.fetch(found) {
+	for j, f := range b.list(found) {
 		i := found[j]
 		if strings.Contains(morph.Norm(plain(f.Text)), text) || strings.Contains(morph.Norm(f.Gloss), text) {
 			out.add(i)
@@ -464,69 +406,19 @@ func (b *Browse) phrase(text string) bitset {
 	return out
 }
 
-type part struct {
-	key  string
-	find func() bitset
-}
-
-func (b *Browse) once(p part) bitset {
-	if !b.b.IsPaged() {
-		return p.find()
-	}
-	s, ok := b.sets[p.key]
-	if !ok {
-		s = p.find()
-		if len(b.sets) >= remember {
-			clear(b.sets)
-		}
-		b.sets[p.key] = s
-	}
-	return s
-}
-
-func (b *Browse) all(parts []part) bitset {
-	var all bitset
-	for _, p := range parts {
-		b.b.Try(func() {
-			if s := b.once(p); all == nil {
-				all = slices.Clone(s)
-			} else {
-				all.and(s)
-			}
-		})
-		if b.b.Pending() > atOnce {
-			break
-		}
-	}
-	b.b.Flush()
-	return all
-}
-
 func (b *Browse) matching(terms []term) bitset {
-	var parts []part
+	var set bitset
 	for _, t := range terms {
 		switch t.kind {
 		case termWord:
-			parts = append(parts, b.word(t.forms))
+			set = set.and(b.post(b.exact(t.forms)))
 		case termPrefix:
-			parts = append(parts, part{t.text + "*", func() bitset {
-				s := newSet(b.nItems)
-				b.post(b.starting(t.text), s)
-				return s
-			}})
+			set = set.and(b.post(b.starting(t.text)))
 		case termPhrase:
-			parts = append(parts, part{`"` + t.text, func() bitset { return b.phrase(t.text) }})
+			set = set.and(b.phrase(t.text))
 		}
 	}
-	return b.all(parts)
-}
-
-func (b *Browse) word(forms []string) part {
-	return part{strings.Join(forms, " "), func() bitset {
-		s := newSet(b.nItems)
-		b.post(b.exact(forms), s)
-		return s
-	}}
+	return set
 }
 
 func (b *Browse) Page(ix *dict.Index, q string, want []Kind, by Sort, skip, take int) Page {
@@ -565,15 +457,7 @@ func (b *Browse) Page(ix *dict.Index, q string, want []Kind, by Sort, skip, take
 	case ByOldest:
 		order = b.oldest
 	}
-	key := fmt.Sprintf("%v %d %d %d %s", want, by, skip, take, q)
-	is := b.walked.is
-	if !b.b.IsPaged() || b.walked.key != key {
-		is = b.walk(order, down, skip, min(take, p.Total-skip), func(i int) bool { return found(i) && wants(b.kind(i)) })
-		if b.b.IsPaged() {
-			b.walked = walk{key, is}
-		}
-	}
-	p.Items = b.fetch(is)
+	p.Items = b.list(b.walk(order, down, skip, min(take, p.Total-skip), func(i int) bool { return found(i) && wants(b.kind(i)) }))
 	for i := range p.Items {
 		p.Items[i].Text = mark(plain(p.Items[i].Text), terms)
 	}
@@ -581,42 +465,22 @@ func (b *Browse) Page(ix *dict.Index, q string, want []Kind, by Sort, skip, take
 }
 
 func (b *Browse) walk(order int, down bool, skip, take int, good func(i int) bool) (is []int) {
-	for k, step := 0, blob.Block/4; k < b.nItems && len(is) < take; step *= 2 {
-		n := min(step, b.nItems-k)
-		from := k
+	for k := 0; k < b.nItems && len(is) < take; k++ {
+		i := k
 		if down {
-			from = b.nItems - k - n
+			i = b.nItems - 1 - k
 		}
 		if order != 0 {
-			b.b.Need(func() { b.b.Want(order+4*from, 4*n) })
+			i = b.b.U32(order + 4*i)
 		}
-		var v []byte
-		for end := k + n; k < end && len(is) < take; k++ {
-			i := k
-			if order != 0 {
-				j := (k - end + n) % chunk
-				size := min(chunk, end-k+j)
-				if j == 0 {
-					at := k
-					if down {
-						at = b.nItems - k - size
-					}
-					v = b.b.At(order+4*at, 4*size)
-				}
-				if down {
-					j = size - 1 - j
-				}
-				i = int(binary.LittleEndian.Uint32(v[4*j:]))
-			}
-			if !good(i) {
-				continue
-			}
-			if skip > 0 {
-				skip--
-				continue
-			}
-			is = append(is, i)
+		if !good(i) {
+			continue
 		}
+		if skip > 0 {
+			skip--
+			continue
+		}
+		is = append(is, i)
 	}
 	return is
 }

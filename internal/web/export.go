@@ -20,9 +20,6 @@ import (
 	"github.com/a-h/templ"
 
 	"sana/internal/app"
-	"sana/internal/blob"
-	"sana/internal/browse"
-	"sana/internal/corpus"
 	"sana/internal/morph"
 	"sana/internal/page"
 )
@@ -32,7 +29,7 @@ const (
 	gap       = "\x00"
 	anySite   = "https://site.invalid"
 	wordSlots = 4
-	hotPart   = 1 << 20
+	mainOpen  = `tabindex="-1" class="page">`
 )
 
 type shell struct {
@@ -77,14 +74,6 @@ func cutAccount(c templ.Component) (accountShell, error) {
 	return a, nil
 }
 
-type data struct {
-	Version string         `json:"version"`
-	Files   string         `json:"files"`
-	Hot     []string       `json:"hot"`
-	Sizes   map[string]int `json:"sizes"`
-	Part    int            `json:"part"`
-}
-
 type out struct {
 	dir   string
 	mu    sync.Mutex
@@ -92,6 +81,8 @@ type out struct {
 	bytes int64
 	sums  map[string]string
 }
+
+func newOut(dir string) *out { return &out{dir: dir, sums: map[string]string{}} }
 
 func (o *out) write(name string, b []byte) error {
 	p := filepath.Join(o.dir, name)
@@ -154,7 +145,7 @@ var wordCuts = [wordSlots][2]string{
 	{`<meta name="description" content="`, `"`},
 	{`<title>`, `</title>`},
 	{`<link rel="canonical" href="`, `"`},
-	{`tabindex="-1" class="page">`, `</main>`},
+	{mainOpen, `</main>`},
 }
 
 func cutWord(s string) (parts, slots []string, err error) {
@@ -259,8 +250,9 @@ func (o *out) words(a *app.App) ([]string, int, error) {
 	return same, len(seen), err
 }
 
-func Export(a *app.App, src, dir string) error {
-	site, engine := &out{dir: filepath.Join(dir, "site"), sums: map[string]string{}}, &out{dir: filepath.Join(dir, "engine"), sums: map[string]string{}}
+// ExportSite writes what the site's worker reads.
+func ExportSite(a *app.App, src, dir string) error {
+	site := newOut(filepath.Join(dir, "site"))
 	sh := shell{Version: Version(src), Packs: packs}
 	var n int
 	var err error
@@ -316,50 +308,12 @@ func Export(a *app.App, src, dir string) error {
 	if err := site.write("_headers", []byte("/a/*\n  Cache-Control: public, max-age=31536000, immutable\n/logo.png\n  Cache-Control: public, max-age=86400\n")); err != nil {
 		return err
 	}
-	d := data{Version: sh.Version, Hot: app.HotFiles, Sizes: map[string]int{}, Part: hotPart}
-	hot := map[string]func([]byte) int{"browse.bin": browse.Hot, "examples.bin": corpus.Hot}
-	for _, name := range app.HotFiles {
-		full := strings.Replace(name, ".hot", ".bin", 1)
-		b, err := os.ReadFile(filepath.Join(src, full))
-		if err != nil {
-			return err
-		}
-		if f, ok := hot[full]; ok {
-			d.Sizes[full] = len(b)
-			for i := 0; i < len(b); i += blob.Block {
-				if err := engine.write(fmt.Sprintf("%s/%d", full, i/blob.Block), b[i:min(i+blob.Block, len(b))]); err != nil {
-					return err
-				}
-			}
-			b = b[:f(b)]
-		}
-		d.Sizes[name] = len(b)
-		for i := 0; i < len(b); i += hotPart {
-			if err := engine.write(fmt.Sprintf("hot/%s/%d", name, i/hotPart), b[i:min(i+hotPart, len(b))]); err != nil {
-				return err
-			}
-		}
-	}
 	if sh.Files, err = site.manifest("_/"); err != nil {
 		return err
 	}
-	if d.Files, err = engine.manifest(""); err != nil {
+	if err := site.prune(); err != nil {
 		return err
 	}
-	for _, o := range []*out{site, engine} {
-		if err := o.prune(); err != nil {
-			return err
-		}
-	}
-	for name, v := range map[string]any{"shell.json": sh, "data.json": d} {
-		b, err := json.Marshal(v, json.Deterministic(true))
-		if err != nil {
-			return err
-		}
-		if err := os.WriteFile(filepath.Join(dir, name), b, 0o644); err != nil {
-			return err
-		}
-	}
-	fmt.Printf("%d words; site %d files, %d MB; engine %d files, %d MB\n", n, site.n, site.bytes>>20, engine.n, engine.bytes>>20)
-	return nil
+	fmt.Printf("%d words; site %d files, %d MB\n", n, site.n, site.bytes>>20)
+	return writeJSON(filepath.Join(dir, "shell.json"), sh)
 }
