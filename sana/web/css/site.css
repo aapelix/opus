@@ -1072,6 +1072,81 @@
 	margin-top: 3rem;
 }
 
+/* The contents of a word's page: a line beside it, with names where there is
+   room and otherwise once pointed at. Phones have no room for it. */
+.toc {
+	display: none;
+	position: fixed;
+	z-index: 5;
+	top: 8rem;
+	bottom: 2rem;
+	left: 0.75rem;
+	height: fit-content;
+	max-height: calc(100dvh - 10rem);
+	margin-block: auto;
+	padding: 0.5rem;
+	overflow-y: auto;
+	border-radius: var(--r);
+	font-size: var(--text-sm);
+	line-height: 1.25rem;
+}
+
+.toc a {
+	display: flex;
+	align-items: center;
+	min-height: 1.75rem;
+	padding-left: 0.875rem;
+	border-left: 2px solid var(--line);
+	color: var(--muted);
+	text-decoration: none;
+	transition:
+		color 150ms ease,
+		border-color 150ms ease;
+}
+
+.toc .h3 span {
+	padding-left: 0.75rem;
+}
+
+.toc .on {
+	color: var(--fg);
+	border-color: currentColor;
+}
+
+.toc span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.toc span::first-letter {
+	text-transform: uppercase;
+}
+
+@media (min-width: 56rem) {
+	.toc {
+		display: block;
+	}
+}
+
+@media (56rem <= width < 78rem) {
+	.toc:not(:hover, :focus-within) span {
+		display: none;
+	}
+
+	.toc:is(:hover, :focus-within) {
+		background: var(--bg);
+		box-shadow: 0 0 0 2px var(--line);
+	}
+}
+
+@media (min-width: 78rem) {
+	.toc {
+		left: max(2rem, 50% - 41rem);
+		width: 12.5rem;
+	}
+}
+
 .idioms {
 	margin-block: 0.5rem;
 }
@@ -1266,6 +1341,10 @@ details .idioms > li:first-child {
 
 	.go:hover svg {
 		translate: 2px 0;
+	}
+
+	.toc a:hover {
+		color: var(--fg);
 	}
 
 	.hits a:hover b,

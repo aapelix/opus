@@ -39,7 +39,7 @@ const HEADERS: &str = "/a/*
 ";
 
 /// BUNDLES are the styles and scripts, each joined from files in web/.
-const BUNDLES: [(&str, &[&str]); 21] = [
+const BUNDLES: [(&str, &[&str]); 22] = [
 	("site.css", &["site"]),
 	("site.js", &["base", "mine", "track"]),
 	("home.js", &["track"]),
@@ -57,6 +57,7 @@ const BUNDLES: [(&str, &[&str]); 21] = [
 	("game.js", &["game"]),
 	("omat.css", &["omat"]),
 	("omat.js", &["omat"]),
+	("word.js", &["word"]),
 	("words.css", &["words"]),
 	("words.js", &["words"]),
 	("stats.css", &["write", "stats"]),
@@ -504,7 +505,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	println!("{} words", packs(&site, dict, &book)?);
 
 	let gap = || "\0".to_string();
-	let word = pages.whole(&Meta { title: gap(), description: gap(), path: gap(), ..Meta::default() }, "\0");
+	let word = pages.whole(&Meta { title: gap(), description: gap(), path: gap(), js: "word.js".into(), ..Meta::default() }, "\0");
 	let mut all = Digest::default();
 	all.write(&fs::read(std::env::current_exe()?)?);
 	let (data_files, files) = (engine_out.manifest("")?, site.manifest("_/")?);
