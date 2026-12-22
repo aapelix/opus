@@ -37,9 +37,10 @@ struct Sentence<'a> {
 }
 
 /// KINDS are in the order they are shown in.
-const KINDS: [&str; 7] = ["kivi", "sananlasku", "tatoeba", "eduskunta", "wikipedia", "kirja", "finlex"];
-const SAYING: usize = 1;
-const TATOEBA: usize = 2;
+const KINDS: [&str; 7] = ["tatoeba", "kivi", "sananlasku", "eduskunta", "wikipedia", "kirja", "finlex"];
+const TATOEBA: usize = 0;
+const KIVI: usize = 1;
+const SAYING: usize = 2;
 const WIKIPEDIA: usize = 4;
 const OLD: [&str; 3] = ["kivi", "sananlasku", "kirja"];
 
@@ -206,7 +207,7 @@ pub fn run(dir: &Path, inputs: &[String], out: &str) -> Res<()> {
 						judge.context_of(target, bag)
 					});
 					let some: Vec<_> = fits.iter().map(|&i| &meanings[i]).collect();
-					model.choose(&judge, &some, &judge.context(target, &k.text), article.as_ref(), target, k.rank > SAYING)
+					model.choose(&judge, &some, &judge.context(target, &k.text), article.as_ref(), target, ![KIVI, SAYING].contains(&k.rank))
 				}
 			};
 			placed.push((c, chosen.map(|x| fits[x.0]), chosen.map_or(0.0, |x| x.1)));

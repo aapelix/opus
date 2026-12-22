@@ -6,14 +6,13 @@
 For when the old harvest's inputs are gone: every old line is kept as it was, and a new line
 is added after them while its sense has fewer than `sana harvest` allows (8 under a sense,
 12 under no sense, 5 for a word without definitions). Tatoeba has room of its own: 2 under a
-sense, shown after Kivi and the proverbs. Both files are sorted by lemma.
+sense, shown before the others. Both files are sorted by lemma.
 """
 import json
 import sys
 from itertools import groupby
 
 PER_SENSE, PER_UNKNOWN, PER_UNDEFINED, EVERYDAY = 8, 12, 5, 2
-BEFORE_EVERYDAY = ("Aleksis Kivi: Seitsemän", "Elias Lönnrot", "Raamattu 1776")
 
 
 def lines(path):
@@ -48,8 +47,7 @@ def fill(old, new):
         count[key] = count.get(key, 0) + 1
         texts.add(text)
         (daily if key[0] else out).append(raw)
-    at = next((i for i, p in enumerate(parsed[:len(old)]) if not p["source"].startswith(BEFORE_EVERYDAY)), len(old))
-    return out[:at] + daily + out[at:]
+    return daily + out
 
 
 if __name__ == "__main__":
