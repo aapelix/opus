@@ -1,18 +1,17 @@
-//! Writes the pages. What goes around them comes from Go, in pages.bin.
+//! Writes the pages. What goes around them is in pages.bin.
 
 use crate::App;
 use crate::blob::Got;
 use crate::browse::Sort;
 use crate::data::Data;
-use crate::dict::Part;
+use crate::dict::{Index, Part};
 use crate::out::*;
 use crate::read::pos_names;
 use crate::text::{short, take};
 use crate::thesaurus::Suggestions;
-use crate::words::Saying;
+use crate::words::{Defs, Saying};
 
-/// Pages are cut where the query and the content go; see enginePages in
-/// internal/web/engine.go.
+/// Pages are cut where the query and the content go; see sana/src/site.rs.
 pub struct Pages {
 	search: [&'static str; 4],
 	empty: &'static str,
@@ -51,14 +50,15 @@ const TABS: [(&str, &str, &[usize]); 7] = [
 	("wikipedia", "Wikipedia", &[6]),
 ];
 
-fn link(s: &mut String, lemma: &str, end: &str) {
+/// link writes a link to a word's page. end ends its start tag.
+pub fn link(s: &mut String, lemma: &str, end: &str) {
 	s.push_str("<a href=\"");
 	word(s, lemma);
 	tag(s, end, lemma, "</a>");
 }
 
 /// source writes a link to where an example is from.
-fn source(s: &mut String, url: &str, name: &str, end: &str) {
+pub fn source(s: &mut String, url: &str, name: &str, end: &str) {
 	let scheme = url.split_once(':').map(|u| u.0).filter(|u| !u.contains('/'));
 	let safe = scheme.is_none_or(|u| ["http", "https", "mailto", "tel", "ftp", "ftps"].iter().any(|x| u.eq_ignore_ascii_case(x)));
 	tag(s, "<a href=\"", if safe { url } else { "about:invalid#TemplFailedSanitizationURL" }, end);
@@ -121,7 +121,7 @@ impl App {
 		} else if close && parts.is_empty() {
 			s.push_str("<p role=\"status\">Ei tuloksia. Tarkista kirjoitusasu tai kokeile lyhyempää hakua.</p>");
 		}
-		self.compound(&mut s, &parts);
+		compound(&mut s, ix, &self.defs, &parts);
 		if !hits.is_empty() {
 			s.push_str("<ul aria-label=\"Hakutulokset\" class=\"hits\">");
 			for h in &hits {
@@ -147,24 +147,6 @@ impl App {
 		}
 		raw(&mut s, &["</section>", p[3]]);
 		Ok(s)
-	}
-
-	fn compound(&self, s: &mut String, parts: &[Part]) {
-		if parts.is_empty() {
-			return;
-		}
-		s.push_str("<section><h2>Yhdyssana</h2><p class=\"sum\">");
-		for (i, p) in parts.iter().enumerate() {
-			tag(s, if i > 0 { "<span> + </span>" } else { "" }, &p.surface, "");
-		}
-		s.push_str("</p><dl class=\"parts\">");
-		for p in parts {
-			s.push_str("<div><dt>");
-			link(s, p.lemma, "\">");
-			let def = self.defs.of(&self.ix, p.lemma).map_or("ei vielä määritelmää", |d| d.text);
-			tag(s, "</dt><dd>", def, "</dd></div>");
-		}
-		s.push_str("</dl></section>");
 	}
 
 	pub fn suggestions(&self, q: &str) -> String {
@@ -288,6 +270,25 @@ impl App {
 		raw(&mut s, &["</section>", end]);
 		Ok(s)
 	}
+}
+
+/// compound shows the parts of a compound and what they mean.
+pub fn compound(s: &mut String, ix: &Index, defs: &Defs, parts: &[Part]) {
+	if parts.is_empty() {
+		return;
+	}
+	s.push_str("<section><h2>Yhdyssana</h2><p class=\"sum\">");
+	for (i, p) in parts.iter().enumerate() {
+		tag(s, if i > 0 { "<span> + </span>" } else { "" }, &p.surface, "");
+	}
+	s.push_str("</p><dl class=\"parts\">");
+	for p in parts {
+		s.push_str("<div><dt>");
+		link(s, p.lemma, "\">");
+		let def = defs.of(ix, p.lemma).map_or("ei vielä määritelmää", |d| d.text);
+		tag(s, "</dt><dd>", def, "</dd></div>");
+	}
+	s.push_str("</dl></section>");
 }
 
 fn sayings(s: &mut String, title: &str, items: &[Saying]) {

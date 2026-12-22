@@ -32,10 +32,21 @@ pub struct Pager {
 	missing: RefCell<Vec<Block>>,
 }
 
-#[link(wasm_import_module = "host")]
-unsafe extern "C" {
-	safe fn read(file: u32, block: u32, at: *mut u8, size: usize) -> u32;
+#[cfg(target_arch = "wasm32")]
+use crate::wasm::{keep, read};
+
+/// Elsewhere whole files are in memory.
+#[cfg(not(target_arch = "wasm32"))]
+mod whole {
+	pub fn keep(size: usize) -> &'static mut [u8] {
+		vec![0; size].leak()
+	}
+	pub fn read(_: u32, _: u32, _: *mut u8, _: usize) -> u32 {
+		0
+	}
 }
+#[cfg(not(target_arch = "wasm32"))]
+use whole::{keep, read};
 
 impl Pager {
 	pub fn missing(&self) -> Vec<Block> {
@@ -54,7 +65,7 @@ impl Pager {
 		let oldest = || pages.iter().min_by_key(|x| x.1.used.get()).map(|x| *x.0);
 		let b = match oldest().filter(|_| pages.len() >= KEPT) {
 			Some(old) => pages.remove(&old).unwrap().b,
-			None => crate::HEAP.keep(BLOCK),
+			None => keep(BLOCK),
 		};
 		let ok = read(id.file as u32, id.n, b.as_mut_ptr(), size) == 1;
 		if ok {

@@ -42,22 +42,6 @@ pub struct Suggestions {
 }
 
 impl App {
-	/// is_empty_word is true of words that say little on their own.
-	pub fn is_empty_word(&self, id: u32) -> bool {
-		self.ix.rec(id).is_none_or(|r| r.has(PRON | CONJ | NEG | PREP | POSTP) || ["olla", "jokin", "joku"].contains(&r.lemma))
-	}
-
-	fn lemmas(&self, word: &str) -> Vec<Cow<'static, str>> {
-		let found = self.ix.analyse(word);
-		if found.iter().any(|a| self.is_empty_word(a.id)) {
-			return Vec::new();
-		}
-		let mut out: Vec<_> = found.iter().filter_map(|a| self.ix.rec(a.id)).map(|r| norm(r.lemma)).collect();
-		sort(&mut out, |a, b| a.cmp(b));
-		out.dedup();
-		out
-	}
-
 	/// meanings gives the lemmas of a word that the meanings of sayings have.
 	fn meanings(&self, lemmas: &[Cow<str>]) -> Vec<usize> {
 		lemmas.iter().filter_map(|l| self.words.meaning(l)).collect()
@@ -97,7 +81,7 @@ impl App {
 
 	fn has_synonyms(&self, word: &str) -> bool {
 		let key = norm(word);
-		self.ix.analyse(word).iter().filter(|a| !self.is_empty_word(a.id)).any(|a| {
+		self.ix.analyse(word).iter().filter(|a| !self.ix.is_empty_word(a.id)).any(|a| {
 			let Some(r) = self.ix.rec(a.id) else { return false };
 			let own = norm(r.lemma);
 			self.words.synonyms(a.id).iter().any(|s| norm(s) != own && self.swaps_of(s, r.pos, a, &key).next().is_some())
@@ -107,7 +91,7 @@ impl App {
 	fn readings(&self, word: &str) -> Vec<Reading> {
 		let key = norm(word);
 		let mut out: Vec<Reading> = Vec::new();
-		for a in self.ix.analyse(word).iter().filter(|a| !self.is_empty_word(a.id)) {
+		for a in self.ix.analyse(word).iter().filter(|a| !self.ix.is_empty_word(a.id)) {
 			let Some(r) = self.ix.rec(a.id) else { continue };
 			let mut synonyms: Vec<Synonym> = Vec::new();
 			for lemma in self.words.synonyms(a.id) {
@@ -164,7 +148,7 @@ impl App {
 				.iter()
 				.map(|&(a, b)| {
 					let w = &sentence[a..b];
-					known.entry(w).or_insert_with(|| (self.has_synonyms(w), self.meanings(&self.lemmas(w)).into())).clone()
+					known.entry(w).or_insert_with(|| (self.has_synonyms(w), self.meanings(&self.ix.lemmas(w)).into())).clone()
 				})
 				.collect();
 			let all: Vec<usize> = found.iter().flat_map(|f| f.1.iter().copied()).collect();
@@ -185,8 +169,8 @@ impl App {
 
 	/// suggest gives what could stand for a word of a sentence.
 	pub fn suggest(&self, sentence: &str, word: &str) -> Got<Suggestions> {
-		let bags: Vec<_> = words(sentence).into_iter().map(|(a, b)| self.lemmas(&sentence[a..b])).collect();
-		let own = self.lemmas(word);
+		let bags: Vec<_> = words(sentence).into_iter().map(|(a, b)| self.ix.lemmas(&sentence[a..b])).collect();
+		let own = self.ix.lemmas(word);
 		let readings = self.readings(word);
 		let near: Vec<_> = bags.iter().flat_map(|b| self.meanings(b)).collect();
 		let meant = self.meaning_of(&self.meanings(&own), &near);
@@ -204,7 +188,7 @@ impl App {
 					if let Some(&near) = known.get(&**w) {
 						return near;
 					}
-					let near = self.lemmas(w).iter().any(|l| around.contains(l));
+					let near = self.ix.lemmas(w).iter().any(|l| around.contains(l));
 					known.insert(w.to_string(), near);
 					near
 				})
@@ -215,10 +199,5 @@ impl App {
 		let of = |is: Vec<usize>| is.into_iter().map(|i| self.words.saying(i)).collect();
 		let examples = found.into_iter().take(MOST_EXAMPLES).map(|x| x.1).collect();
 		Ok(Suggestions { readings, meant: of(meant), sayings: of(sayings), examples })
-	}
-
-	/// pos_of gives all that a lemma can be.
-	pub fn pos_of(&self, lemma: &str) -> u16 {
-		self.ix.by_lemma(lemma).into_iter().filter_map(|id| self.ix.rec(id)).fold(0, |p, r| p | r.pos)
 	}
 }

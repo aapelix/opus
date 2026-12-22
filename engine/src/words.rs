@@ -1,4 +1,4 @@
-//! Reads words.bin, which EngineWords in internal/app/engine.go writes.
+//! Reads words.bin, which sana/src/words.rs writes.
 
 use crate::data::{Data, Reader};
 use crate::dict::Index;
@@ -119,7 +119,6 @@ impl Words {
 
 	/// suggest gives the entries whose lemmas start with q, best first.
 	pub fn suggest(&self, ix: &Index, q: &str) -> Vec<u32> {
-		const MOST: usize = 8;
 		let q = norm(q);
 		if runes(&q) < 2 {
 			return Vec::new();
@@ -127,15 +126,21 @@ impl Words {
 		if let Some((_, mut r)) = self.d.find(self.part(TOP), &q) {
 			return r.nums().into_iter().map(|id| id as u32).collect();
 		}
-		let mut found = Vec::new();
-		ix.complete(&q, &mut |key, id| {
-			let same = (id..).take_while(|&id| ix.rec(id).is_some_and(|r| norm(r.lemma) == key));
-			let weight = same.map(|id| self.weight(id)).max().unwrap_or(0);
-			found.push((key != q, u16::MAX - weight, runes(key), key.to_string(), id));
-		});
-		sort(&mut found, |a, b| a.cmp(b));
-		found.into_iter().take(MOST).map(|x| x.4).collect()
+		best(ix, &q, |id| self.weight(id))
 	}
+}
+
+/// best gives the entries whose lemmas start with q, those of most weight
+/// first.
+pub fn best(ix: &Index, q: &str, weight: impl Fn(u32) -> u16) -> Vec<u32> {
+	const MOST: usize = 8;
+	let mut found = Vec::new();
+	ix.complete(q, &mut |key, id| {
+		let same = (id..).take_while(|&id| ix.rec(id).is_some_and(|r| norm(r.lemma) == key));
+		found.push((key != q, u16::MAX - same.map(&weight).max().unwrap_or(0), runes(key), key.to_string(), id));
+	});
+	sort(&mut found, |a, b| a.cmp(b));
+	found.into_iter().take(MOST).map(|x| x.4).collect()
 }
 
 impl Saying {

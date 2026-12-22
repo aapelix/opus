@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use crate::App;
-use crate::dict::{Analysis, splits};
+use crate::dict::Analysis;
 use crate::morph::*;
 use crate::text::*;
 use crate::words::{Idiom, Lexicon, Way};
@@ -254,7 +254,7 @@ impl App {
 		if let Some(f) = to_be(&norm(word)) {
 			return Some(("olla".into(), vec![Analysis { id: 0, tags: vec![tag(f)], endings: Endings::default() }]));
 		}
-		if found.iter().any(|a| self.is_empty_word(a.id)) {
+		if found.iter().any(|a| self.ix.is_empty_word(a.id)) {
 			return None;
 		}
 		let rare = |t: &Tag| t.form == INS_PL || t.case == INS_PL || t.form.potential();
@@ -276,35 +276,10 @@ impl App {
 		Some((lemma, common.into_iter().map(|x| x.0.clone()).collect()))
 	}
 
-	/// split takes a word missing from the dictionary apart, if its end is a
-	/// noun or adjective.
-	fn split<'a>(&self, w: &'a str) -> (&'a str, &'a str) {
-		if self.pos_of(w) != 0 {
-			return ("", w);
-		}
-		splits(w).find(|(a, b)| a.len() > 2 && b.len() > 3 && self.pos_of(b) & (SUBST | ADJ) != 0).unwrap_or(("", w))
-	}
-
-	/// in_person turns "itsensä" to "itseni".
-	fn in_person(&self, w: &str, possessive: &'static str) -> Option<String> {
-		if let Some(verb) = w.strip_suffix("kseen")
-			&& self.ix.analyse(verb).iter().any(|a| a.is(INF1))
-		{
-			return Some([verb, "kse", possessive].concat());
-		}
-		if self.ix.analyse(w).iter().any(|a| a.endings.possessive.is_empty()) {
-			return None;
-		}
-		let found = self.ix.analyse_possessive(w, "");
-		let a = found.iter().find(|a| a.endings.possessive == "nsa")?;
-		let all = self.ix.all_forms(a.id);
-		spell(&all, a.tags[0], all.first(a.tags[0])?, Endings { possessive, ..a.endings })
-	}
-
 	/// agree puts an adjective, or what is used as one, in the form of a.
 	pub fn agree(&self, w: &str, a: &Analysis) -> Option<String> {
 		let c = a.tags.first()?.form;
-		let pos = self.pos_of(w);
+		let pos = self.ix.pos_of(w);
 		if pos & (ADJ | PRON) != 0 {
 			return self.inflect(w, pos & (ADJ | PRON), a).into_iter().next();
 		}
@@ -406,13 +381,13 @@ impl App {
 					self.objects(&mut p, object_case(form, not.is_some()));
 				}
 				for k in 2..p.len() {
-					if p[k - 1] == "ja" && self.pos_of(&p[k]) & VERB != 0 {
+					if p[k - 1] == "ja" && self.ix.pos_of(&p[k]) & VERB != 0 {
 						p[k] = as_verb(&p[k])?;
 					}
 				}
 				if let Some(own) = owner(form, not) {
 					for w in &mut p[1..] {
-						*w = self.in_person(w, own).unwrap_or_else(|| core::mem::take(w));
+						*w = self.ix.in_person(w, own).unwrap_or_else(|| core::mem::take(w));
 					}
 				}
 			}
@@ -445,15 +420,15 @@ impl App {
 		if n > 0 && !a.endings.possessive.is_empty() && a.tags.len() > 1 {
 			return None;
 		}
-		let (start, base) = self.split(&p[n]);
-		let v = if self.pos_of(base) & SUBST == 0 { self.agree(base, a) } else { self.inflect(base, SUBST, a).into_iter().next() };
+		let (start, base) = self.ix.split(&p[n]);
+		let v = if self.ix.pos_of(base) & SUBST == 0 { self.agree(base, a) } else { self.inflect(base, SUBST, a).into_iter().next() };
 		p[n] = [start, &v?].concat();
 		let bare = Analysis { endings: Endings::default(), ..a.clone() };
 		for w in p[..n].iter_mut().rev() {
 			let (mut start, mut base) = ("", w.as_str());
 			let mut s = self.agree(base, &bare);
 			if s.is_none() {
-				(start, base) = self.split(w);
+				(start, base) = self.ix.split(w);
 				s = self.agree(base, &bare);
 			}
 			match s {
@@ -540,13 +515,13 @@ impl App {
 			}
 		}
 		let adverb = |k: usize| at.found[k].iter().any(|a| self.ix.rec(a.id).is_some_and(|r| r.has(ADV)));
-		Some(Sense { adjective: self.pos_of(&lemma) & ADJ != 0, after_adverb: at.before().is_some_and(adverb), lemma, readings, context })
+		Some(Sense { adjective: self.ix.pos_of(&lemma) & ADJ != 0, after_adverb: at.before().is_some_and(adverb), lemma, readings, context })
 	}
 
 	/// tied reports whether a verb belongs with a word that follows, as in
 	/// "ottaa huomioon".
 	fn tied(&self, at: &At, lemma: &str) -> bool {
-		let rows = include_str!("../../internal/thesaurus/wrong.txt").lines();
+		let rows = include_str!("../text/wrong.txt").lines();
 		let Some(with) = rows.rev().filter_map(|l| l.split_once(' ')).find(|r| r.0 == lemma) else { return false };
 		(at.k + 1..at.clause().1).any(|j| with.1.split_whitespace().any(|w| w == norm(at.word(j))))
 	}

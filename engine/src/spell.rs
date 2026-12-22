@@ -5,7 +5,7 @@ use crate::dict::{Map, possessive_stems};
 use crate::morph::vowel;
 use crate::text::*;
 
-/// Issue is a part of a text that seems wrong; internal/spell tells the kinds.
+/// Issue is a part of a text that seems wrong.
 pub struct Issue {
 	pub start: usize,
 	pub end: usize,
@@ -345,4 +345,62 @@ fn touching(c: Option<char>, beyond: Option<char>) -> bool {
 
 fn is_digit(c: char) -> bool {
 	c.is_ascii_digit() || !c.is_ascii() && c.is_numeric()
+}
+
+#[cfg(test)]
+mod tests {
+	#[test]
+	fn cost() {
+		for (a, b, want) in
+			[("kissa", "kissa", 0), ("kisa", "kissa", 1), ("paiva", "päivä", 2), ("ksisa", "kissa", 2), ("talo", "kalo", 2), ("", "ab", 4)]
+		{
+			assert_eq!(super::cost(a, b), want, "{a} {b}");
+		}
+	}
+
+	#[test]
+	fn accents() {
+		assert!(super::accents("paiva").contains(&"päivä".into()));
+		assert!(super::accents("kissin").is_empty());
+	}
+
+	#[test]
+	fn sentence_start() {
+		for (before, want) in [("", true), ("Hei. ", true), ("Hän sanoi: \"", true), ("rivi\n- ", true), ("ja ", false), ("(ja) ", false)] {
+			assert_eq!(super::sentence_start(before), want, "{before:?}");
+		}
+	}
+
+	#[test]
+	fn glued() {
+		for (text, want) in [
+			("(sana)", false),
+			("'sana'", false),
+			("x sana. Y", false),
+			("esimerkki.sana", true),
+			("sana@posti.fi", true),
+			("https://sana.fi/polku", true),
+			("show'sana", true),
+			("12sana", true),
+			("sana- ja", true),
+		] {
+			let at = text.find("sana").unwrap();
+			assert_eq!(super::glued(text, at, at + 4), want, "{text}");
+		}
+	}
+
+	#[test]
+	fn variants() {
+		for (w, want) in [
+			("kielten", "kielien"),
+			("ollessaan", "ollessa"),
+			("käytetä", "käytetään"),
+			("joitain", "joitakin"),
+			("voittaakseen", "voittaa"),
+			("romaaneja", "romaaneita"),
+			("talokin", "talo"),
+		] {
+			assert!(super::variants(w).contains(&want.into()), "{w}");
+		}
+	}
 }
