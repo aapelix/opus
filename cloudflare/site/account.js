@@ -39,6 +39,7 @@ export class Accounts extends DurableObject {
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS marks (user TEXT NOT NULL, kind TEXT NOT NULL, word TEXT NOT NULL, at INTEGER NOT NULL, gone INTEGER NOT NULL, seq INTEGER NOT NULL, PRIMARY KEY (user, kind, word))`);
 		this.sql.exec("CREATE INDEX IF NOT EXISTS marks_by_seq ON marks (user, seq)");
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS cleared (user TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, kind))`);
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS games (day INTEGER NOT NULL, user TEXT NOT NULL, moves TEXT NOT NULL, PRIMARY KEY (day, user))`);
 		for (const column of ["customer TEXT", "subscription TEXT", "status TEXT", "paid_end INTEGER", "seq INTEGER NOT NULL DEFAULT 0"]) {
 			try {
 				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
@@ -174,6 +175,21 @@ export class Accounts extends DurableObject {
 		});
 	}
 
+	// play keeps the moves a user has made in a day's game. Moves can only be
+	// added, so each account has one try on all its devices. It gives back the
+	// moves that count, or null if the user is gone.
+	play(user, day, moves) {
+		return this.ctx.storage.transactionSync(() => {
+			if (!this.one("SELECT 1 FROM users WHERE id = ?", user)) return null;
+			this.sql.exec("DELETE FROM games WHERE day < ?", day - 1);
+			const row = this.one("SELECT moves FROM games WHERE day = ? AND user = ?", day, user);
+			const was = row ? JSON.parse(row.moves) : [];
+			if (moves.length <= was.length || was.some((m, i) => m !== moves[i])) return was;
+			this.sql.exec("INSERT INTO games (day, user, moves) VALUES (?, ?, ?) ON CONFLICT (day, user) DO UPDATE SET moves = excluded.moves", day, user, JSON.stringify(moves));
+			return moves;
+		});
+	}
+
 	end(session, everywhere) {
 		if (everywhere) this.sql.exec("DELETE FROM sessions WHERE user = (SELECT user FROM sessions WHERE id = ?)", session);
 		else this.sql.exec("DELETE FROM sessions WHERE id = ?", session);
@@ -187,6 +203,7 @@ export class Accounts extends DurableObject {
 			this.sql.exec("DELETE FROM logins WHERE email = ?", user.email);
 			this.sql.exec("DELETE FROM marks WHERE user = ?", user.id);
 			this.sql.exec("DELETE FROM cleared WHERE user = ?", user.id);
+			this.sql.exec("DELETE FROM games WHERE user = ?", user.id);
 			this.sql.exec("DELETE FROM users WHERE id = ?", user.id);
 		});
 	}

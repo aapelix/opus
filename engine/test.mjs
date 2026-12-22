@@ -266,3 +266,29 @@ test("words have a page and are listed", () => {
 	assert.match(page("tilastot"), /saippuakauppias/);
 	assert.match(read("site/_/page/sitemap-0.xml").toString(), /<loc>https:\/\/site\.invalid\/w\//);
 });
+
+test("every day has a game that can be won", () => {
+	const { days } = JSON.parse(read("shell.json"));
+	const games = Array.from({ length: days }, (_, i) => JSON.parse(read(`site/_/game/${i}`)));
+	const sorted = (s) => [...s].sort().join("");
+	const ways = {
+		guess: ({ word }) => assert.match(word, /^[a-zåäö]{4,8}$/),
+		hive({ word, words, rare = [] }) {
+			assert.equal(new Set(word).size, 7);
+			assert.ok(words.length >= 12 && words.some((w) => new Set(w).size === 7));
+			for (const w of [...words, ...rare]) assert.ok(w.length >= 4 && w.includes(word[0]) && [...w].every((c) => word.includes(c)), w);
+		},
+		rounds({ title, rounds }) {
+			assert.ok(rounds.length >= 3, title);
+			for (const { ask, note, options, tiles, answers } of rounds) {
+				assert.ok((ask || note) && answers.length && answers.every(Boolean), title);
+				if (options) assert.ok(new Set(options).size === 4 && options.includes(answers[0]), ask);
+				if (tiles) assert.ok(answers.every((a) => sorted(tiles.join("")) === sorted(a.replaceAll(" ", ""))), answers[0]);
+				if (title === "Muuta potentiaaliin") assert.ok(answers.every((a) => a !== ask && /n[eu]|ll[eu]|rr[eu]|ss[eu]|liene/.test(a)), answers[0]);
+			}
+		}
+	};
+	games.forEach((g) => ways[g.way](g));
+	assert.equal(new Set(games.map((g) => g.title)).size, 11);
+	games.forEach((g, i) => assert.notEqual(g.title, games[(i + 1) % days].title));
+});

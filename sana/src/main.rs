@@ -2,6 +2,7 @@ mod browse;
 mod etym;
 mod examples;
 mod files;
+mod game;
 mod harvest;
 mod lexicon;
 mod numbers;

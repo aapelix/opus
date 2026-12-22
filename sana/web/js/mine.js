@@ -6,6 +6,7 @@
 // in the account since the account's count seq it last saw.
 const MINE = "sana-omat";
 const SIGNED = "sana-tili";
+const GAME = "sana-pahkina"; // as in game.js
 const NO_HISTORY = "sana-ei-historiaa";
 const KINDS = ["saved", "history"];
 const MOST = { saved: 5000, history: 200 };
@@ -201,10 +202,28 @@ function sync() {
 	return syncing;
 }
 
+// moveGame puts the moves of the day's game that are only in this browser in
+// the account, and tells if none are left to lose.
+async function moveGame() {
+	try {
+		const body = localStorage.getItem(GAME);
+		if (!body) return true;
+		const res = await fetch("/api/pahkina", { method: "POST", headers: { "Content-Type": "application/json" }, body });
+		// They may also be of an old day or of someone else.
+		const done = res.ok || res.status === 400 || res.status === 409;
+		if (done && localStorage.getItem(GAME) === body) localStorage.removeItem(GAME);
+		return done;
+	} catch (error) {
+		console.error("Could not save the game.", error);
+		return false;
+	}
+}
+
 function forget() {
 	flag(SIGNED, false);
 	try {
 		localStorage.removeItem(MINE);
+		localStorage.removeItem(GAME);
 	} catch {}
 	dispatchEvent(new Event("mine"));
 }
@@ -253,8 +272,8 @@ function recent() {
 	open(rows.length > 0);
 }
 
-// leaving keeps the words of an account from staying in a browser that signs
-// out of it, once they are safe in the account.
+// leaving keeps the words and the game of an account from staying in a browser
+// that signs out of it, once they are safe in the account.
 function leaving(form, first) {
 	form?.addEventListener("submit", async (e) => {
 		if (form.dataset.sent) return;
@@ -286,10 +305,11 @@ function start() {
 		if (account && !signedIn()) {
 			flag(SIGNED, true);
 			sync();
+			moveGame();
 		} else if (!account) flag(SIGNED, false);
 		leaving($("#leave"), async () => {
 			const s = load();
-			return !s.due || (await sync());
+			return (!s.due || (await sync())) && (await moveGame());
 		});
 		leaving($("#remove"), async () => true);
 	}

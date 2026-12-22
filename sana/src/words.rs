@@ -162,7 +162,7 @@ fn rude(s: &str) -> bool {
 	PARTS.iter().any(|p| s.contains(p)) || ["kus", "piru"].iter().any(|p| s.match_indices(p).any(|x| starts(x.0)))
 }
 
-fn is_slot(ix: &Index, w: &str) -> bool {
+pub fn is_slot(ix: &Index, w: &str) -> bool {
 	const SLOTS: [&str; 12] = ["joku", "jokin", "jku", "jkin", "jk", "jnk", "jnkn", "jtk", "jstk", "jkn", "tms", "esim"];
 	const STARTS: [&str; 10] = ["jokin", "joku", "jonk", "jota", "jost", "joss", "joll", "jolt", "johon", "joksi"];
 	SLOTS.contains(&w)

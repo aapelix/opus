@@ -6,6 +6,7 @@ import { translation } from "./translate.js";
 import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
+import { game } from "./game.js";
 
 export { Budget } from "./ai.js";
 export { Accounts } from "./account.js";
@@ -23,6 +24,7 @@ const pages = {
 	"/kaannos": "kaannos",
 	"/oikoluku": "oikoluku",
 	"/omat": "omat",
+	"/pahkina": "pahkina",
 	"/sanat": "sanat",
 	"/tilastot": "tilastot"
 };
@@ -163,6 +165,7 @@ async function route(request, env) {
 	if (path === "/api/ai") return ai.usage(request, env);
 	if (path === "/api/stripe") return webhook(request, env);
 	if (path === "/api/omat") return own(request, env);
+	if (path === "/api/pahkina") return game(request, env, read);
 	if (path.startsWith("/tili")) {
 		const answer = await account(request, env, url);
 		if (answer) return answer;
