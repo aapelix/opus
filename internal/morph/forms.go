@@ -218,81 +218,11 @@ func pick(back bool, a, b rune) rune {
 	return b
 }
 
-const verbTable = `52|~1|1V|1|~1i|1i|1i|1nUt|~1tAAn|~1tt|1|1essA
-53|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
-54|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
-55|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
-56|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
-57|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
-58|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
-59|~1|1V|1|3si|3si|2i|1nUt|~1tAAn|~1tt|1|2iessA
-60|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
-61|~1|1V|1|~1|1|1|1nUt|~1tAAn|~1tt|1|1essA
-62|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
-63|2|2|2|3i|3i|3i|2nUt|0An|2t|2|1essA
-64|2|2|2|$2i|$2i|$2i|2nUt|0An|2t|2|1essA
-65|2|2|2|3vi|3vi|3vi|2nUt|0An|2t|2|1essA
-66|^2e|^2eV|^2e|^2i|^2i|^2i|2sUt|1AAn|1|2|1essA
-67|^2e|^2eV|^2e|^2i|^2i|^2i|1Ut|1AAn|2t|2|1essA
-68|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
-69|1se|1seV|1se|1si|1si|1si|2nnUt|1AAn|1t|1|1essA
-70|3kse|3kseV|3kse|3ksi|3ksi|3ksi|2sUt|1AAn|1|2|1essA
-71|3e|3keV|3ke|3i|3ki|3ki|2nUt|1AAn|2t|2|1essA
-72|^2ne|^2neV|^2ne|^2ni|^2ni|^2ni|2nnUt|1AAn|1t|1|1essA
-73|^2A|^2A|^2A|^2si|^2si|^2i|2nnUt|1AAn|1t|1|1essA
-74|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
-75|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
-76|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA`
+//go:embed verbs.txt
+var verbTable string
 
-const nounTable = `1|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
-2|0|~0|0A|=|0i|~0i|0jen,0iden,0itten|0jA,0itA|0ihin
-3|0|~0|0tA|=|0i|~0i|0iden,0itten|0itA|0ihin
-4|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
-5|0|~0|0A|=|1ei|~1ei|0en|1ejA|1eihin
-6|0|~0|0A|=|1ei|~1ei|1eiden,1eitten,0en|1eitA|1eihin
-7|1e|~1e|1eA|=|0|~0|0en|0A|0in
-8|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
-9|0|~0|0A|=|1oi|~1oi|1ojen|1oja|1oihin
-10|0|~0|0A|=|1i|~1i|1ien|1iA|1iin
-11|0|0|0A|=|1i,1Oi|1i,1Oi|1ien,1Oiden,1Oitten|1iA,1OitA|1iin,1Oihin
-12|0|~0|0A|=|1Oi|~1Oi|1Oiden,1Oitten|1OitA|1Oihin
-13|0|~0|0A|=|1Oi|~1Oi|1Ojen|1OjA|1Oihin
-14|0|~0|0A|=|1Oi|~1Oi|~1Oiden,~1Oitten|~1OitA|~1Oihin
-15|0|0|0A|=|2ei|2ei|2eiden,2eitten|2eitA|2eisiin,2eihin
-16|1A|~1A|1AA|=|0|~0|0en|0A|0in
-17|0|0|0tA|0seen|1i|1i|1iden,1itten|1itA|1isiin
-18|0|0|0tA|0hVn|1i|1i|1iden,1itten|1itA|1ihin
-19|0|0|0tA|0hVn|$0i|$0i|$0iden,$0itten|$0itA|$0ihin
-20|0|0|0tA|0seen|1i|1i|1iden,1itten|1itA|1isiin
-21|0|0|0ta|0hen|0i|0i|0iden,0itten|0ita|0ihin
-22|0'|0'|0'ta|0'hen|0'i|0'i|0'iden,0'itten|0'ita|0'ihin
-23|1e|1e|1tA|=|0|0|0en|0A|0in
-24|1e|1e|1tA|=|0|0|0en|0A|0in
-25|1e|~1e|1eA|=|0|~0|0en|0A|0in
-26|1e|1e|1tA|=|0|0|0en|0A|0in
-27|2te|2de|2ttA|=|0|0|0en|0A|0in
-28|2te|2ne|2ttA|=|0|0|0en|0A|0in
-29|1e|1e|3stA|=|0|0|0en,3sten|0A|0in
-30|1e|1e|3stA|=|0|0|0en|0A|0in
-31|3hte|3hde|3htA|=|0|0|0en|0A|0in
-32|^0e|^0e|0tA|=|^0i|^0i|0ten,^0ien|^0iA|^0iin
-33|^1me|^1me|0tA|=|^1mi|^1mi|^1mien,0ten|^1miA|^1miin
-34|^2OmA|^2OmA|0tA|=|^2Omi|^2Omi|^2Omien|^2OmiA|^2Omiin
-35|^2imA|^2imA|0tA|=|^2imi|^2imi|^2imien|^2imiA|^2imiin
-36|2impA|2immA|0tA|=|2impi|2immi|2impien|2impiA|2impiin
-37|2empA|2emmA|0tA|=|2empi|2emmi|2empien|2empiA|2empiin
-38|3se|3se|3stA|=|3si|3si|3sten,3sien|3siA|3siin
-39|1kse|1kse|0tA|=|1ksi|1ksi|0ten,1ksien|1ksiA|1ksiin
-40|1te|1de|1ttA|=|1ksi|1ksi|1ksien|1ksiA|1ksiin
-41|^1V|^1V|0tA|^1Vseen|^1i|^1i|^1iden,^1itten,0ten|^1itA|^1isiin
-42|1he|1he|0tA|=|1hi|1hi|0ten,1hien|1hiA|1hiin
-43|^1e|^1e|0tA|=|^1i|^1i|^1iden,^1itten|^1itA|^1isiin
-44|2AA|2AA|0tA|2AAseen|2Ai|2Ai|2Aiden,2Aitten|2AitA|2Aisiin
-45|2ante|2anne|1ttA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
-46|2ante|2anne|0tA|=|2ansi|2ansi|2ansien|2ansiA|2ansiin
-47|2ee|2ee|0tA|2eeseen|2ei|2ei|2eiden,2eitten|2eitA|2eisiin
-48|^0e|^0e|0ttA|^0eseen|^0i|^0i|^0iden,^0itten|^0itA|^0isiin
-49|^0e|^0e|0tA|=|^0i|^0i|^0ien,0ten|^0iA|^0iin`
+//go:embed nouns.txt
+var nounTable string
 
 type verbT struct {
 	pw, p3, a, iw, is, cs, nu, pp, x, ik, i2 Tr
@@ -312,7 +242,7 @@ type Tables struct {
 
 func NewTables() *Tables {
 	t := &Tables{}
-	for _, row := range strings.Split(nounTable, "\n") {
+	for _, row := range strings.Split(strings.TrimSpace(nounTable), "\n") {
 		c := strings.Split(row, "|")
 		tn, _ := strconv.Atoi(c[0])
 		n := &nounT{
@@ -324,7 +254,7 @@ func NewTables() *Tables {
 		}
 		t.nouns[tn] = n
 	}
-	for _, row := range strings.Split(verbTable, "\n") {
+	for _, row := range strings.Split(strings.TrimSpace(verbTable), "\n") {
 		c := strings.Split(row, "|")
 		tn, _ := strconv.Atoi(c[0])
 		t.verbs[tn] = &verbT{
@@ -471,18 +401,8 @@ var (
 	pl   = []string{"nom.pl", "gen.pl", "par.pl", "ess.pl", "tra.pl", "ine.pl", "ela.pl", "ill.pl", "ade.pl", "abl.pl", "all.pl", "abe.pl"}
 )
 
-const pronounTable = `minä|minä minun minua minuna minuksi minussa minusta minuun minulla minulta minulle minutta||minut|
-sinä|sinä sinun sinua sinuna sinuksi sinussa sinusta sinuun sinulla sinulta sinulle sinutta||sinut|
-hän|hän hänen häntä hänenä häneksi hänessä hänestä häneen hänellä häneltä hänelle hänettä||hänet|
-me|me meidän meitä meinä meiksi meissä meistä meihin meillä meiltä meille meittä||meidät|
-te|te teidän teitä teinä teiksi teissä teistä teihin teillä teiltä teille teittä||teidät|
-he|he heidän heitä heinä heiksi heissä heistä heihin heillä heiltä heille heittä||heidät|
-tämä|tämä tämän tätä tänä täksi tässä tästä tähän tällä tältä tälle tämättä|nämä näiden/näitten näitä näinä näiksi näissä näistä näihin näillä näiltä näille näittä||
-tuo|tuo tuon tuota tuona tuoksi tuossa tuosta tuohon tuolla tuolta tuolle tuotta|nuo noiden/noitten noita noina noiksi noissa noista noihin noilla noilta noille noitta||
-se|se sen sitä sinä siksi siinä siitä siihen sillä siltä sille sittä|ne niiden/niitten niitä niinä niiksi niissä niistä niihin niillä niiltä niille niittä||
-kuka|kuka kenen ketä kenenä keneksi kenessä kenestä keneen kenellä keneltä kenelle kenettä|ketkä keiden/keitten keitä keinä keiksi keissä keistä keihin keillä keiltä keille keittä|kenet|
-mikä|mikä minkä mitä minä miksi missä mistä mihin millä miltä mille mittä|mitkä - mitä - - - - - - - - -||
-joka|joka jonka jota jona joksi jossa josta johon jolla jolta jolle jotta|jotka joiden/joitten joita joina joiksi joissa joista joihin joilla joilta joille joitta||`
+//go:embed pronouns.txt
+var pronounTable string
 
 func pronoun(lemma string, out Out) Out {
 	for _, line := range strings.Split(pronounTable, "\n") {
