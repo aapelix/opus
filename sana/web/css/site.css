@@ -682,7 +682,7 @@
 		transition: transform 250ms var(--ease);
 	}
 
-	#menu a[aria-current="page"]::after {
+	#menu :is(.tools, .more) a[aria-current="page"]::after {
 		transform: scaleX(1);
 	}
 
