@@ -1,13 +1,14 @@
 // The daily AI allowance, shared by every AI tool (see ai.js) and counted in
 // neurons, what Workers AI bills by. A signed-in user has FREE or PLUS
-// neurons a day; the account page and the terms say PLUS is four times FREE.
-// Everyone signed out shares a pool of ANYONE neurons, and all free users
-// together are held to FREE_ALL neurons so that sign-ups cannot run up the
-// bill. A Plus user has no shared cap.
+// neurons a day; the account page and the terms say PLUS is three times FREE.
+// Used up every day, PLUS costs about 1.20 € a month with VAT, which is about
+// what Stripe leaves of the price. Everyone signed out shares a pool of ANYONE
+// neurons, and all free users together are held to FREE_ALL neurons so that
+// sign-ups cannot run up the bill. A Plus user has no shared cap.
 export const ANYONE = 9500;
 export const FREE_ALL = 40_000;
 export const FREE = 1000;
-export const PLUS = 4000;
+export const PLUS = 3000;
 
 // LIVE are the subscription states that keep Plus on, until the paid period
 // and GRACE after it are over.
