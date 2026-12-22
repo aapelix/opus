@@ -1,64 +1,61 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
-BIN := bin/sana
+SENTENCES := scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences_raamattu.jsonl scripts/harvest/all.clean.jsonl
+SANA := cargo run --quiet --release --locked -p sana --
+WASM := wasm32-unknown-unknown
 WRANGLER := npx wrangler@4.173.1
-RUST := engine/target/wasm32-unknown-unknown/release/engine.wasm
-TEMPL := go run github.com/a-h/templ/cmd/templ@v0.3.1118
+ENGINE := -c cloudflare/engine/wrangler.jsonc
+SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: all sana html engine workers parity deploy derive run check test lexicon senses harvest sayings etym clean
+.PHONY: dist engine deploy run check test live answers lexicon senses harvest sayings etym clean
 
-all: derive
-
-sana: html
-	go build -trimpath -ldflags="-s -w" -o $(BIN) ./cmd/sana
-
-html:
-	$(TEMPL) generate -path internal/web
-
-derive: sana
-	$(BIN) derive data
+dist: engine
+	$(SANA) export data dist
 
 engine:
-	cd engine && cargo build --release --locked --target wasm32-unknown-unknown
+	cargo rustc --locked --lib -p engine --profile wasm --crate-type cdylib --target $(WASM)
+	mkdir -p dist
+	cp target/$(WASM)/wasm/engine.wasm dist/
 
-workers: derive engine
-	$(BIN) export data dist
-	cp $(RUST) dist/engine.wasm
+deploy: dist
+	$(WRANGLER) deploy $(ENGINE)
+	$(WRANGLER) deploy $(SITE)
 
-# parity checks that the live engine answers as the server does.
-parity: derive engine
-	$(BIN) export-engine data dist
-	cp $(RUST) dist/engine.wasm
-	node engine/parity.mjs $(BIN) data dist
+run: dist
+	$(WRANGLER) dev --local $(SITE) $(ENGINE)
 
-deploy: workers
-	$(WRANGLER) deploy -c cloudflare/engine/wrangler.jsonc
-	$(WRANGLER) deploy -c cloudflare/site/wrangler.jsonc
-
-run: all
-	$(BIN) serve data
-
-check: html
-	go vet ./...
-	cd engine && cargo fmt --check && cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
+check:
+	cargo fmt --check
+	cargo clippy --locked --all-targets -- -D warnings
+	cargo clippy --locked --lib -p engine --target $(WASM) -- -D warnings
+	for f in $$(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$$f" || exit 1; done
 
 test:
-	go test ./...
+	cargo test --locked
 
-lexicon: sana
-	$(BIN) build $(SOURCES) data
+# live tests the built engine and site with the real data.
+live: dist
+	node --test engine/test.mjs
 
-senses: sana
-	$(BIN) build-senses scripts/fiwikt.jsonl sources/old_senses.jsonl data
+# answers saves what the engine answers now as right.
+answers: dist
+	SAVE=1 node --test engine/test.mjs
 
-harvest: sana
-	$(BIN) harvest data scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences_raamattu.jsonl scripts/harvest/all.clean.jsonl data/examples.jsonl
+lexicon:
+	$(SANA) build $(SOURCES) data
 
-sayings: sana
-	$(BIN) add-sayings sources/sayings.jsonl data
+senses:
+	$(SANA) build-senses scripts/fiwikt.jsonl sources/old_senses.jsonl data
 
-etym: sana
+harvest:
+	$(SANA) harvest data $(SENTENCES) data/examples.jsonl
+
+sayings:
+	$(SANA) add-sayings sources/sayings.jsonl data
+
+etym:
 	python3 scripts/ses.py sources/ses/SES sources/ses/web/abbr.html sources/etym.jsonl
-	$(BIN) build-etym sources/etym.jsonl data
+	$(SANA) build-etym sources/etym.jsonl data
 
 clean:
-	rm -rf bin dist engine/target data/examples.bin data/browse.bin data/first.bin data/words.gob data/rhymes.gob data/stats.json data/sanat.txt
+	cargo clean
+	rm -rf dist

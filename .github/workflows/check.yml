@@ -13,49 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # check builds, vets and tests the code without the data, whose tests skip.
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - name: gofmt
-        run: |
-          out=$(gofmt -l cmd internal)
-          [ -z "$out" ] || { echo "$out"; exit 1; }
-      - name: templ output is up to date
-        run: make html && git diff --exit-code
-      - run: go vet ./...
-      - run: go test ./...
-      - name: engine
-        run: |
-          cd engine
-          cargo fmt --check
-          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
-      - name: js syntax
-        run: for f in $(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$f" || exit 1; done
+      - run: make check
+      - run: make test
 
-  # data runs every test against the real data. The data is in LFS; it is
-  # cached by its object ids, so a run downloads it only when it changes.
-  data:
+  # live tests with the real data. The data is in LFS; it is cached by its
+  # object ids, so a run downloads it only when it changes.
+  live:
     needs: check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
       - run: git lfs ls-files --long | cut -d ' ' -f1 | sort > .lfs-ids
       - uses: actions/cache@v6
         with:
           path: .git/lfs
           key: lfs-${{ hashFiles('.lfs-ids') }}
       - run: git lfs pull
-      - run: make derive
-      - run: go test ./...
-        env:
-          SANA_DATA: ${{ github.workspace }}/data
-      - name: the live engine answers as the server does
-        run: make parity
+      - run: make live
