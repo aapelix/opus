@@ -31,7 +31,6 @@ jobs:
       - run: go test ./...
       - name: engine
         run: |
-          rustup target add wasm32-unknown-unknown
           cd engine
           cargo fmt --check
           cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
@@ -59,4 +58,4 @@ jobs:
         env:
           SANA_DATA: ${{ github.workspace }}/data
       - name: the live engine answers as the server does
-        run: rustup target add wasm32-unknown-unknown && make parity
+        run: make parity
