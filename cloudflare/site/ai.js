@@ -107,14 +107,13 @@ export async function usage(request, env) {
 	return reply({ plus: Boolean(me.paid), used: share(await uses(env, me).used(), allowance(me)) });
 }
 
-// ask answers a POST for an AI tool. A task says who may use it (plus), turns
-// the body into a job with its text and cost (read), and lists the
-// models to try in turn (models); each model gives its system prompt for a
-// job and reads its answer into the reply, or into nothing to try the next.
+// ask answers a POST for an AI tool. A task turns the body into a job with
+// its text and cost (read), and lists the models to try in turn (models);
+// each model gives its system prompt for a job and reads its answer into the
+// reply, or into nothing to try the next.
 export async function ask(request, env, task) {
 	if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
 	const me = await whoever(request, env);
-	if (task.plus && !me?.paid) return reply({ error: "plus" }, 403);
 	const who = me ? `user:${me.id}` : (request.headers.get("CF-Connecting-IP") ?? "anyone");
 	if (!(await env.ASKS.limit({ key: who })).success) return reply({ error: "slow down" }, 429);
 	let body;

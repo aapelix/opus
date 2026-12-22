@@ -6,10 +6,29 @@ use crate::browse::Sort;
 use crate::data::Data;
 use crate::dict::{Index, Part};
 use crate::out::*;
-use crate::read::pos_names;
 use crate::text::{short, take};
 use crate::thesaurus::Suggestions;
 use crate::words::{Defs, Saying};
+
+const POS: [&str; 12] = [
+	"substantiivi",
+	"adjektiivi",
+	"verbi",
+	"adverbi",
+	"interjektio",
+	"pronomini",
+	"numeraali",
+	"konjunktio",
+	"prepositio",
+	"postpositio",
+	"lyhenne",
+	"kieltoverbi",
+];
+
+pub fn pos_names(pos: u16) -> String {
+	let names: Vec<_> = POS.iter().enumerate().filter(|(i, _)| pos >> i & 1 == 1).map(|x| *x.1).collect();
+	names.join(", ")
+}
 
 /// Pages are cut where the query and the content go; see sana/src/site.rs.
 pub struct Pages {

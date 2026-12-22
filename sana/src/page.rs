@@ -6,8 +6,7 @@ use engine::data::Data;
 use engine::dict::{Index, KOTUS, Rec, WIKT};
 use engine::morph::Spec;
 use engine::out::*;
-use engine::pages::{compound, link, source};
-use engine::read::pos_names;
+use engine::pages::{compound, link, pos_names, source};
 use engine::text::short;
 use engine::words::Defs;
 

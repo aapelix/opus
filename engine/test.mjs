@@ -59,7 +59,6 @@ function* asks() {
 	for (const [i, text] of lines.entries()) {
 		const typos = text.replace(/(\p{L}{3})(\p{L})/gu, (all, a, b, at) => (at % 5 ? all : a + b + b));
 		for (const [path, body] of [
-			["read", { text }],
 			["marks", { text }],
 			["spell", { text: typos }],
 			["alternatives", { sentence: text, word: text.split(" ")[i % 3] ?? "" }],
@@ -68,7 +67,7 @@ function* asks() {
 			yield ["POST", `/api/${path}`, JSON.stringify(body)];
 	}
 	for (const body of ["", "{", "[]", '{"text":1}', '{"text":"a","x":2}', '{"text":"\\ud800"}', JSON.stringify({ text: "ä".repeat(10_001) })])
-		for (const path of ["read", "funny"]) yield ["POST", `/api/${path}`, body];
+		yield ["POST", "/api/funny", body];
 	yield ["GET", "/api/nothing"];
 }
 
@@ -103,7 +102,7 @@ test("text is escaped", () => {
 test("long text is refused", () => {
 	const long = "ä".repeat(10_000);
 	for (const [text, want] of [[long, 200], [`a${long}`, 413], ["a".repeat(1 << 20), 413]])
-		for (const path of ["read", "spell", "marks"]) assert.equal(ask("POST", `/api/${path}`, JSON.stringify({ text })).status, want);
+		for (const path of ["spell", "marks"]) assert.equal(ask("POST", `/api/${path}`, JSON.stringify({ text })).status, want);
 });
 
 test("common words are suggested first", () => {

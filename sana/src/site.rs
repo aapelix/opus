@@ -38,7 +38,7 @@ const HEADERS: &str = "/a/*
 ";
 
 /// BUNDLES are the styles and scripts, each joined from files in web/.
-const BUNDLES: [(&str, &[&str]); 21] = [
+const BUNDLES: [(&str, &[&str]); 19] = [
 	("site.css", &["site"]),
 	("site.js", &["base", "mine", "track"]),
 	("home.js", &["track"]),
@@ -50,8 +50,6 @@ const BUNDLES: [(&str, &[&str]); 21] = [
 	("manual.js", &["write", "manual"]),
 	("translate.css", &["write", "translate"]),
 	("translate.js", &["write", "ai", "translate"]),
-	("read.css", &["write", "read"]),
-	("read.js", &["write", "ai", "read"]),
 	("spell.css", &["write", "manual", "spell"]),
 	("spell.js", &["write", "spell"]),
 	("omat.css", &["omat"]),
@@ -473,7 +471,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let stats = numbers::slots(&Stats::build(&modern, &ex));
 	let stats: Vec<_> = stats.iter().map(|(k, v)| (*k, &**v)).collect();
 	let page = |name: &str, s: String| site.write(&format!("_/page/{name}"), s.as_bytes());
-	for name in ["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "kaannos", "lukija", "oikoluku", "omat"] {
+	for name in ["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "kaannos", "oikoluku", "omat"] {
 		page(name, pages.page(name, &[])?)?;
 	}
 	page("tilastot", pages.page("tilastot", &stats)?)?;

@@ -15,7 +15,6 @@ mod lines;
 pub mod morph;
 pub mod out;
 pub mod pages;
-pub mod read;
 mod scene;
 mod spell;
 mod tell;
@@ -128,7 +127,7 @@ impl App {
 
 	fn post(&self, path: &str, body: &str) -> Got<Answer> {
 		let fields: &[&str] = match path {
-			"/api/marks" | "/api/read" | "/api/spell" => &["text"],
+			"/api/marks" | "/api/spell" => &["text"],
 			"/api/funny" => &["text", "seed", "seen", "amount", "tone", "rude"],
 			"/api/alternatives" => &["sentence", "word"],
 			_ => return Ok(self.missing()),
@@ -156,7 +155,6 @@ impl App {
 				list(s, &i.fixes, |s, f| json(s, f));
 				s.push('}');
 			}),
-			"/api/read" => s = self.read(&q.text),
 			"/api/funny" => {
 				let (pieces, told) = tell::tell(self, &q);
 				s.push_str("{\"pieces\":");

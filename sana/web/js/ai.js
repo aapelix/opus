@@ -21,14 +21,13 @@ async function countAI() {
 
 const tili = (text) => Object.assign(document.createElement("a"), { href: "/tili", textContent: text });
 
-// refused tells in where why the server would not answer an AI request, and
-// says whether it did.
-function refused(told, where = status) {
-	if (told?.error === "plus") where.replaceChildren("Tämä kuuluu ", tili("Plussaan"), ".");
-	else if (told?.error !== "used") return false;
-	else if (told.out !== "user") where.replaceChildren("Kirjautumattomien yhteinen käyttö on tältä päivältä loppu. ", tili("Kirjaudu sisään"), ", niin saat omasi.");
-	else if (told.plus) where.textContent = "Päivän käyttösi on täynnä. Se nollautuu yöllä.";
-	else where.replaceChildren("Päivän käyttösi on täynnä. Se nollautuu yöllä, tai saat ", tili("Plussalla"), " enemmän.");
+// refused tells why the server would not answer an AI request, and says
+// whether it did.
+function refused(told) {
+	if (told?.error !== "used") return false;
+	else if (told.out !== "user") status.replaceChildren("Kirjautumattomien yhteinen käyttö on tältä päivältä loppu. ", tili("Kirjaudu sisään"), ", niin saat omasi.");
+	else if (told.plus) status.textContent = "Päivän käyttösi on täynnä. Se nollautuu yöllä.";
+	else status.replaceChildren("Päivän käyttösi on täynnä. Se nollautuu yöllä, tai saat ", tili("Plussalla"), " enemmän.");
 	counted(told);
 	return true;
 }
