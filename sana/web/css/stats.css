@@ -139,12 +139,13 @@
 	transition: opacity 150ms ease;
 }
 
-.columns li:first-child::after {
+/* Labels near the edges stay inside the page. */
+.columns li:nth-child(-n + 5)::after {
 	left: 0;
 	translate: 0 0;
 }
 
-.columns li:last-child::after {
+.columns li:nth-last-child(-n + 5)::after {
 	left: auto;
 	right: 0;
 	translate: 0 0;
