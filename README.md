@@ -1,5 +1,6 @@
 todo:
 
+- daily streak or leaderboard or something addicting to pähkinä
 - random substantive, adjective, name, verb etc generator
 - completely random, while grammatically correct sentence generator (meaning no obvious patterns)
 - links to one meaning / one form
