@@ -1,6 +1,10 @@
 todo:
 
-- daily inflection drill
+- random substantive, adjective, name, verb etc generator
+- completely random, while grammatically correct sentence generator (meaning no obvious patterns)
+- change nav subtexts
+- link GitHub on front page footer
+- daily game (wordle, spelling bee, guess quote source, write sentence in potential, choose correct word for explanation (vice versa too), assemble scrambled word / idiom 
 - links to one meaning / one form
 - plus: casual / formal switch
 - plus: AI rewrite + dialects in tyhmennys
