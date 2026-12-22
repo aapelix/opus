@@ -1,9 +1,10 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
 BIN := bin/sana
 WRANGLER := npx wrangler@4.173.1
+RUST := engine/target/wasm32-unknown-unknown/release/engine.wasm
 TEMPL := go run github.com/a-h/templ/cmd/templ@v0.3.1118
 
-.PHONY: all sana html workers deploy derive run check test lexicon senses harvest sayings etym clean
+.PHONY: all sana html engine workers parity deploy derive run check test lexicon senses harvest sayings etym clean
 
 all: derive
 
@@ -16,9 +17,18 @@ html:
 derive: sana
 	$(BIN) derive data
 
-workers: derive
+engine:
+	cd engine && cargo build --release --locked --target wasm32-unknown-unknown
+
+workers: derive engine
 	$(BIN) export data dist
-	GOOS=wasip1 GOARCH=wasm go build -buildmode=c-shared -trimpath -ldflags="-s -w" -o dist/engine.wasm ./cmd/engine
+	cp $(RUST) dist/engine.wasm
+
+# parity checks that the live engine answers as the server does.
+parity: derive engine
+	$(BIN) export-engine data dist
+	cp $(RUST) dist/engine.wasm
+	node engine/parity.mjs $(BIN) data dist
 
 deploy: workers
 	$(WRANGLER) deploy -c cloudflare/engine/wrangler.jsonc
@@ -29,6 +39,7 @@ run: all
 
 check: html
 	go vet ./...
+	cd engine && cargo fmt --check && cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
 
 test:
 	go test ./...
@@ -50,4 +61,4 @@ etym: sana
 	$(BIN) build-etym sources/etym.jsonl data
 
 clean:
-	rm -rf bin dist data/examples.bin data/browse.bin data/first.bin data/words.gob data/rhymes.gob data/stats.json data/sanat.txt
+	rm -rf bin dist engine/target data/examples.bin data/browse.bin data/first.bin data/words.gob data/rhymes.gob data/stats.json data/sanat.txt

@@ -1,0 +1,348 @@
+//! Finds misspelled words with the dictionary.
+
+use crate::App;
+use crate::dict::{Map, possessive_stems};
+use crate::morph::vowel;
+use crate::text::*;
+
+/// Issue is a part of a text that seems wrong; internal/spell tells the kinds.
+pub struct Issue {
+	pub start: usize,
+	pub end: usize,
+	pub kind: &'static str,
+	pub fixes: Vec<String>,
+}
+
+const MOST_FIXES: usize = 5;
+/// How many different unknown words of a text get fixes.
+const MOST_FIXED: usize = 40;
+/// The most a fix of a capitalised word may cost for it to count as a typo and
+/// not a name.
+const SURE: usize = 2;
+
+const NO: &str = "en et ei emme ette eivät älä älköön älkäämme älkää älkööt";
+const SHORT: &str = "esim jne mm ym yms ks kts ns nk vrt ts tms jms em ao ko huom vs klo puh os ry oy oyj tri prof dos eaa jaa ekr jkr kpl krs alk lk vt ma ti ke to pe la su jäl";
+
+/// is_common is true of words the dictionary lacks.
+fn is_common(w: &str) -> bool {
+	let ends = ["", "kä", "kö", "hän", "pä", "köhän", "kään"];
+	SHORT.split(' ').any(|x| x == w) || ends.iter().filter_map(|e| w.strip_suffix(e)).any(|s| NO.split(' ').any(|x| x == s))
+}
+
+#[derive(Clone)]
+struct Fix {
+	cost: usize,
+	word: String,
+}
+
+struct Checker<'a> {
+	app: &'a App,
+	known: Map<String, bool>,
+	fixes: Map<String, Vec<Fix>>,
+}
+
+pub fn check(app: &App, text: &str) -> Vec<Issue> {
+	let mut c = Checker { app, known: Map::default(), fixes: Map::default() };
+	let mut out: Vec<Issue> = Vec::new();
+	let mut before = (String::new(), 0);
+	for (from, to) in words(text) {
+		let word = &text[from..to];
+		let key = norm(word);
+		let gap = &text[before.1..from];
+		if key == before.0 && gap.trim().is_empty() && !gap.contains('\n') && c.is_known(&key) {
+			out.push(Issue { start: before.1, end: to, kind: "repeat", fixes: vec![String::new()] });
+			before.1 = to;
+			continue;
+		}
+		before = (key.to_string(), to);
+		if glued(text, from, to) {
+			continue;
+		}
+		for (a, b) in c.parts(word, &key) {
+			out.extend(c.check(text, from + a, from + b));
+		}
+	}
+	let (mut at, mut units) = (0, 0);
+	for i in &mut out {
+		for x in [&mut i.start, &mut i.end] {
+			if *x < at {
+				(at, units) = (0, 0);
+			}
+			units += utf16(&text[at..*x]);
+			at = core::mem::replace(x, units);
+		}
+	}
+	out
+}
+
+impl Checker<'_> {
+	/// parts splits a hyphenated word not in the dictionary, so that each part
+	/// is checked on its own.
+	fn parts(&mut self, word: &str, key: &str) -> Vec<(usize, usize)> {
+		if !word.contains('-') || self.is_known(key) {
+			return vec![(0, word.len())];
+		}
+		let mut at = 0;
+		let mut out = Vec::new();
+		for p in word.split('-') {
+			if !p.is_empty() {
+				out.push((at, at + p.len()));
+			}
+			at += p.len() + 1;
+		}
+		out
+	}
+
+	fn check(&mut self, text: &str, from: usize, to: usize) -> Option<Issue> {
+		let word = &text[from..to];
+		let issue = |kind, fixes| Some(Issue { start: from, end: to, kind, fixes });
+		if after_first(word).is_empty() || after_first(word).contains(char::is_uppercase) || foreign(word) {
+			return None;
+		}
+		let key = norm(word);
+		let capital = starts_upper(word);
+		if self.is_known(&key) {
+			return if capital { None } else { issue("case", vec![self.app.ix.name(&key)?]) };
+		}
+		if capital && !sentence_start(&text[..from]) {
+			return None;
+		}
+		let fixes = self.fixes_of(&key);
+		if fixes.iter().any(|f| f.word.replace('-', "") == key) || capital && fixes.first().is_none_or(|f| f.cost > SURE) {
+			return None;
+		}
+		issue("typo", fixes.iter().map(|f| match_case(word, &f.word)).collect())
+	}
+
+	/// is_known reports whether w is a word: a form in the dictionary, one with
+	/// a possessive suffix or clitic, a compound of these, or a regular variant
+	/// of one.
+	fn is_known(&mut self, w: &str) -> bool {
+		if let Some(&k) = self.known.get(w) {
+			return k;
+		}
+		let known = self.listed(w) || variants(w).iter().any(|v| self.listed(v));
+		self.known.insert(w.to_string(), known);
+		known
+	}
+
+	fn listed(&self, w: &str) -> bool {
+		let ix = &self.app.ix;
+		is_common(w) || ix.listed(w) || !ix.analyse(w).is_empty() || ix.compound(w) || ix.unlisted(w)
+	}
+
+	/// weight says how common w is: of a compound, how common its last part is.
+	fn weight(&self, w: &str) -> u16 {
+		for (i, _) in w.char_indices() {
+			let ids = self.app.ix.lookup_all(&w[i..]);
+			if !ids.is_empty() || runes(&w[i..]) <= 4 {
+				return ids.into_iter().map(|id| self.app.words.weight(id)).max().unwrap_or(0);
+			}
+		}
+		0
+	}
+
+	/// fixes_of gives the words w may have been meant as, best first.
+	fn fixes_of(&mut self, w: &str) -> Vec<Fix> {
+		if let Some(f) = self.fixes.get(w) {
+			return f.clone();
+		}
+		if self.fixes.len() >= MOST_FIXED {
+			return Vec::new();
+		}
+		let ix = &self.app.ix;
+		let n = runes(w);
+		let most = match n {
+			..=3 => 2,
+			4..=6 => 3,
+			_ => 4,
+		};
+		let mut seen = vec![w.to_string()];
+		let mut found = Vec::new();
+		let mut add = |s: String, limit: usize| {
+			if seen.contains(&s) {
+				return;
+			}
+			let t = s.strip_suffix('t') == Some(w) && w.ends_with(['u', 'y']);
+			let d = if t { 1 } else { cost(w, &s) };
+			if d <= limit {
+				found.push((d, u16::MAX - self.weight(&s), s.clone()));
+			}
+			seen.push(s);
+		};
+		ix.near(w, if n >= 4 { 2 } else { 1 }).into_iter().for_each(|s| add(s, most));
+		accents(w).into_iter().filter(|s| ix.listed(s)).for_each(|s| add(s, 2 * n));
+		if n >= 8 && !found.iter().any(|f| f.0 <= SURE) {
+			let mut add = |s: String| {
+				let d = cost(w, &s);
+				if d <= most && s != w && !found.iter().any(|f| f.2 == s) {
+					found.push((d, u16::MAX - self.weight(&s), s));
+				}
+			};
+			self.compounds(w).into_iter().for_each(&mut add);
+		}
+		sort(&mut found, |a, b| a.cmp(b));
+		let best = found.into_iter().take(MOST_FIXES);
+		let fixes: Vec<_> = best.map(|(cost, _, w)| Fix { cost, word: ix.name(&w).unwrap_or(w) }).collect();
+		self.fixes.insert(w.to_string(), fixes.clone());
+		fixes
+	}
+
+	/// compounds gives compounds one edit from w, made by fixing one end of it
+	/// where the other is right.
+	fn compounds(&self, w: &str) -> Vec<String> {
+		let ix = &self.app.ix;
+		let mut out = Vec::new();
+		for (front, head) in crate::dict::splits(w).filter(|(a, b)| runes(a) >= 3 && runes(b) >= 4) {
+			if ix.listed(front) {
+				out.extend(ix.near(head, 1).iter().map(|s| [front, s].concat()).filter(|s| ix.compound(s)));
+			}
+			if ix.listed(head) {
+				out.extend(ix.near(front, 1).iter().map(|s| [s, head].concat()).filter(|s| ix.compound(s)));
+			}
+		}
+		out
+	}
+}
+
+/// variants gives the forms w may be a variant of, or have an ending the
+/// dictionary does not analyse on: "kielten" gives "kielien", "ollessaan"
+/// gives "ollessa" and "ei käytetä" gives "käytetään".
+fn variants(w: &str) -> Vec<String> {
+	const SWAPS: [(&str, &str); 11] = [
+		("ten", "ien"),
+		("itten", "iden"),
+		("eja", "eita"),
+		("ejä", "eitä"),
+		("ain", "akin"),
+		("äin", "äkin"),
+		("ine", "issa"),
+		("ine", "issä"),
+		("ta", "taan"),
+		("tä", "tään"),
+		("kse", ""),
+	];
+	let long = |s: &&str| runes(s) > 2;
+	let mut bases = vec![w];
+	bases.extend(["kin", "kaan", "kään", "ko", "kö", "han", "hän", "pa", "pä"].iter().filter_map(|c| w.strip_suffix(c)).filter(long));
+	for i in 0..bases.len() {
+		let b = bases[i];
+		bases.extend(possessive_stems(b).into_iter().filter(long));
+		let mut end = b.chars().rev();
+		if runes(b) > 4 && end.next() == Some('n') && end.next().is_some_and(|c| vowel(c) && c != 'å' && end.next() == Some(c)) {
+			bases.push(strip(b, 2));
+		}
+	}
+	let mut out: Vec<String> = bases[1..].iter().map(|s| s.to_string()).collect();
+	for b in bases {
+		for (from, to) in SWAPS.into_iter().chain([("sti", "n")]) {
+			out.extend(b.strip_suffix(from).filter(long).map(|x| [x, to].concat()));
+		}
+	}
+	out
+}
+
+fn pair(c: char) -> Option<char> {
+	match c {
+		'a' => Some('ä'),
+		'ä' => Some('a'),
+		'o' => Some('ö'),
+		'ö' => Some('o'),
+		_ => None,
+	}
+}
+
+/// accents swaps each a, o, ä and ö of w in turn for its pair, as when typed
+/// on a keyboard without ä and ö.
+fn accents(w: &str) -> Vec<String> {
+	let n = w.chars().filter(|&c| pair(c).is_some()).count();
+	if n > 8 {
+		return Vec::new();
+	}
+	let swapped = |mask: usize| {
+		let mut bit = 0;
+		w.chars()
+			.map(|c| match pair(c) {
+				Some(p) => {
+					bit += 1;
+					if mask >> (bit - 1) & 1 == 1 { p } else { c }
+				}
+				None => c,
+			})
+			.collect()
+	};
+	(1..1 << n).map(swapped).collect()
+}
+
+/// cost is how far apart a and b are, in half edits. Doubling or undoubling a
+/// letter, or mixing up a and ä or o and ö, costs one; adding, dropping,
+/// changing or swapping a letter costs two.
+fn cost(a: &str, b: &str) -> usize {
+	let (x, y): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+	let gap = |s: &[char], i: usize| if i > 0 && s[i - 1] == s[i] || s.get(i + 1) == Some(&s[i]) { 1 } else { 2 };
+	let mut before = Vec::new();
+	let mut last = vec![0];
+	for j in 0..y.len() {
+		last.push(last[j] + gap(&y, j));
+	}
+	for i in 1..=x.len() {
+		let mut row = vec![last[0] + gap(&x, i - 1)];
+		for j in 1..=y.len() {
+			let (p, q) = (x[i - 1], y[j - 1]);
+			let change = if p == q {
+				0
+			} else if pair(p) == Some(q) {
+				1
+			} else {
+				2
+			};
+			let mut d = (last[j - 1] + change).min(last[j] + gap(&x, i - 1)).min(row[j - 1] + gap(&y, j - 1));
+			if i > 1 && j > 1 && p == y[j - 2] && x[i - 2] == q {
+				d = d.min(before[j - 2] + 2);
+			}
+			row.push(d);
+		}
+		before = core::mem::replace(&mut last, row);
+	}
+	last[y.len()]
+}
+
+/// foreign reports whether word has a letter Finnish is not written with.
+fn foreign(word: &str) -> bool {
+	word.chars().map(lower).any(|c| c.is_alphabetic() && !c.is_ascii() && !['å', 'ä', 'ö', 'š', 'ž'].contains(&c))
+}
+
+/// sentence_start reports whether a sentence or line starts after before, so
+/// that a capital tells nothing of a word being a name.
+fn sentence_start(before: &str) -> bool {
+	const OPEN: &str = "\"'«»“”„‘’()[]–—-*•";
+	let c = before.chars().rev().find(|&c| c == '\n' || !c.is_whitespace() && !OPEN.contains(c));
+	c.is_none_or(|c| "\n.!?…:".contains(c))
+}
+
+/// glued reports whether a word is part of something else, such as a link, an
+/// email address, a number or a word with a foreign ending like "show'n".
+fn glued(text: &str, from: usize, to: usize) -> bool {
+	let start = text[..from].rfind(char::is_whitespace).map_or(0, |i| i);
+	let end = text[to..].find(char::is_whitespace).map_or(text.len(), |i| to + i);
+	let chunk = &text[start..end];
+	if chunk.contains("://") || chunk.contains('@') || chunk.to_ascii_lowercase().contains("www.") {
+		return true;
+	}
+	let (mut before, mut after) = (text[..from].chars().rev(), text[to..].chars());
+	touching(before.next(), before.next()) || touching(after.next(), after.next())
+}
+
+/// touching reports whether c, next to a word, joins it to more text, as a
+/// digit does, or a full stop or colon with a letter or digit beyond it.
+fn touching(c: Option<char>, beyond: Option<char>) -> bool {
+	let Some(c) = c else { return false };
+	if is_digit(c) || "/\\_#&=+%$€".contains(c) || c == '-' && beyond.is_some_and(|b| b.is_whitespace() || b == ',') {
+		return true;
+	}
+	['.', ':', '\'', '’'].contains(&c) && beyond.is_some_and(|b| b.is_alphabetic() || is_digit(b))
+}
+
+fn is_digit(c: char) -> bool {
+	c.is_ascii_digit() || !c.is_ascii() && c.is_numeric()
+}

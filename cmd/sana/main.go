@@ -41,6 +41,7 @@ const usage = `usage:
   sana build-etym <etym.jsonl> <dir>
   sana derive <dir>
   sana export <dir> <out>
+  sana export-engine <dir> <out>
   sana harvest <dir> <sentences.jsonl...> <out.jsonl>
   sana modernise <dir>
   sana harmony <dir> <sentences.jsonl...>
@@ -128,12 +129,15 @@ func run(args []string) error {
 		})
 	case cmd == "readings" && len(args) >= 3:
 		return readings(args[1], args[2:])
-	case cmd == "export" && len(args) == 3:
+	case (cmd == "export" || cmd == "export-engine") && len(args) == 3:
 		a, err := app.Open(args[1])
 		if err != nil {
 			return err
 		}
-		return web.Export(a, args[1], args[2])
+		if err := web.ExportEngine(a, args[1], args[2]); err != nil || cmd == "export-engine" {
+			return err
+		}
+		return web.ExportSite(a, args[1], args[2])
 	case cmd == "derive" && len(args) == 2:
 		t := time.Now()
 		if err := app.Derive(args[1]); err != nil {

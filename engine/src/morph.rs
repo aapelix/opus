@@ -1,0 +1,914 @@
+use std::borrow::Cow;
+
+use crate::text::{last, lower, norm, runes, sort, strip, unique};
+
+macro_rules! forms {
+	($($id:ident $name:literal)*) => {
+		#[allow(non_camel_case_types)]
+		#[allow(dead_code)]
+		enum N { $($id),* }
+		const NAMES: &[&str] = &[$($name),*];
+		$(#[allow(dead_code)] pub const $id: F = F(N::$id as u8);)*
+	};
+}
+
+/// F names an inflected form, such as "ine.sg".
+#[derive(Clone, Copy, PartialEq, PartialOrd)]
+pub struct F(u8);
+
+// The order matters: see the methods of F.
+forms! {
+	NONE ""
+	NOM_SG "nom.sg" GEN_SG "gen.sg" PAR_SG "par.sg" ESS_SG "ess.sg" TRA_SG "tra.sg" INE_SG "ine.sg"
+	ELA_SG "ela.sg" ILL_SG "ill.sg" ADE_SG "ade.sg" ABL_SG "abl.sg" ALL_SG "all.sg" ABE_SG "abe.sg"
+	NOM_PL "nom.pl" GEN_PL "gen.pl" PAR_PL "par.pl" ESS_PL "ess.pl" TRA_PL "tra.pl" INE_PL "ine.pl"
+	ELA_PL "ela.pl" ILL_PL "ill.pl" ADE_PL "ade.pl" ABL_PL "abl.pl" ALL_PL "all.pl" ABE_PL "abe.pl"
+	INS_PL "ins.pl" ACC_PL "acc.pl" ACC_SG "acc.sg" STEM "stem"
+	PRES_1SG "pres.1sg" PRES_2SG "pres.2sg" PRES_3SG "pres.3sg" PRES_1PL "pres.1pl" PRES_2PL "pres.2pl" PRES_3PL "pres.3pl" PRES_PASS "pres.pass"
+	PAST_1SG "past.1sg" PAST_2SG "past.2sg" PAST_3SG "past.3sg" PAST_1PL "past.1pl" PAST_2PL "past.2pl" PAST_3PL "past.3pl" PAST_PASS "past.pass"
+	COND_1SG "cond.1sg" COND_2SG "cond.2sg" COND_3SG "cond.3sg" COND_1PL "cond.1pl" COND_2PL "cond.2pl" COND_3PL "cond.3pl" COND_PASS "cond.pass"
+	POT_1SG "pot.1sg" POT_2SG "pot.2sg" POT_3SG "pot.3sg" POT_1PL "pot.1pl" POT_2PL "pot.2pl" POT_3PL "pot.3pl" POT_PASS "pot.pass"
+	IMP_2SG "imp.2sg" IMP_3SG "imp.3sg" IMP_1PL "imp.1pl" IMP_2PL "imp.2pl" IMP_3PL "imp.3pl" IMP_PASS "imp.pass"
+	INF1 "inf1" INF2_INE "inf2.ine" INF2_INS "inf2.ins" INF2_PASS "inf2.pass"
+	INF3_INE "inf3.ine" INF3_ELA "inf3.ela" INF3_ILL "inf3.ill" INF3_ADE "inf3.ade" INF3_ABE "inf3.abe" INF3_INS "inf3.ins"
+	INF4 "inf4"
+	PCP_PRES_ACT "pcp.pres.act" PCP_PRES_PASS "pcp.pres.pass" PCP_PAST_ACT "pcp.past.act" PCP_PAST_PASS "pcp.past.pass"
+	PCP_AGENT "pcp.agent" PCP_NEG "pcp.neg"
+}
+
+impl F {
+	pub fn name(self) -> &'static str {
+		NAMES[self.0 as usize]
+	}
+	/// named finds the form with a name.
+	pub fn named(s: &str) -> Option<F> {
+		NAMES.iter().position(|&n| n == s).map(|i| F(i as u8))
+	}
+	/// plus is the form n after self.
+	pub fn plus(self, n: usize) -> F {
+		F(self.0 + n as u8)
+	}
+	fn plural(self) -> bool {
+		(NOM_PL..=ACC_PL).contains(&self)
+	}
+	/// finite is true in the present, past and conditional.
+	pub fn finite(self) -> bool {
+		(PRES_1SG..=COND_PASS).contains(&self)
+	}
+	pub fn past(self) -> bool {
+		(PAST_1SG..=PAST_PASS).contains(&self)
+	}
+	pub fn potential(self) -> bool {
+		(POT_1SG..=POT_PASS).contains(&self)
+	}
+	pub fn command(self) -> bool {
+		(IMP_2SG..=IMP_PASS).contains(&self)
+	}
+	pub fn pcp(self) -> bool {
+		self >= PCP_PRES_ACT
+	}
+	/// person is the place of a verb form in its row: 0 for "minä" to 5 for
+	/// "he" and 6 for the passive.
+	pub fn person(self) -> Option<usize> {
+		(PRES_1SG..=POT_PASS).contains(&self).then(|| (self.0 - PRES_1SG.0) as usize % 7)
+	}
+}
+
+pub const SUBST: u16 = 1;
+pub const ADJ: u16 = 1 << 1;
+pub const VERB: u16 = 1 << 2;
+pub const ADV: u16 = 1 << 3;
+pub const PRON: u16 = 1 << 5;
+pub const NUM: u16 = 1 << 6;
+pub const CONJ: u16 = 1 << 7;
+pub const PREP: u16 = 1 << 8;
+pub const POSTP: u16 = 1 << 9;
+pub const ABBR: u16 = 1 << 10;
+pub const NEG: u16 = 1 << 11;
+
+const GRADE_MAY_STAY: u8 = 2;
+const PLURAL_ONLY: u8 = 4;
+
+/// Spec is an inflection type of Kotus: its number, the letter of its
+/// consonant gradation and flags.
+#[derive(Clone, Copy, Default)]
+pub struct Spec {
+	pub tn: u8,
+	pub av: u8,
+	pub flags: u8,
+}
+
+/// Tag names a form, and for a participle the case it is in.
+#[derive(Clone, Copy, PartialEq)]
+pub struct Tag {
+	pub form: F,
+	pub case: F,
+}
+
+pub const fn tag(form: F) -> Tag {
+	Tag { form, case: NONE }
+}
+
+struct Item {
+	tag: Tag,
+	at: u32,
+	end: u32,
+}
+
+/// Forms are the forms of a word, their texts one after another in one
+/// string. Each starts with pre, the start of a compound that does not inflect.
+#[derive(Default)]
+pub struct Forms {
+	pre: String,
+	text: String,
+	items: Vec<Item>,
+}
+
+impl Forms {
+	pub fn new(pre: &str) -> Forms {
+		Forms { pre: pre.to_string(), text: String::with_capacity(512), items: Vec::with_capacity(32) }
+	}
+	pub fn len(&self) -> usize {
+		self.items.len()
+	}
+	pub fn text(&self, i: usize) -> &str {
+		&self.text[self.items[i].at as usize..self.items[i].end as usize]
+	}
+	pub fn tag(&self, i: usize) -> Tag {
+		self.items[i].tag
+	}
+	pub fn iter(&self) -> impl Iterator<Item = (Tag, &str)> {
+		self.items.iter().map(|x| (x.tag, &self.text[x.at as usize..x.end as usize]))
+	}
+	/// of gives the texts of a form.
+	pub fn of(&self, t: Tag) -> impl Iterator<Item = &str> {
+		self.iter().filter(move |x| x.0 == t).map(|x| x.1)
+	}
+	pub fn first(&self, t: Tag) -> Option<&str> {
+		self.of(t).next()
+	}
+	pub fn append(&mut self, more: Forms) {
+		let by = self.text.len() as u32;
+		self.text.push_str(&more.text);
+		self.items.extend(more.items.iter().map(|x| Item { tag: x.tag, at: x.at + by, end: x.end + by }));
+	}
+	/// shrink gives back the room not used, for forms that are kept.
+	pub fn shrink(&mut self) {
+		self.text.shrink_to_fit();
+		self.items.shrink_to_fit();
+	}
+	fn start(&mut self) -> usize {
+		self.text.push_str(&self.pre);
+		self.text.len()
+	}
+	/// end makes a form of what was written since start.
+	fn end(&mut self, f: F, start: usize) {
+		let at = (start - self.pre.len()) as u32;
+		self.items.push(Item { tag: tag(f), at, end: self.text.len() as u32 });
+	}
+	pub fn add(&mut self, f: F, parts: &[&str]) {
+		let s = self.start();
+		parts.iter().for_each(|p| self.text.push_str(p));
+		self.end(f, s);
+	}
+	/// put adds stem with an ending in which A, O and U follow vowel harmony.
+	fn put(&mut self, f: F, stem: &str, ending: &str, back: bool) {
+		let s = self.start();
+		self.text.push_str(stem);
+		attach(&mut self.text, s, ending, back);
+		self.end(f, s);
+	}
+	fn made(&mut self, f: F, t: &Tr, w: &Word) {
+		let s = self.start();
+		t.apply(w, &mut self.text);
+		self.end(f, s);
+	}
+	fn bare(&self, i: usize) -> &str {
+		&self.text(i)[self.pre.len()..]
+	}
+	fn set(&mut self, i: usize, parts: &[&str]) {
+		let at = self.text.len() as u32;
+		self.start();
+		parts.iter().for_each(|p| self.text.push_str(p));
+		(self.items[i].at, self.items[i].end) = (at, self.text.len() as u32);
+	}
+	/// swap_start changes how form i starts, if it starts with from.
+	fn swap_start(&mut self, i: usize, from: &str, to: &str) {
+		if let Some(rest) = self.bare(i).strip_prefix(from) {
+			let rest = rest.to_string();
+			self.set(i, &[to, &rest]);
+		}
+	}
+}
+
+type Pairs = &'static [(&'static str, &'static str)];
+
+fn gradation(av: u8) -> Pairs {
+	match av {
+		b'A' => &[("kk", "k")],
+		b'B' => &[("pp", "p")],
+		b'C' => &[("tt", "t")],
+		b'D' => &[("k", "")],
+		b'E' => &[("p", "v")],
+		b'F' => &[("t", "d")],
+		b'G' => &[("nk", "ng")],
+		b'H' => &[("mp", "mm")],
+		b'I' => &[("lt", "ll")],
+		b'J' => &[("nt", "nn")],
+		b'K' => &[("rt", "rr")],
+		b'L' => &[("lk", "lj"), ("rk", "rj"), ("hk", "hj")],
+		b'M' => &[("uk", "uv"), ("yk", "yv")],
+		_ => &[],
+	}
+}
+
+/// replace_last swaps the last of the pairs found in word. A lone letter does
+/// not match half of a double one.
+fn replace_last(word: &str, av: u8, strong: bool) -> Cow<'_, str> {
+	let w = word.as_bytes();
+	let mut best: Option<(usize, usize, &str)> = None;
+	for &(a, b) in gradation(av) {
+		let (from, to) = if strong { (b, a) } else { (a, b) };
+		let p = from.as_bytes();
+		for i in (0..(w.len() + 1).saturating_sub(p.len())).rev() {
+			if !w[i..].starts_with(p) || p.len() == 1 && (i > 0 && w[i - 1] == p[0] || w.get(i + 1) == Some(&p[0])) {
+				continue;
+			}
+			if best.is_none_or(|b| i > b.0) {
+				best = Some((i, p.len(), to));
+			}
+			break;
+		}
+	}
+	match best {
+		Some((i, n, to)) => [&word[..i], to, &word[i + n..]].concat().into(),
+		None => word.into(),
+	}
+}
+
+pub fn vowel(c: char) -> bool {
+	matches!(c, 'a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ä' | 'ö' | 'å')
+}
+
+fn weaken(w: &str, av: u8) -> Cow<'_, str> {
+	if av == b'D' && (w.ends_with("poika") || w.ends_with("aika") && !w.ends_with("taika")) {
+		return [&w[..w.len() - 3], "ja"].concat().into();
+	}
+	replace_last(w, av, false)
+}
+
+fn strengthen(w: &str, av: u8) -> Cow<'_, str> {
+	if av != b'D' {
+		return replace_last(w, av, true);
+	}
+	match w.rfind(vowel) {
+		Some(i) => [&w[..i], "k", &w[i..]].concat().into(),
+		None => w.into(),
+	}
+}
+
+fn is_back(w: &str) -> bool {
+	w.chars().rev().find(|c| matches!(c, 'a' | 'o' | 'u' | 'ä' | 'ö' | 'y')).is_some_and(|c| c.is_ascii() && c != 'y')
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Grade {
+	Keep,
+	Weak,
+	Strong,
+}
+
+/// Tr turns a word into a stem or form: "~2etAAn" takes the weak grade, drops
+/// two letters and adds an ending. "^" takes the strong grade and "$" shortens
+/// uo, yö and ie.
+struct Tr {
+	grade: Grade,
+	simple: bool,
+	drop: usize,
+	add: &'static str,
+}
+
+impl Tr {
+	fn new(s: &'static str) -> Tr {
+		let (grade, s) = match s.as_bytes()[0] {
+			b'~' => (Grade::Weak, &s[1..]),
+			b'^' => (Grade::Strong, &s[1..]),
+			_ => (Grade::Keep, s),
+		};
+		let (simple, s) = s.strip_prefix('$').map_or((false, s), |s| (true, s));
+		Tr { grade, simple, drop: (s.as_bytes()[0] - b'0') as usize, add: &s[1..] }
+	}
+
+	fn list(s: &'static str) -> Vec<Tr> {
+		s.split(',').map(Tr::new).collect()
+	}
+
+	fn apply(&self, w: &Word, out: &mut String) {
+		let start = out.len();
+		match self.grade {
+			Grade::Keep => out.push_str(strip(w.lemma, self.drop)),
+			Grade::Weak => out.push_str(strip(&w.weak, self.drop)),
+			Grade::Strong => out.push_str(&strengthen(strip(w.lemma, self.drop), w.av)),
+		}
+		if self.simple {
+			for (from, to) in [("uo", "o"), ("yö", "ö"), ("ie", "e")] {
+				if out[start..].ends_with(from) {
+					out.truncate(out.len() - from.len());
+					out.push_str(to);
+					break;
+				}
+			}
+		}
+		attach(out, start, self.add, w.back);
+		if let (Grade::Weak, Some(gap)) = (self.grade, w.gap) {
+			// "raa'an": a lost k leaves a mark between two of the same vowel.
+			let mut b = out[start..].char_indices().skip(gap - 2);
+			if let (Some((_, x)), Some((_, y)), Some((i, z))) = (b.next(), b.next(), b.next())
+				&& vowel(x) && vowel(y)
+				&& y == z
+			{
+				out.insert(start + i, '\'');
+			}
+		}
+	}
+
+	fn made(&self, w: &Word) -> String {
+		let mut s = String::with_capacity(32);
+		self.apply(w, &mut s);
+		s
+	}
+}
+
+/// attach adds an ending to the stem that starts at start. A, O and U follow
+/// vowel harmony and V repeats the last vowel.
+fn attach(out: &mut String, start: usize, ending: &str, back: bool) {
+	for c in ending.chars() {
+		out.push(match c {
+			'A' => {
+				if back {
+					'a'
+				} else {
+					'ä'
+				}
+			}
+			'O' => {
+				if back {
+					'o'
+				} else {
+					'ö'
+				}
+			}
+			'U' => {
+				if back {
+					'u'
+				} else {
+					'y'
+				}
+			}
+			'V' => match out[start..].chars().rev().find(|&c| vowel(c)) {
+				Some(v) => v,
+				None => continue,
+			},
+			c => c,
+		});
+	}
+}
+
+/// Word is what the forms of one word are made from.
+struct Word<'a> {
+	lemma: &'a str,
+	weak: Cow<'a, str>,
+	av: u8,
+	back: bool,
+	/// gap is where the weak grade lost a k, counted in letters.
+	gap: Option<usize>,
+}
+
+impl<'a> Word<'a> {
+	fn new(lemma: &'a str, av: u8, back: bool) -> Word<'a> {
+		let weak = weaken(lemma, av);
+		let gap = if av == b'D' && runes(&weak) < runes(lemma) {
+			lemma.chars().zip(weak.chars()).position(|(a, b)| a != b).filter(|&g| g >= 2)
+		} else {
+			None
+		};
+		Word { lemma, weak, av, back, gap }
+	}
+}
+
+struct Noun {
+	strong: Tr,
+	weak: Tr,
+	par: Vec<Tr>,
+	ill: Vec<Tr>,
+	pl_strong: Vec<Tr>,
+	pl_weak: Vec<Tr>,
+	gen_pl: Vec<Tr>,
+	par_pl: Vec<Tr>,
+	ill_pl: Vec<Tr>,
+}
+
+const TYPES: usize = 102;
+
+pub struct Tables {
+	nouns: [Option<Noun>; TYPES],
+	verbs: [Option<Vec<Tr>>; TYPES],
+	harmony: Vec<(&'static str, bool)>,
+}
+
+fn rows(s: &'static str) -> impl Iterator<Item = (usize, Vec<&'static str>)> {
+	s.lines().map(|l| {
+		let c: Vec<&str> = l.split('|').collect();
+		(c[0].bytes().fold(0, |n, d| 10 * n + (d - b'0') as usize), c)
+	})
+}
+
+impl Tables {
+	pub fn new() -> Tables {
+		let mut t = Tables { nouns: [const { None }; TYPES], verbs: [const { None }; TYPES], harmony: Vec::new() };
+		for (tn, c) in rows(include_str!("../../internal/morph/nouns.txt")) {
+			t.nouns[tn] = Some(Noun {
+				strong: Tr::new(c[1]),
+				weak: Tr::new(c[2]),
+				par: Tr::list(c[3]),
+				ill: if c[4] == "=" { Vec::new() } else { Tr::list(c[4]) },
+				pl_strong: Tr::list(c[5]),
+				pl_weak: Tr::list(c[6]),
+				gen_pl: Tr::list(c[7]),
+				par_pl: Tr::list(c[8]),
+				ill_pl: Tr::list(c[9]),
+			});
+		}
+		for (tn, c) in rows(include_str!("../../internal/morph/verbs.txt")) {
+			t.verbs[tn] = Some(c[1..].iter().map(|s| Tr::new(s)).collect());
+		}
+		let listed = include_str!("../../internal/morph/harmony.txt").lines().filter(|l| !l.starts_with('#'));
+		t.harmony = listed.filter_map(|l| l.split_once(' ')).map(|(w, v)| (w, v == "a")).collect();
+		t.harmony.push(("ravinteli", true));
+		sort(&mut t.harmony, |a, b| a.cmp(b));
+		t
+	}
+
+	fn listed_harmony(&self, lemma: &str) -> Option<bool> {
+		self.harmony.binary_search_by(|x| x.0.cmp(lemma)).ok().map(|i| self.harmony[i].1)
+	}
+
+	fn harmony(&self, lemma: &str) -> bool {
+		self.listed_harmony(lemma).unwrap_or_else(|| is_back(lemma))
+	}
+
+	/// entry gives the forms of a dictionary entry whose first cut bytes do
+	/// not inflect, or inflect as front does.
+	pub fn entry(&self, lemma: &str, cut: usize, specs: &[Spec; 3], front: Spec) -> Forms {
+		let (pre, head) = lemma.split_at(cut);
+		let back = self.listed_harmony(lemma).unwrap_or_else(|| self.harmony(head));
+		let double = front.tn != 0 && !pre.is_empty();
+		let mut out = Forms::new(if double { "" } else { pre });
+		for s in specs.iter().filter(|s| s.tn != 0) {
+			self.forms(head, *s, back, &mut out);
+		}
+		if double {
+			let heads = out;
+			let mut fronts = Forms::new("");
+			self.forms(pre, front, self.harmony(pre), &mut fronts);
+			out = Forms::new("");
+			for (t, h) in heads.iter() {
+				for f in fronts.of(t) {
+					out.add(t.form, &[f, h]);
+				}
+			}
+		}
+		if out.items.is_empty() {
+			out.pre.clear();
+			out.add(NOM_SG, &[lemma]);
+		}
+		out
+	}
+
+	pub fn plain(&self, lemma: &str, s: Spec) -> Forms {
+		let mut out = Forms::new("");
+		self.forms(lemma, s, self.harmony(lemma), &mut out);
+		out
+	}
+
+	fn forms(&self, lemma: &str, s: Spec, back: bool, out: &mut Forms) {
+		let from = out.len();
+		let tn = s.tn as usize;
+		let grades = [s.av, 0];
+		let grades = &grades[..1 + (s.flags & GRADE_MAY_STAY != 0) as usize];
+		if tn == 101 {
+			pronoun(lemma, out);
+		} else if tn == 77 || tn == 78 {
+			defective(tn, lemma, back, out);
+		} else if let Some(v) = self.verbs.get(tn).and_then(Option::as_ref) {
+			for &av in grades {
+				verb_forms(v, &Word::new(lemma, av, back), out);
+			}
+			self.verb_fixes(lemma, from, out);
+		} else if let Some(n) = self.nouns.get(tn).and_then(Option::as_ref) {
+			for &av in grades {
+				if plural_only(tn, av, lemma) {
+					let Some(one) = singular(n, tn, lemma, av, back) else {
+						out.add(NOM_PL, &[lemma]);
+						continue;
+					};
+					let w = Word::new(&one, av, back);
+					out.made(STEM, &n.strong, &w);
+					let at = out.len();
+					noun_forms(n, &w, out);
+					keep_plural(out, at);
+				} else if (tn == 5 || tn == 6) && !last(lemma).is_some_and(vowel) {
+					// A loan word such as "blog" takes an i before its endings.
+					noun_forms(n, &Word::new(&[lemma, "i"].concat(), av, back), out);
+					for i in from..out.len() {
+						if out.items[i].tag.form == NOM_SG {
+							out.set(i, &[lemma]);
+						}
+					}
+				} else {
+					noun_forms(n, &Word::new(lemma, av, back), out);
+					noun_fixes(tn, lemma, from, out);
+				}
+			}
+		}
+		if out.len() == from {
+			out.add(NOM_SG, &[lemma]);
+		}
+		if s.flags & PLURAL_ONLY != 0 {
+			keep_plural(out, from);
+		}
+	}
+
+	fn verb_fixes(&self, lemma: &str, from: usize, out: &mut Forms) {
+		if lemma == "olla" {
+			for i in from..out.len() {
+				let own = match out.items[i].tag.form {
+					PRES_3SG => "on",
+					PRES_3PL => "ovat",
+					POT_1SG => "lienen",
+					POT_2SG => "lienet",
+					POT_3SG => "lienee",
+					POT_1PL => "lienemme",
+					POT_2PL => "lienette",
+					POT_3PL => "lienevät",
+					_ => continue,
+				};
+				out.set(i, &[own]);
+			}
+		}
+		if let (Some(pre), Some(v)) = (lemma.strip_suffix("seistä"), &self.verbs[52]) {
+			let mut o = Forms::new("");
+			verb_forms(v, &Word::new(&[pre, "seisoa"].concat(), 0, true), &mut o);
+			for i in from..out.len() {
+				let t = out.items[i].tag;
+				let kept = (INF1..=INF2_PASS).contains(&t.form)
+					|| matches!(t.form, PRES_PASS | PAST_PASS | COND_PASS | POT_PASS | IMP_PASS | PCP_PRES_PASS | PCP_PAST_PASS);
+				if let (false, Some(x)) = (kept, o.first(t)) {
+					out.set(i, &[x]);
+				}
+			}
+		}
+	}
+
+	/// participles adds each case of each participle in verb, and of its fourth
+	/// infinitive, to out.
+	pub fn participles(&self, verb: &Forms, out: &mut Forms) {
+		let kinds =
+			[(PCP_PRES_ACT, 10, 0), (PCP_PRES_PASS, 10, 0), (PCP_PAST_ACT, 47, 0), (PCP_PAST_PASS, 1, b'?'), (PCP_NEG, 34, b'C'), (INF4, 38, 0)];
+		for (kind, tn, av) in kinds {
+			let mut before = None;
+			for x in verb.of(tag(kind)) {
+				if before == Some(x) {
+					continue;
+				}
+				before = Some(x);
+				let av = if av == b'?' { past_passive_grade(x) } else { av };
+				let from = out.len();
+				self.forms(x, Spec { tn, av, flags: 0 }, self.harmony(x), out);
+				for i in &mut out.items[from..] {
+					i.tag = Tag { form: kind, case: i.tag.form };
+				}
+			}
+		}
+	}
+}
+
+fn keep_plural(out: &mut Forms, from: usize) {
+	let mut i = 0;
+	out.items.retain(|x| {
+		i += 1;
+		i <= from || x.tag.form.plural()
+	});
+}
+
+fn noun_forms(t: &Noun, w: &Word, out: &mut Forms) {
+	let b = w.back;
+	let (strong, weak) = (t.strong.made(w), t.weak.made(w));
+	out.add(NOM_SG, &[w.lemma]);
+	out.add(GEN_SG, &[&weak, "n"]);
+	t.par.iter().for_each(|x| out.made(PAR_SG, x, w));
+	out.put(ESS_SG, &strong, "nA", b);
+	out.put(TRA_SG, &weak, "ksi", b);
+	out.put(INE_SG, &weak, "ssA", b);
+	out.put(ELA_SG, &weak, "stA", b);
+	if t.ill.is_empty() {
+		out.put(ILL_SG, &strong, "Vn", b);
+	}
+	t.ill.iter().for_each(|x| out.made(ILL_SG, x, w));
+	out.put(ADE_SG, &weak, "llA", b);
+	out.put(ABL_SG, &weak, "ltA", b);
+	out.put(ALL_SG, &weak, "lle", b);
+	out.put(ABE_SG, &weak, "ttA", b);
+	out.put(NOM_PL, &weak, "t", b);
+	t.gen_pl.iter().for_each(|x| out.made(GEN_PL, x, w));
+	t.par_pl.iter().for_each(|x| out.made(PAR_PL, x, w));
+	t.ill_pl.iter().for_each(|x| out.made(ILL_PL, x, w));
+	for (strong, weak) in t.pl_strong.iter().zip(&t.pl_weak) {
+		let (strong, weak) = (strong.made(w), weak.made(w));
+		out.put(ESS_PL, &strong, "nA", b);
+		out.put(TRA_PL, &weak, "ksi", b);
+		out.put(INE_PL, &weak, "ssA", b);
+		out.put(ELA_PL, &weak, "stA", b);
+		out.put(ADE_PL, &weak, "llA", b);
+		out.put(ABL_PL, &weak, "ltA", b);
+		out.put(ALL_PL, &weak, "lle", b);
+		out.put(ABE_PL, &weak, "ttA", b);
+		out.put(INS_PL, &weak, "n", b);
+	}
+}
+
+fn plural_only(tn: usize, av: u8, lemma: &str) -> bool {
+	lemma.ends_with('t')
+		&& match tn {
+			5 => av != 0 || lemma.ends_with("it") && !["kredit", "crossfit", "tilsit", "sanskrit"].contains(&lemma),
+			22 | 43 | 44 | 46 | 47 => false,
+			_ => true,
+		}
+}
+
+/// singular finds the word a plural such as "sakset" is of.
+fn singular(t: &Noun, tn: usize, lemma: &str, av: u8, b: bool) -> Option<String> {
+	let w = lemma.strip_suffix('t')?;
+	let end = match tn {
+		7 | 16 | 23..=31 => "i",
+		38 => "nen",
+		39..=42 => "s",
+		_ => "",
+	};
+	for base in [strengthen(w, av), w.into()] {
+		for (n, add) in [(0, ""), (1, "i"), (1, ""), (1, "s"), (2, "nen"), (3, "s"), (2, "n")] {
+			let c = [strip(&base, n), add].concat();
+			let weak = weaken(&c, av).into_owned();
+			for s in [c, weak] {
+				if s.ends_with(end) && t.weak.made(&Word::new(&s, av, b)) == w {
+					return Some(s);
+				}
+			}
+		}
+	}
+	None
+}
+
+fn noun_fixes(tn: usize, lemma: &str, from: usize, out: &mut Forms) {
+	if let (28, Some(stem)) = (tn, lemma.strip_suffix("si"))
+		&& let Some(c) = last(stem).filter(|&c| c != 'n')
+	{
+		let double: String = [stem, c.encode_utf8(&mut [0; 4])].concat();
+		for i in from..out.len() {
+			out.swap_start(i, &[stem, "n"].concat(), &double);
+		}
+	}
+	if let Some(pre) = lemma.strip_suffix("paras") {
+		for i in from..out.len() {
+			out.swap_start(i, &[pre, "paraa"].concat(), &[pre, "parhaa"].concat());
+			out.swap_start(i, &[pre, "parai"].concat(), &[pre, "parhai"].concat());
+		}
+	}
+	let mut end = lemma.chars().rev();
+	if tn == 18 && end.next().is_some_and(vowel) && end.next().is_some_and(|c| !vowel(c)) {
+		for i in from..out.len() {
+			let f = out.items[i].tag.form;
+			if f.plural() && f != NOM_PL {
+				out.swap_start(i, strip(lemma, 1), lemma);
+			}
+		}
+	}
+}
+
+fn pronoun(lemma: &str, out: &mut Forms) {
+	let rows = include_str!("../../internal/morph/pronouns.txt").lines();
+	let Some(row) = rows.filter_map(|l| l.split_once('|')).find(|r| r.0 == lemma) else { return };
+	for (col, first) in row.1.split('|').zip([NOM_SG, NOM_PL, ACC_SG, ACC_PL]) {
+		for (i, cell) in col.split(' ').enumerate() {
+			for f in cell.split('/').filter(|f| !f.is_empty() && *f != "-") {
+				out.add(first.plus(i), &[f]);
+			}
+		}
+	}
+}
+
+fn past_passive_grade(w: &str) -> u8 {
+	let mut c = w.chars().rev().skip(1);
+	if runes(w) < 4 || c.next() != Some('t') {
+		return 0;
+	}
+	match c.next() {
+		Some('t') => b'C',
+		Some('l') => b'I',
+		Some('n') => b'J',
+		Some('r') => b'K',
+		Some('a' | 'e' | 'i' | 'o' | 'u' | 'y' | 'ä' | 'ö' | 'h') => b'F',
+		_ => 0,
+	}
+}
+
+fn defective(tn: usize, l: &str, b: bool, out: &mut Forms) {
+	let stem = l.strip_suffix("aa").or(l.strip_suffix("ää")).unwrap_or(l);
+	out.add(INF1, &[l]);
+	out.add(PRES_3SG, &[l]);
+	if tn == 77 {
+		out.add(PAST_3SG, &[stem, "i"]);
+	}
+	out.put(COND_3SG, stem, "Aisi", b);
+}
+
+fn verb_forms(v: &[Tr], w: &Word, out: &mut Forms) {
+	let stems: [String; 11] = core::array::from_fn(|i| v[i].made(w));
+	let [pw, p3, a, iw, is, cs, nu, pp, x, ik, i2] = stems.each_ref().map(String::as_str);
+	let pe = &[strip(nu, 2), "e"].concat();
+	let b = w.back;
+	let mut row = |first: F, forms: &[(&str, &str)]| {
+		for (i, (stem, end)) in forms.iter().enumerate() {
+			out.put(first.plus(i), stem, end, b);
+		}
+	};
+	row(PRES_1SG, &[(pw, "n"), (pw, "t"), (p3, ""), (pw, "mme"), (pw, "tte"), (a, "vAt"), (pp, "")]);
+	row(PAST_1SG, &[(iw, "n"), (iw, "t"), (is, ""), (iw, "mme"), (iw, "tte"), (is, "vAt"), (x, "iin")]);
+	row(COND_1SG, &[(cs, "sin"), (cs, "sit"), (cs, "si"), (cs, "simme"), (cs, "sitte"), (cs, "sivAt"), (x, "Aisiin")]);
+	row(POT_1SG, &[(pe, "n"), (pe, "t"), (pe, "e"), (pe, "mme"), (pe, "tte"), (pe, "vAt"), (x, "Aneen")]);
+	row(IMP_2SG, &[(pw, ""), (ik, "kOOn"), (ik, "kAAmme"), (ik, "kAA"), (ik, "kOOt"), (x, "AkOOn")]);
+	let ins = i2.trim_end_matches("essa").trim_end_matches("essä");
+	row(
+		INF1,
+		&[
+			(w.lemma, ""),
+			(i2, ""),
+			(ins, "en"),
+			(x, "AessA"),
+			(a, "mAssA"),
+			(a, "mAstA"),
+			(a, "mAAn"),
+			(a, "mAllA"),
+			(a, "mAttA"),
+			(a, "mAn"),
+			(a, "minen"),
+			(a, "vA"),
+			(x, "AvA"),
+			(nu, ""),
+			(x, "U"),
+			(a, "mA"),
+			(a, "mAtOn"),
+		],
+	);
+}
+
+#[derive(Clone, Copy, Default, PartialEq)]
+pub struct Endings {
+	pub possessive: &'static str,
+	pub clitic: &'static str,
+}
+
+fn back_in(all: &Forms, form: &str) -> bool {
+	let first = [INE_SG, ESS_SG, INF1, INE_PL, PRES_PASS].into_iter().find_map(|f| all.first(tag(f)));
+	is_back(first.unwrap_or(form))
+}
+
+/// harmony gives an ending with front vowels, unless back.
+pub fn harmony(back: bool, s: &str) -> Cow<'_, str> {
+	if back { s.into() } else { s.replace('a', "ä").replace('o', "ö").into() }
+}
+
+fn with_possessive(all: &Forms, t: Tag, form: &str, suffix: &str) -> Option<String> {
+	if t.case != NONE || t.form > ABE_PL {
+		return None;
+	}
+	// What a case is, whatever its number.
+	let c = if t.form > ABE_SG { F(t.form.0 - 12) } else { t.form };
+	let stem: Cow<str> = match t.form {
+		NOM_SG | GEN_SG | NOM_PL => match all.first(tag(ESS_SG)) {
+			Some(s) => strip(s, 2).into(),
+			None => all.first(tag(STEM))?.into(),
+		},
+		_ => match c {
+			ILL_SG | GEN_SG => form.strip_suffix('n')?.into(),
+			TRA_SG => [form.strip_suffix('i')?, "e"].concat().into(),
+			PAR_SG | ESS_SG | INE_SG | ELA_SG | ADE_SG | ABL_SG | ALL_SG | ABE_SG => form.into(),
+			_ => return None,
+		},
+	};
+	if suffix != "nsa" {
+		return Some([&stem, suffix].concat());
+	}
+	let mut end = stem.chars().rev();
+	let (z, y) = (end.next()?, end.next()?);
+	if !matches!(c, NOM_SG | GEN_SG | ILL_SG) && z != y {
+		return Some([&*stem, z.encode_utf8(&mut [0; 4]), "n"].concat());
+	}
+	Some([&stem, harmony(back_in(all, form), "nsa").as_ref()].concat())
+}
+
+/// spell adds a possessive suffix and a clitic to a form of the word all are
+/// the forms of.
+pub fn spell(all: &Forms, t: Tag, form: &str, e: Endings) -> Option<String> {
+	let mut out = match e.possessive {
+		"" => form.to_string(),
+		p => with_possessive(all, t, form, p)?,
+	};
+	if !e.clitic.is_empty() {
+		let c = harmony(back_in(all, &out), e.clitic);
+		out.push_str(&c);
+	}
+	Some(out)
+}
+
+impl Tables {
+	/// compared reports whether w is a form of the comparative or superlative
+	/// of an adjective.
+	pub fn compared(&self, out: &Forms, lemma: &str, cut: usize, specs: &[Spec; 3], w: &str) -> bool {
+		let (pre, head) = lemma.split_at(cut);
+		if head == "paras" || specs.iter().any(|s| matches!(s.tn, 16 | 36 | 37 | 45) || s.tn >= 50) {
+			return false;
+		}
+		let is = |s: &str| norm(s) == w;
+		let more = |s: &str| self.plain(s, Spec { tn: 16, av: b'H', flags: 0 }).iter().any(|x| is(x.1));
+		let most = |s: &str| s.ends_with("in") && self.plain(s, Spec { tn: 36, av: 0, flags: 0 }).iter().any(|x| is(x.1));
+		let own: Option<(&[&str], &str, &[&str])> = match head {
+			"hyvä" => Some((&["parempi"], "paras", &["paremmin", "parhaiten"])),
+			"pitkä" => Some((&["pidempi", "pitempi"], "pisin", &["pidemmin", "pitemmin", "pisimmin"])),
+			_ => None,
+		};
+		if let Some((better, best, adverbs)) = own {
+			let whole = |s: &str| [pre, s].concat();
+			return better.iter().any(|s| more(&whole(s))) || most(&whole(best)) || adverbs.iter().any(|s| is(&whole(s)));
+		}
+		let stems = unique(out.of(tag(GEN_SG)).map(|s| strip(s, 1)).collect());
+		if stems.iter().any(|s| s.chars().nth(1).is_none()) {
+			return false;
+		}
+		for s in stems {
+			let mut end = s.chars().rev();
+			let (z, y) = (end.next().unwrap_or(' '), end.next().unwrap_or(' '));
+			let short = matches!(z, 'a' | 'ä') && (!vowel(y) || y == 'å') && syllables(s.get(cut..).unwrap_or(s)) == 2;
+			let better = if short { [strip(s, 1), "e"].concat() } else { s.to_string() };
+			let best = match (y, z) {
+				('i', 'i') => [strip(s, 2), "e"].concat(),
+				(_, 'i') => [strip(s, 1), "e"].concat(),
+				(_, 'e') if specs[0].tn == 27 => [strip(s, 2), "s"].concat(),
+				(_, 'a' | 'ä' | 'e') => strip(s, 1).to_string(),
+				_ if y == z => strip(s, 1).to_string(),
+				_ => s.to_string(),
+			};
+			if is(&[&better, "mmin"].concat()) || is(&[&best, "immin"].concat()) || more(&[&better, "mpi"].concat()) || most(&[&best, "in"].concat())
+			{
+				return true;
+			}
+		}
+		false
+	}
+}
+
+fn syllable_vowel(c: char) -> bool {
+	vowel(c) || matches!(c, 'é' | 'è' | 'ê' | 'ü' | 'õ' | 'à' | 'á' | 'ô')
+}
+
+/// together reports whether the vowels at i and i+1 are in one syllable.
+fn together(w: &[char], i: usize, first: bool) -> bool {
+	let (a, b) = (w[i], w[i + 1]);
+	if a == b {
+		return true;
+	}
+	if w.get(i + 2) == Some(&b) {
+		return false;
+	}
+	match (a, b) {
+		('a' | 'e' | 'o' | 'u' | 'y' | 'ä' | 'ö', 'i') | ('a' | 'o', 'y') => true,
+		('i', 'e') | ('u', 'o') | ('y', 'ö') => first,
+		('a' | 'e' | 'i' | 'o', 'u') | ('e' | 'i' | 'ä' | 'ö', 'y') => {
+			first || w.get(i + 2).is_none_or(|&c| syllable_vowel(c)) || w.get(i + 3).is_some_and(|&c| syllable_vowel(c))
+		}
+		_ => false,
+	}
+}
+
+fn syllables(word: &str) -> usize {
+	let w: Vec<char> = word.chars().map(lower).collect();
+	let next = |from: usize| (from..w.len()).find(|&i| syllable_vowel(w[i]));
+	let mut n = 1;
+	let mut at = next(0);
+	while let Some(i) = at {
+		let pair = i + 1 < w.len() && syllable_vowel(w[i + 1]) && together(&w, i, n == 1);
+		at = next(i + 1 + pair as usize);
+		n += at.is_some() as usize;
+	}
+	n
+}

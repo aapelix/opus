@@ -29,8 +29,14 @@ jobs:
         run: make html && git diff --exit-code
       - run: go vet ./...
       - run: go test ./...
+      - name: engine
+        run: |
+          rustup target add wasm32-unknown-unknown
+          cd engine
+          cargo fmt --check
+          cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
       - name: js syntax
-        run: for f in $(git ls-files '*.js'); do node --input-type=module --check < "$f" || exit 1; done
+        run: for f in $(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$f" || exit 1; done
 
   # data runs every test against the real data. The data is in LFS; it is
   # cached by its object ids, so a run downloads it only when it changes.
@@ -52,3 +58,5 @@ jobs:
       - run: go test ./...
         env:
           SANA_DATA: ${{ github.workspace }}/data
+      - name: the live engine answers as the server does
+        run: rustup target add wasm32-unknown-unknown && make parity

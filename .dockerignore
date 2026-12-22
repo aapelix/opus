@@ -11,5 +11,6 @@ data/rhymes.gob
 data/words.gob
 dist
 cloudflare
+engine
 data/stats.json
 data/sanat.txt
