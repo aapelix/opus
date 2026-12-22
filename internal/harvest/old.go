@@ -187,14 +187,23 @@ func Word(ix *dict.Index, old string) string {
 	return w
 }
 
-func Modernise(ix *dict.Index, s string) string {
+// Modernise spells each word of s as it is written now. If careful, it
+// changes only a word without apostrophes that the dictionary lacks, and
+// only into one it has, so mostly modern text keeps its names and elisions.
+func Modernise(ix *dict.Index, s string, careful bool) string {
 	var out, cur strings.Builder
 	flush := func() {
 		if cur.Len() == 0 {
 			return
 		}
 		c := cur.String()
-		n := Word(ix, strings.ToLower(c))
+		lc := strings.ToLower(c)
+		n := Word(ix, lc)
+		if careful && (strings.Contains(c, "'") || len(Resolve(ix, lc)) > 0 || len(Resolve(ix, n)) == 0) {
+			out.WriteString(c)
+			cur.Reset()
+			return
+		}
 		if morph.StartsUpper(c) {
 			f, size := utf8.DecodeRuneInString(n)
 			out.WriteString(strings.ToUpper(string(f)))

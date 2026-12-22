@@ -23,7 +23,7 @@ type Kind uint8
 const (
 	Idiom Kind = iota
 	Proverb
-	Kivi
+	Book
 	Wiktionary
 	Parliament
 	Law
@@ -33,15 +33,15 @@ const (
 const kinds = 7
 
 func (k Kind) String() string {
-	return [...]string{"idiom", "proverb", "kivi", "wiktionary", "parliament", "law", "wikipedia"}[k]
+	return [...]string{"idiom", "proverb", "book", "wiktionary", "parliament", "law", "wikipedia"}[k]
 }
 
-func kindOf(source string) Kind {
+func kindOf(source, url string) Kind {
 	switch {
-	case strings.HasPrefix(source, "Aleksis Kivi"):
-		return Kivi
 	case corpus.FromOldBooks(source):
 		return Proverb
+	case strings.HasPrefix(url, "https://www.gutenberg.org/"):
+		return Book
 	case strings.HasPrefix(source, "Eduskun"):
 		return Parliament
 	case strings.HasPrefix(source, "Finlex"):
@@ -762,7 +762,7 @@ func Build(ix *dict.Index, ss *senses.Senses, ex *corpus.Examples) []byte {
 	}
 	for i := range ex.Len() {
 		x := ex.Ex(i)
-		kind := kindOf(x.Source)
+		kind := kindOf(x.Source, x.URL)
 		if kind == Proverb && said[strings.Join(morph.Tokens(plain(x.Text)), "\x00")] {
 			continue
 		}

@@ -32,7 +32,7 @@ type category struct {
 
 var categories = []category{
 	{"sanonnat", "Sanonnat", []browse.Kind{browse.Idiom, browse.Proverb}},
-	{"kivi", "Kivi", []browse.Kind{browse.Kivi}},
+	{"kirjat", "Kirjat", []browse.Kind{browse.Book}},
 	{"wikisanakirja", "Wikisanakirja", []browse.Kind{browse.Wiktionary}},
 	{"eduskunta", "Eduskunta", []browse.Kind{browse.Parliament}},
 	{"finlex", "Finlex", []browse.Kind{browse.Law}},
