@@ -20,8 +20,9 @@ deploy: dist
 	$(WRANGLER) deploy $(ENGINE)
 	$(WRANGLER) deploy $(SITE)
 
+# run polls for changes: watching every file of dist runs out of handles on macOS.
 run: dist
-	$(WRANGLER) dev --local $(SITE) $(ENGINE)
+	CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 $(WRANGLER) dev --local $(SITE) $(ENGINE)
 
 check:
 	cargo fmt --check
