@@ -175,10 +175,10 @@ SWEDISH = {"och", "att", "jag", "på", "för", "är", "det", "vi", "ni", "som", 
 BOILER = ("tulee voimaan", "kumotaan", "voimaantulo")
 
 
-def reject(s):
+def reject(s, least=6):
     """Reason a sentence is unusable as a dictionary example, or None. Deterministic, no model."""
     words = s.split()
-    if not 6 <= len(words) <= 20:
+    if not least <= len(words) <= 20:
         return "length"
     if not s[0].isupper() or s[-1] not in ".!?":
         return "shape"

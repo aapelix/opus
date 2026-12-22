@@ -37,14 +37,17 @@ struct Sentence<'a> {
 }
 
 /// KINDS are in the order they are shown in.
-const KINDS: [&str; 6] = ["kivi", "sananlasku", "eduskunta", "wikipedia", "kirja", "finlex"];
+const KINDS: [&str; 7] = ["kivi", "sananlasku", "tatoeba", "eduskunta", "wikipedia", "kirja", "finlex"];
 const SAYING: usize = 1;
-const WIKIPEDIA: usize = 3;
+const TATOEBA: usize = 2;
+const WIKIPEDIA: usize = 4;
 const OLD: [&str; 3] = ["kivi", "sananlasku", "kirja"];
 
 const PER_SENSE: usize = 8;
 const PER_UNKNOWN: usize = 12;
 const PER_UNDEFINED: usize = 5;
+/// EVERYDAY is how many sentences of Tatoeba a sense has besides the others.
+const EVERYDAY: usize = 2;
 /// POOL is how many sentences of a kind are looked at for a word.
 const POOL: usize = 40;
 /// LESSON is how many sentences there are to each one the grammar reads.
@@ -146,7 +149,8 @@ pub fn run(dir: &Path, inputs: &[String], out: &str) -> Res<()> {
 				grammar.read(&text);
 			}
 			let n = text.split_whitespace().count() as i32;
-			let score = 100 - (n - 11).abs() * 3 - if s.chair { 30 } else { 0 };
+			let ideal = if rank == TATOEBA { 6 } else { 11 };
+			let score = 100 - (n - ideal).abs() * 3 - if s.chair { 30 } else { 0 };
 			for word in found {
 				let pool = &mut best.entry(word.lemma).or_default()[rank];
 				let score = score - if word.weak { 12 } else { 0 };
@@ -209,6 +213,7 @@ pub fn run(dir: &Path, inputs: &[String], out: &str) -> Res<()> {
 		}
 		sort(&mut placed, |a, b| all[a.0.id].rank.cmp(&all[b.0.id].rank).then(b.2.total_cmp(&a.2)));
 		let mut counts = vec![0; defs.len() + 1];
+		let mut everyday: Vec<(Option<usize>, &Bag)> = Vec::new();
 		for (c, sense, _) in placed {
 			let k = &all[c.id];
 			let limit = match sense {
@@ -217,10 +222,19 @@ pub fn run(dir: &Path, inputs: &[String], out: &str) -> Res<()> {
 				None => PER_UNKNOWN,
 			};
 			let n = &mut counts[sense.unwrap_or(defs.len())];
-			if *n >= limit {
+			let full = if k.rank == TATOEBA {
+				everyday.iter().filter(|x| x.0 == sense).count() >= EVERYDAY || everyday.iter().any(|x| alike(x.1, &k.bag))
+			} else {
+				*n >= limit
+			};
+			if full {
 				continue;
 			}
-			*n += 1;
+			if k.rank == TATOEBA {
+				everyday.push((sense, &k.bag))
+			} else {
+				*n += 1
+			}
 			*if sense.is_some() { &mut with } else { &mut without } += 1;
 			let line = Line {
 				lemma,
@@ -272,6 +286,12 @@ fn candidates(ix: &Index, grammar: &mut Grammar, defs: &[Def], word: &Found, tex
 
 fn place(text: &str, surface: &str) -> Option<(usize, usize)> {
 	words(text).into_iter().find(|&(from, to)| norm(&text[from..to]) == surface)
+}
+
+/// alike is true of sentences that share at least half of their words.
+fn alike(a: &Bag, b: &Bag) -> bool {
+	let both = a.iter().filter(|w| b.binary_search(w).is_ok()).count();
+	2 * both >= a.len().min(b.len())
 }
 
 /// is_name is true of a capital letter in the middle of a sentence.

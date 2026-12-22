@@ -4,7 +4,7 @@ use crate::data::{Data, Reader};
 use crate::dict::Index;
 use crate::text::{is_word, norm, sort, take, tokens, unique};
 
-pub const KINDS: usize = 7;
+pub const KINDS: usize = 8;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Sort {

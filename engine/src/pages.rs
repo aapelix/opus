@@ -59,7 +59,7 @@ const SORTS: [(&str, &str, Sort); 6] = [
 ];
 
 /// The tabs, each with the kinds of items it has.
-const TABS: [(&str, &str, &[usize]); 7] = [
+const TABS: [(&str, &str, &[usize]); 8] = [
 	("", "Kaikki", &[]),
 	("sanonnat", "Sanonnat", &[0, 1]),
 	("kirjat", "Kirjat", &[2]),
@@ -67,6 +67,7 @@ const TABS: [(&str, &str, &[usize]); 7] = [
 	("eduskunta", "Eduskunta", &[4]),
 	("finlex", "Finlex", &[5]),
 	("wikipedia", "Wikipedia", &[6]),
+	("tatoeba", "Tatoeba", &[7]),
 ];
 
 /// link writes a link to a word's page. end ends its start tag.
