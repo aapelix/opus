@@ -42,10 +42,7 @@ type Hit struct {
 }
 
 func Open(dir string) (*Index, error) {
-	return Load(func(name string) ([]byte, error) { return Map(filepath.Join(dir, name)) })
-}
-
-func Load(file func(name string) ([]byte, error)) (*Index, error) {
+	file := func(name string) ([]byte, error) { return Map(filepath.Join(dir, name)) }
 	ix := &Index{Tables: morph.NewTables()}
 	var err error
 	if ix.entries, err = file("entries.bin"); err != nil {

@@ -92,26 +92,6 @@ func Open(dir string) (*App, error) {
 	return a, readGob(filepath.Join(dir, "rhymes.gob"), &a.Rhymes)
 }
 
-var HotFiles = []string{
-	"entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.gob", "examples.hot", "browse.hot",
-}
-
-func Paged(files map[string][]byte, sizes map[string]int, p *blob.Pager) (*App, error) {
-	a := &App{First: senses.FirstFrom(files["first.bin"])}
-	var err error
-	if a.Index, err = dict.Load(func(name string) ([]byte, error) { return files[name], nil }); err != nil {
-		return nil, err
-	}
-	a.Examples = corpus.FromBlob(blob.Paged("examples.bin", files["examples.hot"], sizes["examples.bin"], p))
-	a.Browse = browse.FromBlob(blob.Paged("browse.bin", files["browse.hot"], sizes["browse.bin"], p), a.Examples)
-	var w Words
-	if err := gob.NewDecoder(bytes.NewReader(files["words.gob"])).Decode(&w); err != nil {
-		return nil, err
-	}
-	a.Thesaurus, a.Funny, a.Suggest = w.Thesaurus, w.Funny, w.Suggest
-	return a, nil
-}
-
 func Derive(dir string) error {
 	ix, err := dict.Open(dir)
 	if err != nil {

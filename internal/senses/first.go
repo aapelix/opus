@@ -46,8 +46,6 @@ func OpenFirst(dir string) (*First, error) {
 	return &First{blob.Of(b)}, err
 }
 
-func FirstFrom(b []byte) *First { return &First{blob.Of(b)} }
-
 func (f *First) Get(id uint32) (Def, bool) {
 	at, end := f.b.U32(4*int(id)), f.b.U32(4*int(id)+4)
 	if at == end {
