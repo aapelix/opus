@@ -9,7 +9,7 @@ const CODE_TIME = 15 * MINUTE;
 const TRIES = 5;
 const PER_HOUR = 5;
 const PER_DAY = 10;
-const IDLE = 60 * DAY; // sessionDays in internal/web/view.go
+const IDLE = 60 * DAY; // as in sana/pages/tietosuoja.html
 const SESSION = "__Host-tili";
 const LOGIN = "__Host-koodi";
 const KEEP = 400 * 86_400;
@@ -127,7 +127,7 @@ export class Accounts extends DurableObject {
 	}
 
 	// own merges the words a browser marked into a user's lists, as merge does
-	// in internal/web/assets/js/mine.js: the later mark of a word wins, and a
+	// in sana/web/js/mine.js: the later mark of a word wins, and a
 	// removal wins a tie. Each mark that changes gets the user's next seq, so
 	// the browser gets back the marks newer than the seq it saw last.
 	own(user, sent) {

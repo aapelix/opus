@@ -1,4 +1,4 @@
-//! Reads the files Go wrote, with internal/blob, in place.
+//! Reads the files that sana writes, in place.
 
 #[derive(Clone, Copy)]
 pub struct Data(pub &'static [u8]);
@@ -65,6 +65,6 @@ impl<'a> Reader<'a> {
 }
 
 pub fn utf8(b: &[u8]) -> &str {
-	// Go writes whole strings only.
+	// sana writes whole strings only.
 	unsafe { core::str::from_utf8_unchecked(b) }
 }

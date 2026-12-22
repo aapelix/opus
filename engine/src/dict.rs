@@ -1,3 +1,4 @@
+use std::borrow::Cow;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hasher};
@@ -34,7 +35,7 @@ impl Hasher for Fx {
 pub type Map<K, V> = HashMap<K, V, BuildHasherDefault<Fx>>;
 
 pub const KOTUS: u8 = 0;
-const WIKT: u8 = 1;
+pub const WIKT: u8 = 1;
 
 pub struct Rec {
 	pub lemma: &'static str,
@@ -42,12 +43,13 @@ pub struct Rec {
 	pub cut: usize,
 	pub specs: [Spec; 3],
 	pub front: Spec,
+	pub labels: u8,
 	pub source: u8,
 }
 
 impl Rec {
 	pub fn is_verb(&self) -> bool {
-		self.specs.iter().any(|s| (52..=78).contains(&s.tn))
+		self.specs.iter().any(Spec::is_verb)
 	}
 	pub fn has(&self, pos: u16) -> bool {
 		self.pos & pos != 0
@@ -117,6 +119,7 @@ impl Index {
 			cut: b[3] as usize,
 			specs: [spec(4), spec(7), spec(10)],
 			front: spec(13),
+			labels: b[16],
 			source: b[17],
 		})
 	}
@@ -257,15 +260,7 @@ impl Index {
 			return f.clone();
 		}
 		let forms = Rc::new(self.rec(id).map_or_else(Forms::default, |r| {
-			let mut out = self.tables.entry(r.lemma, r.cut, &r.specs, r.front);
-			if r.is_verb() {
-				let (pre, head) = r.lemma.split_at(r.cut);
-				let mut cases = Forms::new(pre);
-				for s in r.specs.iter().filter(|s| s.tn != 0) {
-					self.tables.participles(&self.tables.plain(head, *s), &mut cases);
-				}
-				out.append(cases);
-			}
+			let mut out = self.tables.full(r.lemma, r.cut, &r.specs, r.front);
 			out.shrink();
 			out
 		}));
@@ -546,6 +541,53 @@ impl Index {
 			return None;
 		}
 		Some(if upper { crate::text::upper_all(w) } else { crate::text::upper_first(w) })
+	}
+
+	/// is_empty_word is true of words that say little on their own.
+	pub fn is_empty_word(&self, id: u32) -> bool {
+		self.rec(id).is_none_or(|r| r.has(PRON | CONJ | NEG | PREP | POSTP) || ["olla", "jokin", "joku"].contains(&r.lemma))
+	}
+
+	/// lemmas gives what a word can be a form of, unless it says little.
+	pub fn lemmas(&self, word: &str) -> Vec<Cow<'static, str>> {
+		let found = self.analyse(word);
+		if found.iter().any(|a| self.is_empty_word(a.id)) {
+			return Vec::new();
+		}
+		let mut out: Vec<_> = found.iter().filter_map(|a| self.rec(a.id)).map(|r| norm(r.lemma)).collect();
+		sort(&mut out, |a, b| a.cmp(b));
+		out.dedup();
+		out
+	}
+
+	/// pos_of gives all that a lemma can be.
+	pub fn pos_of(&self, lemma: &str) -> u16 {
+		self.by_lemma(lemma).into_iter().filter_map(|id| self.rec(id)).fold(0, |p, r| p | r.pos)
+	}
+
+	/// split takes a word missing from the dictionary apart, if its end is a
+	/// noun or adjective.
+	pub fn split<'a>(&self, w: &'a str) -> (&'a str, &'a str) {
+		if self.pos_of(w) != 0 {
+			return ("", w);
+		}
+		splits(w).find(|(a, b)| a.len() > 2 && b.len() > 3 && self.pos_of(b) & (SUBST | ADJ) != 0).unwrap_or(("", w))
+	}
+
+	/// in_person turns "itsensä" to "itseni".
+	pub fn in_person(&self, w: &str, possessive: &'static str) -> Option<String> {
+		if let Some(verb) = w.strip_suffix("kseen")
+			&& self.analyse(verb).iter().any(|a| a.is(INF1))
+		{
+			return Some([verb, "kse", possessive].concat());
+		}
+		if self.analyse(w).iter().any(|a| a.endings.possessive.is_empty()) {
+			return None;
+		}
+		let found = self.analyse_possessive(w, "");
+		let a = found.iter().find(|a| a.endings.possessive == "nsa")?;
+		let all = self.all_forms(a.id);
+		spell(&all, a.tags[0], all.first(a.tags[0])?, Endings { possessive, ..a.endings })
 	}
 }
 

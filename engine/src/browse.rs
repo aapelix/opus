@@ -34,7 +34,7 @@ pub struct Page {
 }
 
 /// Browse finds examples and sayings by their words. browse.bin is laid out in
-/// internal/browse. The words that start each bucket are in memory.
+/// sana/src/browse.rs. The words that start each bucket are in memory.
 pub struct Browse {
 	b: Blob,
 	n: usize,
@@ -50,8 +50,8 @@ pub struct Browse {
 	kind_at: [usize; KINDS + 1],
 }
 
-const OWN: usize = 1 << 27;
-const PAIR_BITS: u32 = 16;
+pub const OWN: usize = 1 << 27;
+pub const PAIR_BITS: u32 = 16;
 const PAIR: usize = 6;
 /// A phrase found in more items than this is not read through to be sure.
 const DOUBTED: usize = 100;
@@ -150,7 +150,7 @@ fn mark(text: &str, terms: &[Term]) -> String {
 	out + rest
 }
 
-fn pair_hash(x: &str, y: &str) -> u32 {
+pub fn pair_hash(x: &str, y: &str) -> u32 {
 	let bytes = x.bytes().chain(*b" ").chain(y.bytes());
 	let h = bytes.fold(2166136261, |h: u32, b| (h ^ b as u32).wrapping_mul(16777619));
 	h ^ h >> 15

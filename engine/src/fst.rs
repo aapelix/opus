@@ -1,4 +1,4 @@
-//! Reads the finite state transducers that vellum writes, version 1.
+//! Reads the transducers of the crate fst, version 3, and of vellum, version 1.
 
 const COMMON: &[u8; 63] = b"te/oasripcnw.hlm-du012g=:bf3y5&_4v9678k%?xCDASFIBEjPTzRNM+LOqHG";
 const NONE: usize = 1;
@@ -6,6 +6,8 @@ const NONE: usize = 1;
 pub struct Fst {
 	b: &'static [u8],
 	root: usize,
+	/// indexed is true if nodes of more than 32 transitions have an index.
+	indexed: bool,
 }
 
 /// Node is one state. Its transitions are stored last first.
@@ -24,8 +26,9 @@ struct Node {
 
 impl Fst {
 	pub fn new(b: &'static [u8]) -> Fst {
-		let n = b.len();
-		Fst { b, root: u32::from_le_bytes([b[n - 8], b[n - 7], b[n - 6], b[n - 5]]) as usize }
+		let indexed = b[0] >= 2;
+		let root = b.len() - if indexed { 12 } else { 8 };
+		Fst { b, root: u32::from_le_bytes(b[root..root + 4].try_into().unwrap()) as usize, indexed }
 	}
 
 	fn uint(&self, at: usize, n: usize) -> u64 {
@@ -72,6 +75,9 @@ impl Fst {
 		p -= 1;
 		let sizes = self.b[p] as usize;
 		(n.to_size, n.out_size) = (sizes >> 4, sizes & 15);
+		if self.indexed && n.len > 32 {
+			p -= 256;
+		}
 		p -= n.len;
 		n.keys = p;
 		p -= n.len * n.to_size;
@@ -254,6 +260,6 @@ impl Near<'_> {
 }
 
 fn text(key: &[u8]) -> &str {
-	// Every key is a whole word that Go wrote.
+	// Every key is a whole word.
 	unsafe { core::str::from_utf8_unchecked(key) }
 }

@@ -165,8 +165,8 @@ impl App {
 		out
 	}
 
-	/// read writes what is known of each word of a text, as ReadPage in
-	/// internal/page.
+	/// read writes what is known of each word of a text for
+	/// sana/web/js/read.js.
 	pub fn read(&self, text: &str) -> String {
 		let mut out = String::from("{\"words\":");
 		let mut keys: Map<Box<str>, usize> = Map::default();
@@ -223,5 +223,34 @@ impl App {
 			out.push('}');
 		});
 		out + "}"
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn names_forms() {
+		let own = |possessive, clitic| Endings { possessive, clitic };
+		let of = |f, c| Tag { form: f, case: c };
+		for (t, e, word, lemma, want) in [
+			(tag(NOM_SG), own("", ""), "talo", "talo", "perusmuoto"),
+			(tag(NOM_SG), own("ni", ""), "taloni", "talo", "nominatiivi, yksikkö, omistusliite -ni (minun)"),
+			(tag(INS_PL), own("", ""), "jalan", "jalka", "instruktiivi"),
+			(tag(COND_1SG), own("", "ko"), "menisinkö", "mennä", "konditionaali, minä, liitepartikkeli -kö"),
+			(tag(INF3_ILL), own("", ""), "syömään", "syödä", "3. infinitiivin illatiivi"),
+			(of(PCP_PAST_PASS, NOM_SG), own("", ""), "luettu", "lukea", "partisiippi, menneisyys, passiivi"),
+			(of(INF4, PAR_SG), own("", ""), "syömistä", "syödä", "4. infinitiivi, partitiivi, yksikkö"),
+			(
+				tag(ADE_SG),
+				own("nsa", "kaan"),
+				"äidilläänkään",
+				"äiti",
+				"adessiivi, yksikkö, omistusliite -nsä (hänen, heidän), liitepartikkeli -kään",
+			),
+		] {
+			assert_eq!(form_name(t, e, word, lemma), want);
+		}
 	}
 }

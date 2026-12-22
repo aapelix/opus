@@ -29,9 +29,10 @@ docs: add style guide
 - A comment says why, or what a function does, starting with its name.
 - Delete dead code; don't comment it out.
 - No new dependency unless it clearly earns its place.
-- Go: `gofmt`, run `make check` and `make test` before pushing.
+- Rust: `cargo fmt`, run `make check` and `make test` before pushing.
 - JS: tabs, double quotes, semicolons, ES modules.
-- Don't edit generated `*_templ.go`; edit the `.templ` file and run `make html`.
+- `make run` starts the site. `make live` tests it. If the engine should answer
+  otherwise now, run `make answers`.
 
 ## Writing
 

@@ -78,6 +78,7 @@ pub const SUBST: u16 = 1;
 pub const ADJ: u16 = 1 << 1;
 pub const VERB: u16 = 1 << 2;
 pub const ADV: u16 = 1 << 3;
+pub const INTERJ: u16 = 1 << 4;
 pub const PRON: u16 = 1 << 5;
 pub const NUM: u16 = 1 << 6;
 pub const CONJ: u16 = 1 << 7;
@@ -86,8 +87,8 @@ pub const POSTP: u16 = 1 << 9;
 pub const ABBR: u16 = 1 << 10;
 pub const NEG: u16 = 1 << 11;
 
-const GRADE_MAY_STAY: u8 = 2;
-const PLURAL_ONLY: u8 = 4;
+pub const GRADE_MAY_STAY: u8 = 2;
+pub const PLURAL_ONLY: u8 = 4;
 
 /// Spec is an inflection type of Kotus: its number, the letter of its
 /// consonant gradation and flags.
@@ -96,6 +97,12 @@ pub struct Spec {
 	pub tn: u8,
 	pub av: u8,
 	pub flags: u8,
+}
+
+impl Spec {
+	pub fn is_verb(&self) -> bool {
+		(52..=78).contains(&self.tn)
+	}
 }
 
 /// Tag names a form, and for a participle the case it is in.
@@ -267,7 +274,7 @@ fn strengthen(w: &str, av: u8) -> Cow<'_, str> {
 	}
 }
 
-fn is_back(w: &str) -> bool {
+pub fn is_back(w: &str) -> bool {
 	w.chars().rev().find(|c| matches!(c, 'a' | 'o' | 'u' | 'ä' | 'ö' | 'y')).is_some_and(|c| c.is_ascii() && c != 'y')
 }
 
@@ -426,7 +433,7 @@ fn rows(s: &'static str) -> impl Iterator<Item = (usize, Vec<&'static str>)> {
 impl Tables {
 	pub fn new() -> Tables {
 		let mut t = Tables { nouns: [const { None }; TYPES], verbs: [const { None }; TYPES], harmony: Vec::new() };
-		for (tn, c) in rows(include_str!("../../internal/morph/nouns.txt")) {
+		for (tn, c) in rows(include_str!("../text/nouns.txt")) {
 			t.nouns[tn] = Some(Noun {
 				strong: Tr::new(c[1]),
 				weak: Tr::new(c[2]),
@@ -439,21 +446,22 @@ impl Tables {
 				ill_pl: Tr::list(c[9]),
 			});
 		}
-		for (tn, c) in rows(include_str!("../../internal/morph/verbs.txt")) {
+		for (tn, c) in rows(include_str!("../text/verbs.txt")) {
 			t.verbs[tn] = Some(c[1..].iter().map(|s| Tr::new(s)).collect());
 		}
-		let listed = include_str!("../../internal/morph/harmony.txt").lines().filter(|l| !l.starts_with('#'));
+		let listed = include_str!("../text/harmony.txt").lines().filter(|l| !l.starts_with('#'));
 		t.harmony = listed.filter_map(|l| l.split_once(' ')).map(|(w, v)| (w, v == "a")).collect();
 		t.harmony.push(("ravinteli", true));
 		sort(&mut t.harmony, |a, b| a.cmp(b));
 		t
 	}
 
-	fn listed_harmony(&self, lemma: &str) -> Option<bool> {
+	pub fn listed_harmony(&self, lemma: &str) -> Option<bool> {
 		self.harmony.binary_search_by(|x| x.0.cmp(lemma)).ok().map(|i| self.harmony[i].1)
 	}
 
-	fn harmony(&self, lemma: &str) -> bool {
+	/// harmony is true of a word that takes back vowels.
+	pub fn harmony(&self, lemma: &str) -> bool {
 		self.listed_harmony(lemma).unwrap_or_else(|| is_back(lemma))
 	}
 
@@ -485,13 +493,27 @@ impl Tables {
 		out
 	}
 
+	/// full adds the cases of a verb's participles to the forms of an entry.
+	pub fn full(&self, lemma: &str, cut: usize, specs: &[Spec; 3], front: Spec) -> Forms {
+		let mut out = self.entry(lemma, cut, specs, front);
+		if specs.iter().any(Spec::is_verb) {
+			let (pre, head) = lemma.split_at(cut);
+			let mut cases = Forms::new(pre);
+			for s in specs.iter().filter(|s| s.tn != 0) {
+				self.participles(&self.plain(head, *s), &mut cases);
+			}
+			out.append(cases);
+		}
+		out
+	}
+
 	pub fn plain(&self, lemma: &str, s: Spec) -> Forms {
 		let mut out = Forms::new("");
 		self.forms(lemma, s, self.harmony(lemma), &mut out);
 		out
 	}
 
-	fn forms(&self, lemma: &str, s: Spec, back: bool, out: &mut Forms) {
+	pub fn forms(&self, lemma: &str, s: Spec, back: bool, out: &mut Forms) {
 		let from = out.len();
 		let tn = s.tn as usize;
 		let grades = [s.av, 0];
@@ -696,7 +718,7 @@ fn noun_fixes(tn: usize, lemma: &str, from: usize, out: &mut Forms) {
 }
 
 fn pronoun(lemma: &str, out: &mut Forms) {
-	let rows = include_str!("../../internal/morph/pronouns.txt").lines();
+	let rows = include_str!("../text/pronouns.txt").lines();
 	let Some(row) = rows.filter_map(|l| l.split_once('|')).find(|r| r.0 == lemma) else { return };
 	for (col, first) in row.1.split('|').zip([NOM_SG, NOM_PL, ACC_SG, ACC_PL]) {
 		for (i, cell) in col.split(' ').enumerate() {
@@ -778,7 +800,7 @@ pub struct Endings {
 	pub clitic: &'static str,
 }
 
-fn back_in(all: &Forms, form: &str) -> bool {
+pub fn back_in(all: &Forms, form: &str) -> bool {
 	let first = [INE_SG, ESS_SG, INF1, INE_PL, PRES_PASS].into_iter().find_map(|f| all.first(tag(f)));
 	is_back(first.unwrap_or(form))
 }
@@ -788,7 +810,7 @@ pub fn harmony(back: bool, s: &str) -> Cow<'_, str> {
 	if back { s.into() } else { s.replace('a', "ä").replace('o', "ö").into() }
 }
 
-fn with_possessive(all: &Forms, t: Tag, form: &str, suffix: &str) -> Option<String> {
+pub fn with_possessive(all: &Forms, t: Tag, form: &str, suffix: &str) -> Option<String> {
 	if t.case != NONE || t.form > ABE_PL {
 		return None;
 	}
@@ -831,53 +853,82 @@ pub fn spell(all: &Forms, t: Tag, form: &str, e: Endings) -> Option<String> {
 	Some(out)
 }
 
+/// Comparison holds the comparative and superlative of an adjective and the
+/// adverbs made of all three degrees.
+#[derive(Default)]
+pub struct Comparison {
+	pub better: Vec<String>,
+	pub best: Vec<String>,
+	pub adverb: Vec<String>,
+	pub more: Vec<String>,
+	pub most: Vec<String>,
+}
+
+/// compare makes the comparison of an adjective from its forms.
+pub fn compare(out: &Forms, lemma: &str, cut: usize, specs: &[Spec; 3]) -> Option<Comparison> {
+	let (pre, head) = (lemma.get(..cut)?, &lemma[cut..]);
+	if head == "paras" || specs.iter().any(|s| matches!(s.tn, 16 | 36 | 37 | 45) || s.tn >= 50) {
+		return None;
+	}
+	let own = |v: &[&str]| v.iter().map(|s| [pre, s].concat()).collect();
+	if head == "hyvä" {
+		let (more, most) = (own(&["paremmin"]), own(&["parhaiten"]));
+		return Some(Comparison { better: own(&["parempi"]), best: own(&["paras"]), adverb: own(&["hyvin"]), more, most });
+	}
+	if head == "pitkä" {
+		let (more, most) = (own(&["pidemmin", "pitemmin"]), own(&["pisimmin"]));
+		return Some(Comparison { better: own(&["pidempi", "pitempi"]), best: own(&["pisin"]), adverb: own(&["pitkästi"]), more, most });
+	}
+	let stems = unique(out.of(tag(GEN_SG)).map(|s| strip(s, 1)).collect());
+	if stems.is_empty() || stems.iter().any(|s| s.chars().nth(1).is_none()) {
+		return None;
+	}
+	let mut c = Comparison::default();
+	for s in stems {
+		let mut end = s.chars().rev();
+		let (z, y) = (end.next()?, end.next()?);
+		let short = matches!(z, 'a' | 'ä') && (!vowel(y) || y == 'å') && syllables(s.get(cut..).unwrap_or(s)).len() == 2;
+		let more = if short { [strip(s, 1), "e"].concat() } else { s.to_string() };
+		let most = match (y, z) {
+			('i', 'i') => [strip(s, 2), "e"].concat(),
+			(_, 'i') => [strip(s, 1), "e"].concat(),
+			(_, 'e') if specs[0].tn == 27 => [strip(s, 2), "s"].concat(),
+			(_, 'a' | 'ä' | 'e') => strip(s, 1).to_string(),
+			_ if y == z => strip(s, 1).to_string(),
+			_ => s.to_string(),
+		};
+		c.better.push([&more, "mpi"].concat());
+		c.best.push([&most, "in"].concat());
+		c.adverb.push([s, "sti"].concat());
+		c.more.push([&more, "mmin"].concat());
+		c.most.push([&most, "immin"].concat());
+	}
+	Some(c)
+}
+
 impl Tables {
+	pub fn comparative(&self, w: &str) -> Forms {
+		self.plain(w, Spec { tn: 16, av: b'H', flags: 0 })
+	}
+
+	/// superlative gives the forms of "suurin", but only "paras" for "paras".
+	pub fn superlative(&self, w: &str) -> Forms {
+		if w.ends_with("in") { self.plain(w, Spec { tn: 36, av: 0, flags: 0 }) } else { Forms::default() }
+	}
+
 	/// compared reports whether w is a form of the comparative or superlative
 	/// of an adjective.
 	pub fn compared(&self, out: &Forms, lemma: &str, cut: usize, specs: &[Spec; 3], w: &str) -> bool {
-		let (pre, head) = lemma.split_at(cut);
-		if head == "paras" || specs.iter().any(|s| matches!(s.tn, 16 | 36 | 37 | 45) || s.tn >= 50) {
-			return false;
-		}
-		let is = |s: &str| norm(s) == w;
-		let more = |s: &str| self.plain(s, Spec { tn: 16, av: b'H', flags: 0 }).iter().any(|x| is(x.1));
-		let most = |s: &str| s.ends_with("in") && self.plain(s, Spec { tn: 36, av: 0, flags: 0 }).iter().any(|x| is(x.1));
-		let own: Option<(&[&str], &str, &[&str])> = match head {
-			"hyvä" => Some((&["parempi"], "paras", &["paremmin", "parhaiten"])),
-			"pitkä" => Some((&["pidempi", "pitempi"], "pisin", &["pidemmin", "pitemmin", "pisimmin"])),
-			_ => None,
-		};
-		if let Some((better, best, adverbs)) = own {
-			let whole = |s: &str| [pre, s].concat();
-			return better.iter().any(|s| more(&whole(s))) || most(&whole(best)) || adverbs.iter().any(|s| is(&whole(s)));
-		}
-		let stems = unique(out.of(tag(GEN_SG)).map(|s| strip(s, 1)).collect());
-		if stems.iter().any(|s| s.chars().nth(1).is_none()) {
-			return false;
-		}
-		for s in stems {
-			let mut end = s.chars().rev();
-			let (z, y) = (end.next().unwrap_or(' '), end.next().unwrap_or(' '));
-			let short = matches!(z, 'a' | 'ä') && (!vowel(y) || y == 'å') && syllables(s.get(cut..).unwrap_or(s)) == 2;
-			let better = if short { [strip(s, 1), "e"].concat() } else { s.to_string() };
-			let best = match (y, z) {
-				('i', 'i') => [strip(s, 2), "e"].concat(),
-				(_, 'i') => [strip(s, 1), "e"].concat(),
-				(_, 'e') if specs[0].tn == 27 => [strip(s, 2), "s"].concat(),
-				(_, 'a' | 'ä' | 'e') => strip(s, 1).to_string(),
-				_ if y == z => strip(s, 1).to_string(),
-				_ => s.to_string(),
-			};
-			if is(&[&better, "mmin"].concat()) || is(&[&best, "immin"].concat()) || more(&[&better, "mpi"].concat()) || most(&[&best, "in"].concat())
-			{
-				return true;
-			}
-		}
-		false
+		let has = |f: Forms| f.iter().any(|x| norm(x.1) == w);
+		compare(out, lemma, cut, specs).is_some_and(|c| {
+			c.more.iter().chain(&c.most).any(|s| norm(s) == w)
+				|| c.better.iter().any(|s| has(self.comparative(s)))
+				|| c.best.iter().any(|s| has(self.superlative(s)))
+		})
 	}
 }
 
-fn syllable_vowel(c: char) -> bool {
+pub fn syllable_vowel(c: char) -> bool {
 	vowel(c) || matches!(c, 'é' | 'è' | 'ê' | 'ü' | 'õ' | 'à' | 'á' | 'ô')
 }
 
@@ -900,15 +951,154 @@ fn together(w: &[char], i: usize, first: bool) -> bool {
 	}
 }
 
-fn syllables(word: &str) -> usize {
+/// syllables cuts a word that is not a compound into syllables.
+pub fn syllables(word: &str) -> Vec<&str> {
 	let w: Vec<char> = word.chars().map(lower).collect();
 	let next = |from: usize| (from..w.len()).find(|&i| syllable_vowel(w[i]));
-	let mut n = 1;
+	let mut places = word.char_indices().map(|x| x.0);
+	let (mut out, mut from, mut passed) = (Vec::new(), 0, 0);
 	let mut at = next(0);
 	while let Some(i) = at {
-		let pair = i + 1 < w.len() && syllable_vowel(w[i + 1]) && together(&w, i, n == 1);
-		at = next(i + 1 + pair as usize);
-		n += at.is_some() as usize;
+		let pair = i + 1 < w.len() && syllable_vowel(w[i + 1]) && together(&w, i, out.is_empty());
+		let end = i + 1 + pair as usize;
+		at = next(end);
+		if let Some(k) = at {
+			let k = k - (k > end && w[k - 1].is_alphabetic()) as usize;
+			let to = places.nth(k - passed).unwrap_or(word.len());
+			passed = k + 1;
+			out.push(&word[from..to]);
+			from = to;
+		}
 	}
-	n
+	out.push(&word[from..]);
+	out
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn spec(tn: u8, av: char) -> Spec {
+		Spec { tn, av: if av == ' ' { 0 } else { av as u8 }, flags: 0 }
+	}
+
+	fn named(s: &str) -> Tag {
+		tag(F::named(s).unwrap())
+	}
+
+	#[test]
+	fn inflects() {
+		let t = Tables::new();
+		for (lemma, tn, av, form, want) in [
+			("nukkua", 52, 'A', "pres.1sg", "nukun"),
+			("liukua", 52, 'D', "pres.1sg", "liu'un"),
+			("viedä", 64, ' ', "past.3sg", "vei"),
+			("juoda", 64, ' ', "past.3sg", "joi"),
+			("myydä", 63, ' ', "past.3sg", "myi"),
+			("hylätä", 73, 'D', "pres.1sg", "hylkään"),
+			("maata", 73, 'D', "past.3sg", "makasi"),
+			("koota", 74, 'D', "pres.1sg", "kokoan"),
+			("paeta", 72, 'D', "pres.3sg", "pakenee"),
+			("olla", 67, ' ', "pres.3sg", "on"),
+			("seistä", 66, ' ', "past.3sg", "seisoi"),
+			("seistä", 66, ' ', "pres.pass", "seistään"),
+			("ajatella", 67, 'C', "pres.1sg", "ajattelen"),
+			("ajatella", 67, 'C', "pres.pass", "ajatellaan"),
+			("rangaista", 66, 'G', "past.3sg", "rankaisi"),
+			("startata", 73, 'C', "pres.1sg", "starttaan"),
+			("pro", 18, ' ', "gen.pl", "proiden"),
+			("paras", 41, ' ', "gen.sg", "parhaan"),
+			("paras", 41, ' ', "par.sg", "parasta"),
+			("korsi", 28, 'K', "gen.sg", "korren"),
+			("korsi", 28, 'K', "par.sg", "kortta"),
+			("toimenpide", 48, 'F', "par.sg", "toimenpidettä"),
+			("maa", 18, ' ', "gen.pl", "maiden"),
+			("kirves", 41, ' ', "ill.sg", "kirveeseen"),
+			("hidas", 41, 'F', "gen.sg", "hitaan"),
+			("ruis", 41, 'D', "gen.sg", "rukiin"),
+			("lahje", 48, 'L', "gen.sg", "lahkeen"),
+			("tytär", 32, 'C', "gen.sg", "tyttären"),
+			("soitin", 33, 'C', "par.pl", "soittimia"),
+			("kannel", 49, 'J', "gen.sg", "kantelen"),
+			("aika", 9, 'D', "gen.sg", "ajan"),
+			("poika", 10, 'D', "ine.pl", "pojissa"),
+			("vaaka", 9, 'D', "gen.sg", "vaa'an"),
+			("reikä", 10, 'D', "ine.pl", "rei'issä"),
+			("koko", 1, 'D', "gen.sg", "koon"),
+			("internet", 5, ' ', "ine.sg", "internetissä"),
+			("housut", 1, ' ', "par.pl", "housuja"),
+			("häät", 18, ' ', "ill.pl", "häihin"),
+			("tikkaat", 41, 'A', "par.pl", "tikkaita"),
+			("avajaiset", 38, ' ', "ine.pl", "avajaisissa"),
+		] {
+			let forms = t.plain(lemma, spec(tn, av));
+			assert!(forms.of(named(form)).any(|s| s == want), "{lemma} {form}");
+		}
+	}
+
+	#[test]
+	fn possessives() {
+		let t = Tables::new();
+		for (lemma, tn, av, form, owner, want) in [
+			("talo", 1, ' ', "nom.sg", "ni", "taloni"),
+			("talo", 1, ' ', "ine.sg", "nsa", "talossaan"),
+			("katu", 1, 'F', "gen.sg", "si", "katusi"),
+			("katu", 1, 'F', "ade.sg", "si", "kadullasi"),
+			("vesi", 27, ' ', "nom.sg", "mme", "vetemme"),
+			("koira", 10, ' ', "ill.sg", "nsa", "koiraansa"),
+			("koira", 10, ' ', "tra.sg", "nne", "koiraksenne"),
+			("sakset", 7, ' ', "nom.pl", "nsa", "saksensa"),
+		] {
+			let (forms, tag) = (t.plain(lemma, spec(tn, av)), named(form));
+			assert_eq!(with_possessive(&forms, tag, forms.first(tag).unwrap(), owner).as_deref(), Some(want));
+		}
+	}
+
+	#[test]
+	fn compares() {
+		let t = Tables::new();
+		for (lemma, tn, av, better, best) in [
+			("suuri", 26, ' ', "suurempi", "suurin"),
+			("vanha", 9, ' ', "vanhempi", "vanhin"),
+			("mukava", 10, ' ', "mukavampi", "mukavin"),
+			("kaunis", 41, ' ', "kauniimpi", "kaunein"),
+			("helppo", 1, 'B', "helpompi", "helpoin"),
+			("kiltti", 5, 'C', "kiltimpi", "kiltein"),
+			("vapaa", 17, ' ', "vapaampi", "vapain"),
+			("uusi", 27, ' ', "uudempi", "uusin"),
+			("hyvä", 10, ' ', "parempi", "paras"),
+			("lämmin", 35, 'H', "lämpimämpi", "lämpimin"),
+		] {
+			let s = [spec(tn, av), Spec::default(), Spec::default()];
+			let c = compare(&t.plain(lemma, s[0]), lemma, 0, &s).unwrap();
+			assert_eq!((&*c.better[0], &*c.best[0]), (better, best));
+		}
+		let s = [spec(16, 'H'), Spec::default(), Spec::default()];
+		assert!(compare(&t.plain("suurempi", s[0]), "suurempi", 0, &s).is_none());
+	}
+
+	#[test]
+	fn splits_syllables() {
+		for w in [
+			"ta·vu·tus",
+			"kie·li",
+			"yö",
+			"kant·taa",
+			"myrs·ky",
+			"ai·e",
+			"hy·ee·na",
+			"kau·an",
+			"lii·an",
+			"va·pa·us",
+			"va·pau·den",
+			"val·ti·o",
+			"he·ro·ii·ni",
+			"ra·kas·tau·tu·a",
+			"stra·te·gi·a",
+			"raa'·an",
+			"i·de·oi·da",
+		] {
+			assert_eq!(syllables(&w.replace('·', "")).join("·"), w);
+		}
+	}
 }

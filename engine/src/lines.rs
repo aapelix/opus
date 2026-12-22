@@ -107,7 +107,7 @@ impl Lines {
 		let mut names = NAMED.to_vec();
 		let mut topics: Map<&'static str, Topics> = Map::default();
 		let mut known = 0;
-		sections(include_str!("../../internal/thesaurus/topics.txt"), |name, tags, text| {
+		sections(include_str!("../text/topics.txt"), |name, tags, text| {
 			let t = intern(&mut names, name);
 			known |= 1 << t;
 			for w in text.split_whitespace() {
@@ -121,7 +121,7 @@ impl Lines {
 			}
 		});
 		let mut out: Vec<(&'static str, Vec<Line>)> = Vec::new();
-		sections(include_str!("../../internal/thesaurus/lines.txt"), |name, tags, text| {
+		sections(include_str!("../text/lines.txt"), |name, tags, text| {
 			let mut line = Line { text, tags: Vec::with_capacity(tags.len()), parts: Vec::new(), holes: Vec::new() };
 			for t in tags {
 				let no = t.strip_prefix('!');
@@ -149,5 +149,28 @@ impl Lines {
 
 	pub fn of(&self, w: &str) -> &[u8] {
 		self.topics.get(w).map_or(&[], |t| &t.all)
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn lines_are_sound() {
+		const RUDE: [&str; 10] = ["perse", "persi", "pask", "pieru", "piere", "helvet", "perkel", "saatan", "jumalaut", "munassa"];
+		let mut topics = Vec::new();
+		sections(include_str!("../text/topics.txt"), |name, _, _| topics.push(name));
+		let mut seen = Vec::new();
+		sections(include_str!("../text/lines.txt"), |name, tags, text| {
+			assert!(["loppu", "johdanto", "ennen", "jälkeen", "paluu", "pila", "toisto"].contains(&name), "{name}");
+			assert!(!seen.contains(&(name, text)), "repeats {text}");
+			seen.push((name, text));
+			for t in tags.iter().map(|t| t.trim_start_matches('!')) {
+				assert!(NAMED.contains(&t) || topics.contains(&t), "unknown tag {t}");
+			}
+			let rude = RUDE.iter().any(|r| text.to_lowercase().contains(r));
+			assert!(!rude || tags.contains(&"törkeä"), "rude without the tag: {text}");
+		});
 	}
 }

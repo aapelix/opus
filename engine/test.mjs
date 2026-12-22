@@ -1,0 +1,269 @@
+// Tests the built engine and site: node --test engine/test.mjs, after make
+// dist. SAVE=1 saves the engine's answers as the right ones, in answers.txt.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { test } from "node:test";
+import { gunzipSync } from "node:zlib";
+import { Wasm } from "../cloudflare/engine/wasm.js";
+
+const DIST = new URL("../dist/", import.meta.url);
+const ANSWERS = new URL("answers.txt", import.meta.url);
+const ROUNDS = 40; // as in cloudflare/engine/index.js
+const HEADERS = ["content-type", "cache-control", "cloudflare-cdn-cache-control", "location", "x-content-type-options"];
+
+const read = (name) => readFileSync(new URL(name, DIST));
+const file = (name) => (existsSync(new URL(`engine/${name}`, DIST)) ? new Uint8Array(read(`engine/${name}`)).buffer : undefined);
+
+/** open starts an engine with every block at hand, or with none. */
+function open(whole) {
+	const got = new Map();
+	const peek = (name) => got.get(name) ?? (whole ? file(name) : undefined);
+	const engine = new Wasm(new WebAssembly.Module(read("engine.wasm")), JSON.parse(read("data.json")), peek);
+	engine.parts().forEach(({ name, at }) => engine.put(at, file(name)));
+	engine.start();
+	return (method, path, body) => {
+		got.clear();
+		for (let i = 0; i < ROUNDS; i++) {
+			const answer = engine.handle(method, path, body);
+			if (!answer.missing) return { status: answer.status, headers: new Headers(answer.headers), body: new TextDecoder().decode(answer.body) };
+			answer.missing.forEach((name) => got.set(name, file(name)));
+		}
+		assert.fail("too many rounds");
+	};
+}
+
+const ask = open(true);
+const get = (path) => ask("GET", path).body;
+const post = (name, body) => JSON.parse(ask("POST", `/api/${name}`, JSON.stringify(body)).body);
+
+function sentences() {
+	const pages = [1, 90, 900, 4000, 9000, 14000].map((n) => get(`/esimerkit?sivu=${n}`));
+	const texts = pages.flatMap((p) => [...p.matchAll(/<p class="text">(.*?)<\/p>/g)].map((m) => m[1]));
+	return texts.map((t) => t.replace(/<.*?>/g, "").replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
+}
+
+function* asks() {
+	const words = "|kala|kala*|\"pitkin matkaa\"|\"ja on\"|\"ei se, joka\"|a*|ja|kis* kas*|syödä leipää|\"kuin kala\" vesi|xyzzy|\"-\"|k* s* t* p* v* m* h* a*|<b>&'";
+	for (const q of words.split("|"))
+		for (const lahde of ["", "kirjat", "sananlaskut"])
+			for (const jarj of ["", "aakkoset", "lyhyin", "pisin", "uusin", "vanhin"])
+				for (const sivu of ["", "40"]) yield ["GET", `/esimerkit?${new URLSearchParams({ q, lahde, jarj, sivu })}`];
+	const lines = sentences();
+	for (const w of ["", "ka", "kissan", "kisss", "kalamaljakko", "ei", "xqzw", "Kuusi", "talossanikin", ...lines.map((l) => l.split(" ").at(-1))]) {
+		const q = encodeURIComponent(w);
+		yield ["GET", `/s?q=${q}`];
+		yield ["GET", `/api/suggest?q=${encodeURIComponent(w.slice(0, 4))}`];
+		if (/^\p{L}+$/u.test(w)) yield ["GET", `/api/form/kissa/${q}`];
+	}
+	for (const [i, text] of lines.entries()) {
+		const typos = text.replace(/(\p{L}{3})(\p{L})/gu, (all, a, b, at) => (at % 5 ? all : a + b + b));
+		for (const [path, body] of [
+			["read", { text }],
+			["marks", { text }],
+			["spell", { text: typos }],
+			["alternatives", { sentence: text, word: text.split(" ")[i % 3] ?? "" }],
+			["funny", { text, seed: i, seen: [i, 2 * i], amount: (i % 7) - 3, tone: (i % 5) - 2, rude: (i % 3) - 1 }]
+		])
+			yield ["POST", `/api/${path}`, JSON.stringify(body)];
+	}
+	for (const body of ["", "{", "[]", '{"text":1}', '{"text":"a","x":2}', '{"text":"\\ud800"}', JSON.stringify({ text: "ä".repeat(10_001) })])
+		for (const path of ["read", "funny"]) yield ["POST", `/api/${path}`, body];
+	yield ["GET", "/api/nothing"];
+}
+
+/** hash leaves out what surrounds the content of a page. */
+function hash({ status, headers, body }) {
+	const shown = [status, ...HEADERS.map((h) => headers.get(h)), body.slice(Math.max(body.indexOf("<main"), 0))].join("\n");
+	return createHash("sha256").update(shown).digest("hex").slice(0, 8);
+}
+
+test("the engine answers as before, also with no block at hand", () => {
+	const empty = open(false);
+	const all = {};
+	const before = existsSync(ANSWERS) ? Object.fromEntries(readFileSync(ANSWERS, "utf8").trim().split("\n").map((l) => l.split(": "))) : {};
+	const differ = [];
+	for (const a of asks()) {
+		const path = a[1].split("?")[0].replace(/(form)\/.*/, "$1");
+		const got = hash(ask(...a));
+		assert.equal(hash(empty(...a)), got, a.join(" "));
+		const at = (all[path] ??= "").length;
+		if (before[path]?.slice(at, at + 8) !== got) differ.push(a.join(" ").slice(0, 200));
+		all[path] += got;
+	}
+	if (process.env.SAVE) return writeFileSync(ANSWERS, Object.entries(all).map((x) => `${x.join(": ")}\n`).join(""));
+	assert.equal(differ.length, 0, `${differ.length} differ:\n${differ.slice(0, 20).join("\n")}`);
+});
+
+test("text is escaped", () => {
+	for (const p of ["/s?q=", "/esimerkit?q=", "/api/suggest?q="]) assert.doesNotMatch(get(`${p}%22%3E%3Cimg+src%3Dx%3E`), /<img src=x>/);
+	assert.doesNotMatch(ask("POST", "/api/alternatives", '{"sentence":"<img src=x>","word":"<img src=x>"}').body, /<img src=x>/);
+});
+
+test("long text is refused", () => {
+	const long = "ä".repeat(10_000);
+	for (const [text, want] of [[long, 200], [`a${long}`, 413], ["a".repeat(1 << 20), 413]])
+		for (const path of ["read", "spell", "marks"]) assert.equal(ask("POST", `/api/${path}`, JSON.stringify({ text })).status, want);
+});
+
+test("common words are suggested first", () => {
+	for (const [q, want] of Object.entries({ ka: "kala", kissa: "kissa", KOIR: "koira", kan: "kana" })) assert.match(get(`/api/suggest?q=${q}`), new RegExp(`>${want}<`));
+	for (const q of ["", "k", "xqzw"]) assert.equal(get(`/api/suggest?q=${q}`), "");
+});
+
+test("phrases match whole words", () => {
+	const lines = sentences();
+	const phrase = lines.find((l) => /^\p{L}+ \p{L}+ /u.test(l)).split(" ").slice(0, 2).join(" ");
+	const found = get(`/esimerkit?q=${encodeURIComponent(`"${phrase}"`)}`).replace(/<.*?>/g, "");
+	assert.ok(found.includes(phrase));
+});
+
+test("spelling", () => {
+	const check = (text) => new Map(post("spell", { text }).map((i) => [text.slice(i.start, i.end), i]));
+	for (const [text, word, fix] of [
+		["😀 Menin kauppan.", "kauppan", "kaupan"],
+		["Paiva oli kaunis.", "Paiva", "Päivä"],
+		["Se on jarjestelma.", "jarjestelma", "järjestelmä"],
+		["Ksisa söi.", "Ksisa", "Kissa"],
+		["Olen väsyny.", "väsyny", "väsynyt"],
+		["Kirjasotojärjestelmä kaatui.", "Kirjasotojärjestelmä", "Kirjastojärjestelmä"],
+		["Tämä on kirjotus.", "kirjotus", "kirjoitus"]
+	])
+		assert.equal(check(text).get(word)?.fixes[0], fix, text);
+	assert.equal(check("Söin ja ja join.").get(" ja").kind, "repeat");
+	for (const text of [
+		"SUOMEN KILEI",
+		"Kotikaupunkini on kaunis, ja koirankopissakin oli tilaa.",
+		"Hän sanoi ollessaan kotona, ettei häntä käytetä enää.",
+		"Useimmat kielten opettajat ovat suurempia kuin suurimmat.",
+		"Aiheuttamia ongelmia oli monia, eikä niitä ratkaistu nopeasti.",
+		"Esim. tämä, jne. EU:n jäsenmaat 1990-luvulla, www.example.com ja mail@x.fi.",
+		"Matti ja Virtanen asuvat suomenkielisessä kaupungissa kahteenkymmeneen asti.",
+		"Sähkö-auto ja ylä- ja alapää sekä en, et ja eivätkä.",
+		"Ruokaa ei ollut, joten söimme joitain eväitä."
+	])
+		assert.deepEqual([...check(text).keys()], []);
+});
+
+const LEVELS = [-2, 0, 2];
+const SETTINGS = LEVELS.flatMap((amount) => LEVELS.flatMap((tone) => [-1, 0, 1].map((rude) => ({ amount, tone, rude }))));
+const TEXTS = [
+	"Eilen kävin kaupassa ja ostin maitoa. Matkalla kotiin alkoi sataa, enkä löytänyt sateenvarjoa. Kun pääsin kotiin, kissa oli syönyt kinkun pöydältä. Olin todella vihainen, mutta en jaksanut siivota. Lopulta menin nukkumaan.",
+	"Muistutus: hammaslääkäri tiistaina 14.3. klo 9.15. Peruuta aika viimeistään vuorokautta ennen.",
+	"Suomi on tasavalta. Pääkaupunki on Helsinki, ja siellä asuu noin 680 000 ihmistä. Suomessa on yli 100 000 järveä. Suomi itsenäistyi vuonna 1917.",
+	"Moi, tuletko Villen kanssa leffaan kello 18.30? Lippu maksaa 12,50 euroa!",
+	"Kokous on perjantaina. Olen siellä kello 9.",
+	"Keitä 500 g perunoita. Kuori ja paloittele ne. Sekoita joukkoon 2 dl kermaa."
+];
+
+const swapped = (p) => p.at < p.options.length;
+function tell(q) {
+	const told = post("funny", q);
+	return { ...told, text: told.pieces.map((p) => (swapped(p) ? p.options[p.at] : p.text)).join("") };
+}
+const seeds = (n) => Array.from({ length: n }, (_, seed) => seed);
+
+test("funny texts keep the facts", () => {
+	for (const q of SETTINGS)
+		for (const text of TEXTS)
+			for (const seed of seeds(20)) {
+				const got = tell({ ...q, text, seed }).text;
+				const facts = [...text.matchAll(/\d[\d.,: ]*\d|\d|Helsinki|Suomessa|Villen|perjantaina|tiistaina/g)];
+				for (const [fact] of facts) assert.ok(got.includes(fact), `lost ${fact}: ${got}`);
+				assert.doesNotMatch(got, /[{}|]| {2}/);
+			}
+});
+
+test("funny texts joke about death too", () => {
+	for (const q of SETTINGS) {
+		const ways = new Set();
+		for (const seed of seeds(60))
+			for (const p of tell({ ...q, text: "Vaimoni kuoli.", seed }).pieces.filter((p) => /kuol|vaimo/i.test(p.text))) {
+				assert.ok(swapped(p), `left ${p.text} alone`);
+				if (/kuol/i.test(p.text)) ways.add(p.options[p.at]);
+			}
+		assert.ok(ways.size >= 15);
+	}
+});
+
+test("funny texts keep the grammar", () => {
+	for (const [text, has] of [
+		["Mieheni kuoli syöpään.", " syövän takia"],
+		["Ukki kuoli kirjastoon.", " kirjastossa"],
+		["Anna ja Pekka menivät naimisiin.", "anna ja pekka menivät naimisiin"],
+		["Otin yhteyttä pankkiin.", "otin yhteyttä"],
+		["Kun söin, en jaksanut lukea.", "en jaksanut "]
+	])
+		for (const seed of seeds(40)) assert.ok(tell({ text, seed }).text.toLowerCase().includes(has), text);
+});
+
+test("the settings of funny texts matter", () => {
+	const all = (q) => seeds(60).map((seed) => tell({ ...q, text: TEXTS[0], seed }));
+	const words = (q) => all(q).map((t) => t.text.toLowerCase()).join(" ");
+	const counts = [-2, -1, 0, 1, 2].map((amount) => all({ amount }).flatMap((t) => t.pieces.filter(swapped)).length);
+	counts.slice(1).forEach((n, i) => assert.ok(n > counts[i], counts.join(" ")));
+	const swearing = /pers[ei]|paska|helvet|perkele|saatana/;
+	assert.doesNotMatch(words({ amount: 2, rude: -1 }), swearing);
+	assert.match(words({ amount: 2, rude: 1 }), swearing);
+	const [casual, grand] = [words({ tone: -2 }), words({ tone: 2 })];
+	assert.match(casual, /himaan/);
+	assert.doesNotMatch(casual, /kotilieden/);
+	assert.match(grand, /kotilieden/);
+	assert.doesNotMatch(grand, /himaan/);
+});
+
+test("funny texts repeat only when asked", () => {
+	const q = { text: TEXTS[0], seed: 42 };
+	assert.deepEqual(tell(q), tell(q));
+	const said = [];
+	let seen = [];
+	for (const seed of seeds(10)) {
+		const { told, pieces } = tell({ ...q, seed, seen });
+		seen = [...told, ...seen];
+		said.push(...pieces.filter((p) => !p.text && swapped(p)).map((p) => p.options[p.at]).filter((s) => s.endsWith(".")));
+	}
+	assert.equal(new Set(said).size, said.length);
+});
+
+test("funny texts survive odd ones", () => {
+	const odd = ["", " ", "?", "...", "- a\n- b\n\n\n", "😀😀", "HEI KAIKKI!!! TULKAA SYÖMÄÄN!!!", '"', "minun", "Minun.", "{asia} {kissa:par}", "Söin kalaa. ".repeat(800)];
+	for (const text of odd) for (const q of SETTINGS) tell({ ...q, text });
+});
+
+const PAGES = readdirSync(new URL("site/_/page/", DIST)).filter((n) => !/\./.test(n));
+const page = (name) => read(`site/_/page/${name}`).toString();
+
+test("pages use only files that exist", () => {
+	const shell = JSON.parse(read("shell.json"));
+	const all = [...PAGES.map(page), shell.word.join(""), shell.missing, ...Object.values(shell.account).map((a) => a.parts.join("")), get("/s?q=kisss")];
+	for (const p of all) {
+		assert.doesNotMatch(p, /<style>|\{[a-z.]+\}/i);
+		for (const [path] of p.matchAll(/\/a\/[0-9a-f]{8}\/[\w.-]+/g)) {
+			const inner = read(`site${path}`).toString().matchAll(/\/a\/[0-9a-f]{8}\/[\w.-]+/g);
+			for (const [x] of inner) read(`site${x}`);
+		}
+	}
+});
+
+test("account pages are cut at their slots", () => {
+	const { account } = JSON.parse(read("shell.json"));
+	const slots = Object.fromEntries(Object.entries(account).map(([k, a]) => [k, a.slots]));
+	assert.deepEqual(slots, { signIn: "ne", code: "ne", ownFree: "neuu", ownPlus: "neuud" });
+	for (const a of Object.values(account)) assert.equal(a.parts.length, a.slots.length + 1);
+});
+
+test("words have a page and are listed", () => {
+	const { packs } = JSON.parse(read("shell.json"));
+	for (const word of ["kissa", "päivä", "häät"]) {
+		const shard = Buffer.from(word).reduce((h, b) => Math.imul(h ^ b, 0x01000193) >>> 0, 0x811c9dc5) % packs;
+		const pack = read(`site/_/w/${shard}`);
+		const start = pack.indexOf("\n") + 1;
+		const [at, n] = JSON.parse(pack.subarray(0, start))[word];
+		const [description, title, , main] = gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
+		assert.ok(description.startsWith(`${word}: `) && title.startsWith(word) && main.includes(`<h1>${word}</h1>`) && main.includes("Taivutus"));
+	}
+	const [path] = page("sanat").match(/\/a\/[0-9a-f]+\/sanat-k\.txt/);
+	assert.match(read(`site${path}`).toString(), /\nkissa\t2\t/);
+	assert.match(page("tilastot"), /saippuakauppias/);
+	assert.match(read("site/_/page/sitemap-0.xml").toString(), /<loc>https:\/\/site\.invalid\/w\//);
+});
