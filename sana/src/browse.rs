@@ -11,13 +11,13 @@ use crate::files::{Writer, chunks, digest, each};
 use crate::senses::Senses;
 
 const IDIOM: usize = 0;
-const PROVERB: usize = 1;
-const BOOK: usize = 2;
+pub const PROVERB: usize = 1;
+pub const BOOK: usize = 2;
 const WIKTIONARY: usize = 3;
-const PARLIAMENT: usize = 4;
-const LAW: usize = 5;
-const WIKIPEDIA: usize = 6;
-const TATOEBA: usize = 7;
+pub const PARLIAMENT: usize = 4;
+pub const LAW: usize = 5;
+pub const WIKIPEDIA: usize = 6;
+pub const TATOEBA: usize = 7;
 
 pub fn kind_of(source: &str, url: &str) -> usize {
 	if from_old_books(source) {

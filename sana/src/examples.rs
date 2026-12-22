@@ -12,7 +12,7 @@ type Str = Cow<'static, str>;
 #[derive(Deserialize)]
 pub struct Row<'a> {
 	#[serde(borrow)]
-	lemma: Cow<'a, str>,
+	pub lemma: Cow<'a, str>,
 	#[serde(borrow)]
 	pub text: Cow<'a, str>,
 	#[serde(borrow, default)]

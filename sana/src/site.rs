@@ -23,7 +23,7 @@ use crate::page::Book;
 use crate::rhymes::Rhymes;
 use crate::stats::{Modern, Stats, lists, modern};
 use crate::swedish::Swedish;
-use crate::{browse, numbers, senses, words};
+use crate::{browse, game, numbers, senses, words};
 
 const HERE: &str = env!("CARGO_MANIFEST_DIR");
 const PACKS: usize = 16_384;
@@ -39,7 +39,7 @@ const HEADERS: &str = "/a/*
 ";
 
 /// BUNDLES are the styles and scripts, each joined from files in web/.
-const BUNDLES: [(&str, &[&str]); 19] = [
+const BUNDLES: [(&str, &[&str]); 21] = [
 	("site.css", &["site"]),
 	("site.js", &["base", "mine", "track"]),
 	("home.js", &["track"]),
@@ -53,6 +53,8 @@ const BUNDLES: [(&str, &[&str]); 19] = [
 	("translate.js", &["write", "ai", "translate"]),
 	("spell.css", &["write", "manual", "spell"]),
 	("spell.js", &["write", "spell"]),
+	("game.css", &["game"]),
+	("game.js", &["game"]),
 	("omat.css", &["omat"]),
 	("omat.js", &["omat"]),
 	("words.css", &["words"]),
@@ -429,6 +431,8 @@ struct Data<'a> {
 #[derive(Serialize)]
 struct Site<'a> {
 	account: Account,
+	/// days is how many games there are before they start over.
+	days: usize,
 	files: String,
 	missing: String,
 	packs: usize,
@@ -472,7 +476,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let stats = numbers::slots(&Stats::build(&modern, &ex));
 	let stats: Vec<_> = stats.iter().map(|(k, v)| (*k, &**v)).collect();
 	let page = |name: &str, s: String| site.write(&format!("_/page/{name}"), s.as_bytes());
-	for name in ["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "kaannos", "oikoluku", "omat"] {
+	for name in ["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "kaannos", "oikoluku", "omat", "pahkina"] {
 		page(name, pages.page(name, &[])?)?;
 	}
 	page("tilastot", pages.page("tilastot", &stats)?)?;
@@ -488,6 +492,11 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 		}
 	}
 	site.write("_headers", HEADERS.as_bytes())?;
+
+	let days = game::days(dict, &senses, &ex, &modern);
+	for (i, day) in days.iter().enumerate() {
+		site.write(&format!("_/game/{i}"), &serde_json::to_vec(day)?)?;
+	}
 
 	let rhymes = Rhymes::build(dict, &ex);
 	let swedish = Swedish::open(data)?;
@@ -506,6 +515,9 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	write("data.json", serde_json::to_vec(&Data { files: data_files, hot: FILES, part: PART, sizes, version })?)?;
 	let missing = pages.page("puuttuu", &[])?;
 	let word = word.split('\0').map(str::to_string).collect();
-	write("shell.json", serde_json::to_vec(&Site { account: Account::new(&pages)?, files, missing, packs: PACKS, version, word })?)?;
+	write(
+		"shell.json",
+		serde_json::to_vec(&Site { account: Account::new(&pages)?, days: days.len(), files, missing, packs: PACKS, version, word })?,
+	)?;
 	Ok(())
 }
