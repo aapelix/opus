@@ -11,6 +11,7 @@ mod sayings;
 mod senses;
 mod site;
 mod stats;
+mod swedish;
 mod syllables;
 mod tables;
 mod words;

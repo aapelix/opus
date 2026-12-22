@@ -14,6 +14,7 @@ use crate::etym::{Article, Cognate, Etym, Origin, Span};
 use crate::examples::{Ex, Examples};
 use crate::rhymes::{Group, Rhymes};
 use crate::senses::{Idiom, Sense, Senses, Wikt, key};
+use crate::swedish::{self, Swedish};
 use crate::syllables;
 use crate::tables::{Panel, Table, panels};
 
@@ -36,6 +37,7 @@ pub struct Book {
 	pub ex: Examples,
 	pub rhymes: Rhymes,
 	pub etym: Etym,
+	pub swedish: Swedish,
 	pub defs: Data,
 }
 
@@ -252,6 +254,7 @@ fn spans(s: &mut String, v: &[Span]) {
 				tag(s, "", &x.t, "</span>");
 			}
 			"word" => tag(s, "<i>", &x.t, "</i>"),
+			"sv" => tag(s, "<b lang=\"sv\">", &x.t, "</b>"),
 			_ if !x.title.is_empty() => {
 				tag(s, "<abbr title=\"", &x.title, "\">");
 				tag(s, "", &x.t, "</abbr>");
@@ -409,6 +412,53 @@ fn origin(s: &mut String, o: &Origin, many: bool, lemma: &str) {
 	raw(s, &[CC_BY, " (muotoiltu)</p></div>"]);
 }
 
+fn pair(s: &mut String, x: &swedish::Pair) {
+	s.push_str("<li><p class=\"phrase\">");
+	spans(s, &x.fi);
+	s.push_str("</p><p>");
+	spans(s, &x.sv);
+	s.push_str("</p></li>");
+}
+
+fn swedish(s: &mut String, a: &swedish::Article) {
+	const FIRST: usize = 3;
+	s.push_str("<div class=\"origin swedish\">");
+	if !a.senses.is_empty() {
+		s.push_str("<ol>");
+	}
+	for x in &a.senses {
+		s.push_str("<li>");
+		if !x.text.is_empty() {
+			s.push_str("<p>");
+			spans(s, &x.text);
+			s.push_str("</p>");
+		}
+		if !x.examples.is_empty() {
+			s.push_str("<ul class=\"idioms\">");
+			x.examples.iter().take(FIRST).for_each(|x| pair(s, x));
+			s.push_str("</ul>");
+		}
+		if x.examples.len() > FIRST {
+			more(s, &x.examples, FIRST, "Lisää esimerkkejä", "<ul class=\"idioms\">", pair);
+			s.truncate(s.len() - "</details>".len());
+			s.push_str("</ul></details>");
+		}
+		s.push_str("</li>");
+	}
+	if !a.senses.is_empty() {
+		s.push_str("</ol>");
+	}
+	if !a.see.is_empty() {
+		s.push_str(if a.senses.is_empty() { "<p>Katso " } else { "<p>Katso myös " });
+		a.see.iter().for_each(|w| link_to(s, w));
+		s.push_str("</p>");
+	}
+	s.push_str("<p class=\"source\">Lähde: ");
+	let url = ["https://kaino.kotus.fi/suomi-ruotsi/?p=article&suru_id=", &a.id].concat();
+	source(s, &url, &["Suomi–ruotsi-suursanakirja: ", &a.words.join(", ")].concat(), "\">");
+	raw(s, &[CC_BY, " (muotoiltu)</p></div>"]);
+}
+
 fn rhymes(s: &mut String, groups: &[Group]) {
 	const FIRST: usize = 24;
 	if groups.is_empty() {
@@ -513,6 +563,12 @@ impl Book {
 			} else {
 				tabs(s, i, &panels)
 			}
+			s.push_str("</section>");
+		}
+		let articles = self.swedish.of(lemma);
+		if !articles.is_empty() {
+			s.push_str("<section id=\"ruotsi\"><h2>Ruotsiksi</h2>");
+			articles.iter().for_each(|a| swedish(s, a));
 			s.push_str("</section>");
 		}
 		let origins = self.origins(lemma, parts.iter().find(|p| p.len() > 1).map(|p| p[p.len() - 1].lemma));

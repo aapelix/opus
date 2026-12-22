@@ -22,6 +22,7 @@ use crate::files::{Dict, Digest, Res, digest, each, read};
 use crate::page::Book;
 use crate::rhymes::Rhymes;
 use crate::stats::{Modern, Stats, lists, modern};
+use crate::swedish::Swedish;
 use crate::{browse, numbers, senses, words};
 
 const HERE: &str = env!("CARGO_MANIFEST_DIR");
@@ -489,7 +490,8 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	site.write("_headers", HEADERS.as_bytes())?;
 
 	let rhymes = Rhymes::build(dict, &ex);
-	let book = Book { senses, ex, rhymes, etym, defs: engine::data::Data(defs) };
+	let swedish = Swedish::open(data)?;
+	let book = Book { senses, ex, rhymes, etym, swedish, defs: engine::data::Data(defs) };
 	println!("{} words", packs(&site, dict, &book)?);
 
 	let gap = || "\0".to_string();

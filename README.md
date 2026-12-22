@@ -16,7 +16,6 @@ todo:
 
 sources to add, best first:
 
-- [Suomi–ruotsi-suursanakirja](https://kaino.kotus.fi/lataa/suru.zip): examples, Swedish translations (CC BY 4.0)
 - Wikipedia: more than 5 sentences per article (CC BY-SA 4.0)
 - [Tieteen termipankki](https://tieteentermipankki.fi): definitions of terms (CC BY-SA 3.0, check exceptions)
 - [YSO](https://finto.fi/yso/fi/): new words, related terms (CC BY 4.0)
