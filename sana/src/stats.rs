@@ -58,7 +58,7 @@ pub struct Stats {
 }
 
 /// SOURCES have their kinds in browse.
-const SOURCES: [(&str, usize); 5] = [("Kirjat", 2), ("Sananlaskut", 1), ("Eduskunta", 4), ("Finlex", 5), ("Wikipedia", 6)];
+const SOURCES: [(&str, usize); 6] = [("Kirjat", 2), ("Sananlaskut", 1), ("Eduskunta", 4), ("Finlex", 5), ("Wikipedia", 6), ("Tatoeba", 7)];
 
 fn place(c: char) -> Option<usize> {
 	match c {

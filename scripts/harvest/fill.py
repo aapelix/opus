@@ -5,13 +5,14 @@
 
 For when the old harvest's inputs are gone: every old line is kept as it was, and a new line
 is added after them while its sense has fewer than `sana harvest` allows (8 under a sense,
-12 under no sense, 5 for a word without definitions). Both files are sorted by lemma.
+12 under no sense, 5 for a word without definitions). Tatoeba has room of its own: 2 under a
+sense, shown before the others. Both files are sorted by lemma.
 """
 import json
 import sys
 from itertools import groupby
 
-PER_SENSE, PER_UNKNOWN, PER_UNDEFINED = 8, 12, 5
+PER_SENSE, PER_UNKNOWN, PER_UNDEFINED, EVERYDAY = 8, 12, 5, 2
 
 
 def lines(path):
@@ -24,24 +25,29 @@ def grouped(path):
     return {k: [raw for _, raw in g] for k, g in groupby(lines(path), key=lambda x: x[0])}
 
 
+def everyday(p):
+    return p["source"].startswith("Tatoeba")
+
+
 def fill(old, new):
-    """fill returns the old lines of one lemma, then the new ones that fit."""
+    """fill returns the old lines of one lemma with the new ones that fit."""
     parsed = [json.loads(r) for r in old + new]
     defined = any(p.get("sense") for p in parsed)
     count, texts = {}, set()
     for p in parsed[:len(old)]:
-        count[p.get("sense", "")] = count.get(p.get("sense", ""), 0) + 1
+        key = everyday(p), p.get("sense", "")
+        count[key] = count.get(key, 0) + 1
         texts.add(p["text"].replace("**", ""))
-    out = list(old)
+    out, daily = list(old), []
     for raw, p in zip(new, parsed[len(old):]):
-        sense, text = p.get("sense", ""), p["text"].replace("**", "")
-        limit = PER_SENSE if sense else PER_UNKNOWN if defined else PER_UNDEFINED
-        if text in texts or count.get(sense, 0) >= limit:
+        key, text = (everyday(p), p.get("sense", "")), p["text"].replace("**", "")
+        limit = EVERYDAY if key[0] else PER_SENSE if key[1] else PER_UNKNOWN if defined else PER_UNDEFINED
+        if text in texts or count.get(key, 0) >= limit:
             continue
-        count[sense] = count.get(sense, 0) + 1
+        count[key] = count.get(key, 0) + 1
         texts.add(text)
-        out.append(raw)
-    return out
+        (daily if key[0] else out).append(raw)
+    return daily + out
 
 
 if __name__ == "__main__":

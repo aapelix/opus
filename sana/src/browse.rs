@@ -17,12 +17,15 @@ const WIKTIONARY: usize = 3;
 const PARLIAMENT: usize = 4;
 const LAW: usize = 5;
 const WIKIPEDIA: usize = 6;
+const TATOEBA: usize = 7;
 
 pub fn kind_of(source: &str, url: &str) -> usize {
 	if from_old_books(source) {
 		PROVERB
 	} else if url.starts_with("https://www.gutenberg.org/") {
 		BOOK
+	} else if url.starts_with("https://tatoeba.org/") {
+		TATOEBA
 	} else if source.starts_with("Eduskun") {
 		PARLIAMENT
 	} else if source.starts_with("Finlex") {

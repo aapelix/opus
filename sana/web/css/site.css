@@ -1223,6 +1223,19 @@ details .idioms > li:first-child {
 	margin-block: 0.25rem 0;
 }
 
+.swedish .idioms > li {
+	padding-block: 0.5rem;
+}
+
+.swedish .idioms p {
+	margin: 0;
+	font-size: inherit;
+}
+
+.swedish .idioms b {
+	font-weight: 400;
+}
+
 .about dd {
 	color: var(--muted);
 }
