@@ -76,9 +76,13 @@ fn possessive(forms: &Forms, f: F, owner: &str) -> Cell {
 	unique(forms.of(tag(f)).filter_map(|s| with_possessive(forms, tag(f), s, owner)).collect())
 }
 
-/// comitative is always plural and has a possessive suffix.
-fn comitative(forms: &Forms, owner: &str) -> Cell {
-	unique(ends(forms, ESS_PL, 2, &["ne", if owner == "nsa" { "en" } else { owner }].concat()))
+/// comitative is always plural and has a possessive suffix. "Toisensa" and
+/// "kumpikin" have none. Both parts of a word may take it: "isoineveljineen".
+fn comitative(forms: &Forms, owner: &str, both: bool) -> Cell {
+	let end = ["ne", if owner == "nsa" { "en" } else { owner }].concat();
+	let stems = forms.of(tag(ESS_PL)).filter_map(|s| s.strip_suffix("na").or(s.strip_suffix("nä")));
+	let part = |s: &str| if both { s.replace("ina", "ine").replace("inä", "ine") } else { s.to_string() };
+	unique(stems.map(|s| part(s) + &end).collect())
 }
 
 fn participles(forms: &Forms, person: usize) -> Cell {
@@ -115,11 +119,11 @@ fn negative_perfect(forms: &Forms, mood: usize, person: usize) -> Cell {
 	after(&[NOT[person], " ", be].concat(), participles(forms, person))
 }
 
-fn noun_table(forms: &Forms) -> Option<Table> {
+fn noun_table(forms: &Forms, both: bool) -> Option<Table> {
 	let mut rows: Vec<_> = CASES.iter().enumerate().map(|(i, c)| (*c, vec![all(forms, NOM_SG.plus(i)), all(forms, NOM_PL.plus(i))])).collect();
 	rows.push(("instruktiivi", vec![Cell::new(), all(forms, INS_PL)]));
 	if forms.first(tag(ESS_PL)).is_some() && forms.first(tag(ACC_SG)).is_none() {
-		rows.push(("komitatiivi", vec![Cell::new(), comitative(forms, "nsa")]));
+		rows.push(("komitatiivi", vec![Cell::new(), comitative(forms, "nsa", both)]));
 	}
 	rows.push(("akkusatiivi", vec![all(forms, ACC_SG), all(forms, ACC_PL)]));
 	table("", &["yksikkö", "monikko"], rows)
@@ -130,10 +134,10 @@ fn comparison_table(lemma: &str, c: Comparison) -> Option<Table> {
 	table("Vertailu", &["positiivi", "komparatiivi", "superlatiivi"], rows)
 }
 
-fn possessive_tables(forms: &Forms) -> Vec<Table> {
+fn possessive_tables(forms: &Forms, both: bool) -> Vec<Table> {
 	const COLS: [&str; 5] = ["minun", "sinun", "hänen, heidän", "meidän", "teidän"];
 	let of = |first: F| CASES.iter().enumerate().map(move |(i, c)| (*c, OWNERS.iter().map(|o| possessive(forms, first.plus(i), o)).collect()));
-	let last = ("komitatiivi", OWNERS.iter().map(|o| comitative(forms, o)).collect());
+	let last = ("komitatiivi", OWNERS.iter().map(|o| comitative(forms, o, both)).collect());
 	[table("Yksikkö", &COLS, of(NOM_SG)), table("Monikko", &COLS, of(NOM_PL).chain([last]))].into_iter().flatten().collect()
 }
 
@@ -207,6 +211,10 @@ fn verb_tables(forms: &Forms) -> Vec<Table> {
 }
 
 pub fn panels(tables: &Tables, r: &Rec) -> Vec<Panel> {
+	if r.has(NEG) {
+		let rows = PERSONS.into_iter().zip(negations(r.lemma)).map(|(person, form)| (person, vec![form]));
+		return one("Persoonamuodot", rows).into_iter().map(|t| Panel { label: t.title, tables: vec![t] }).collect();
+	}
 	let forms = &tables.entry(r.lemma, r.cut, &r.specs, r.front);
 	if forms.len() <= 1 {
 		return Vec::new();
@@ -216,14 +224,15 @@ pub fn panels(tables: &Tables, r: &Rec) -> Vec<Panel> {
 		out.extend(verb_tables(forms).into_iter().map(|t| Panel { label: t.title, tables: vec![t] }));
 		out.push(Panel { label: "Kielteiset", tables: negative_tables(forms) });
 	} else {
-		out.push(Panel { label: "Sijamuodot", tables: noun_table(forms).into_iter().collect() });
+		let both = r.front.tn != 0 || is_agreeing(r.lemma);
+		out.push(Panel { label: "Sijamuodot", tables: noun_table(forms, both).into_iter().collect() });
 		if r.has(ADJ)
 			&& let Some(c) = compare(forms, r.lemma, r.cut, &r.specs)
 		{
 			out.push(Panel { label: "Vertailu", tables: comparison_table(r.lemma, c).into_iter().collect() });
 		}
 		if r.pos == 0 || r.has(SUBST) {
-			out.push(Panel { label: "Omistusmuodot", tables: possessive_tables(forms) });
+			out.push(Panel { label: "Omistusmuodot", tables: possessive_tables(forms, both) });
 		}
 	}
 	out.retain(|p| !p.tables.is_empty());
