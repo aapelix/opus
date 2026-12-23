@@ -379,6 +379,10 @@ test("words have a page and are listed", () => {
 		const [at, n] = JSON.parse(pack.subarray(0, start))[word];
 		const [description, name, , main] = gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
 		assert.ok(description.startsWith(`${word}: `) && name === word && main.includes(`<h1>${word}</h1>`) && main.includes("Taivutus"));
+		if (word === "kissa") {
+			assert.match(main, /href="#aikajana".*id="aikajana".*id="alkupera"/s);
+			assert.match(main, /id="aikajana".*alku.*Lainattu.*1609.*Varhaisin tieto.*1870.*<b>kissaansa<\/b>.*nyt/s);
+		}
 	}
 	const [path] = page("sanat").match(/\/a\/[0-9a-f]+\/sanat-k\.txt/);
 	assert.match(read(`site${path}`).toString(), /\nkissa\t2\t/);

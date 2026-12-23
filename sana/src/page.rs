@@ -17,6 +17,7 @@ use crate::senses::{Idiom, Sense, Senses, Wikt, key};
 use crate::swedish::{self, Swedish};
 use crate::syllables;
 use crate::tables::{Panel, Table, panels};
+use crate::timeline::{Books, Step, What, steps};
 
 pub const STAR: &str = r#"<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6-4.5-4.2 6.1-.8z"></path></svg>"#;
 const LABELS: [&str; 7] = ["vanhentunut", "vanhahtava", "murteellinen", "arkinen", "slangia", "harvinainen", "runollinen"];
@@ -38,6 +39,7 @@ pub struct Book {
 	pub rhymes: Rhymes,
 	pub etym: Etym,
 	pub swedish: Swedish,
+	pub books: Books,
 	pub defs: Data,
 }
 
@@ -459,6 +461,69 @@ fn swedish(s: &mut String, a: &swedish::Article) {
 	raw(s, &[CC_BY, " (muotoiltu)</p></div>"]);
 }
 
+fn step(s: &mut String, x: &Step) {
+	tag(s, "<li><p class=\"when\">", &x.when, "</p><div>");
+	match &x.what {
+		What::Root(Ok(depth)) => raw(s, &["<p>", DEPTHS[*depth], "</p>"]),
+		What::Root(Err(from)) => {
+			s.push_str("<p>Lainattu: ");
+			cognate(s, from);
+			s.push_str("</p>");
+		}
+		What::First(by, gloss) => {
+			s.push_str("<p>Varhaisin tieto");
+			if !gloss.is_empty() {
+				tag(s, " <span class=\"g\">’", gloss, "’</span>");
+			}
+			let year = x.year.to_string();
+			let by: Vec<_> = by
+				.iter()
+				.map(|b| Span { t: b.t.replace(&year, "").trim_matches([' ', '.']).into(), ..b.clone() })
+				.filter(|b| !b.t.is_empty())
+				.collect();
+			if !by.is_empty() {
+				s.push_str(": ");
+				spans(s, &by);
+			}
+			s.push_str("</p>");
+		}
+		What::Quote { text, source: from, url } => {
+			s.push_str("<p>");
+			bold(s, text);
+			s.push_str("</p><cite>");
+			if url.is_empty() {
+				esc(s, from)
+			} else {
+				source(s, url, from, "\">")
+			}
+			s.push_str("</cite>");
+		}
+		What::Made(words) => {
+			s.push_str("<p class=\"row\">");
+			for x in words {
+				s.push_str("<span>");
+				link(s, &x.word, "\">");
+				if words.len() > 1 {
+					s.push_str(" <span class=\"g\">");
+					num(s, x.year as usize);
+					s.push_str("</span>");
+				}
+				s.push_str("</span> ");
+			}
+			s.push_str(if words.len() > 1 { "</p><cite>Siitä syntyneitä sanoja</cite>" } else { "</p><cite>Siitä syntynyt sana</cite>" });
+		}
+	}
+	s.push_str("</div></li>");
+}
+
+fn timeline(s: &mut String, steps: &[Step]) {
+	if !steps.is_empty() {
+		s.push_str("<section id=\"aikajana\"><h2>Aikajana</h2><ol class=\"timeline\">");
+		steps.iter().for_each(|x| step(s, x));
+		s.push_str("</ol></section>");
+	}
+}
+
 fn rhymes(s: &mut String, groups: &[Group]) {
 	const FIRST: usize = 24;
 	if groups.is_empty() {
@@ -518,6 +583,12 @@ impl Book {
 		tag(&mut p.description, "", lemma, ": ");
 		esc(&mut p.description, &def.map_or("merkitys, taivutus, esimerkit ja riimit".into(), |d| short(&d.text, 140)));
 
+		let all = self.ex.of(lemma);
+		let parts: Vec<_> = ids.iter().map(|&id| ix.parts_of_entry(id)).collect();
+		let origins = self.origins(lemma, parts.iter().find(|p| p.len() > 1).map(|p| p[p.len() - 1].lemma));
+		let ws: Vec<_> = entries.iter().flat_map(|e| e.1).collect();
+		let steps = steps(&self.books, lemma, &origins, &ws, all);
+
 		let s = &mut p.main;
 		tag(
 			s,
@@ -535,14 +606,17 @@ impl Book {
 		}
 		s.push_str("<a href=\"/esimerkit?q=");
 		path(s, lemma);
-		s.push_str("\">Kaikki esimerkit</a></p></header>");
+		s.push_str("\">Kaikki esimerkit</a>");
+		if !steps.is_empty() {
+			s.push_str("<a href=\"#aikajana\">Aikajana</a>");
+		}
+		s.push_str("</p></header>");
 
-		let parts: Vec<_> = ids.iter().map(|&id| ix.parts_of_entry(id)).collect();
 		let shown_parts = parts.iter().find(|p| !p.is_empty()).filter(|_| entries.iter().all(|e| e.1.is_empty()));
 		if let Some(parts) = shown_parts {
 			compound(s, ix, &Defs(self.defs), parts);
 		}
-		let (all, mut shown) = (self.ex.of(lemma), HashSet::new());
+		let mut shown = HashSet::new();
 		for (i, (r, ws)) in entries.iter().enumerate() {
 			heading(s, r);
 			if ws.is_empty() && shown_parts.is_none() {
@@ -571,7 +645,7 @@ impl Book {
 			articles.iter().for_each(|a| swedish(s, a));
 			s.push_str("</section>");
 		}
-		let origins = self.origins(lemma, parts.iter().find(|p| p.len() > 1).map(|p| p[p.len() - 1].lemma));
+		timeline(s, &steps);
 		if !origins.is_empty() {
 			s.push_str("<section id=\"alkupera\"><h2>Alkuperä</h2>");
 			origins.iter().for_each(|o| origin(s, o, origins.len() > 1, lemma));
