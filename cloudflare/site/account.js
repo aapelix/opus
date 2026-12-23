@@ -40,6 +40,7 @@ export class Accounts extends DurableObject {
 		this.sql.exec("CREATE INDEX IF NOT EXISTS marks_by_seq ON marks (user, seq)");
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS cleared (user TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user, kind))`);
 		this.sql.exec(`CREATE TABLE IF NOT EXISTS games (day INTEGER NOT NULL, user TEXT NOT NULL, moves TEXT NOT NULL, PRIMARY KEY (day, user))`);
+		this.sql.exec(`CREATE TABLE IF NOT EXISTS streaks (user TEXT PRIMARY KEY, days TEXT NOT NULL)`);
 		for (const column of ["customer TEXT", "subscription TEXT", "status TEXT", "paid_end INTEGER", "seq INTEGER NOT NULL DEFAULT 0"]) {
 			try {
 				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
@@ -190,6 +191,18 @@ export class Accounts extends DurableObject {
 		});
 	}
 
+	// streak adds days on which a user has played to those there are, and gives
+	// them all, or null if the user is gone.
+	streak(user, days) {
+		return this.ctx.storage.transactionSync(() => {
+			if (!this.one("SELECT 1 FROM users WHERE id = ?", user)) return null;
+			const was = JSON.parse(this.one("SELECT days FROM streaks WHERE user = ?", user)?.days ?? "[]");
+			const all = [...new Set([...was, ...days])].sort((a, b) => a - b);
+			if (all.length > was.length) this.sql.exec("INSERT INTO streaks (user, days) VALUES (?, ?) ON CONFLICT (user) DO UPDATE SET days = excluded.days", user, JSON.stringify(all));
+			return all;
+		});
+	}
+
 	end(session, everywhere) {
 		if (everywhere) this.sql.exec("DELETE FROM sessions WHERE user = (SELECT user FROM sessions WHERE id = ?)", session);
 		else this.sql.exec("DELETE FROM sessions WHERE id = ?", session);
@@ -204,6 +217,7 @@ export class Accounts extends DurableObject {
 			this.sql.exec("DELETE FROM marks WHERE user = ?", user.id);
 			this.sql.exec("DELETE FROM cleared WHERE user = ?", user.id);
 			this.sql.exec("DELETE FROM games WHERE user = ?", user.id);
+			this.sql.exec("DELETE FROM streaks WHERE user = ?", user.id);
 			this.sql.exec("DELETE FROM users WHERE id = ?", user.id);
 		});
 	}

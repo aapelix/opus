@@ -41,8 +41,8 @@ const HEADERS: &str = "/a/*
 /// BUNDLES are the styles and scripts, each joined from files in web/.
 const BUNDLES: [(&str, &[&str]); 24] = [
 	("site.css", &["site"]),
-	("site.js", &["base", "mine", "track"]),
-	("home.js", &["track"]),
+	("site.js", &["base", "streak", "mine", "track"]),
+	("home.js", &["streak", "track"]),
 	("account.css", &["account"]),
 	("browse.css", &["browse"]),
 	("funny.css", &["write", "funny"]),

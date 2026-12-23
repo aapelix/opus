@@ -1,6 +1,5 @@
 todo:
 
-- daily streak or leaderboard or something addicting to pähkinä
 - links to one meaning / one form
 - plus: casual / formal switch
 - plus: AI rewrite + dialects in tyhmennys

@@ -1,16 +1,17 @@
 // Pähkinä: the day's game. The moves made in it are a list of strings that
 // only grows, and what is on the page comes from playing them again. They are
 // kept in this browser until they are in the account, if there is one.
-const LOCAL = "sana-pahkina";
+const LOCAL = "sana-pahkina"; // as in mine.js
 const RETRY = 5000;
 const PAUSE = 400;
 const GUESSES = 6;
 const TRIES = 3;
+const PLAYED = 5; // words found that make a day count
+const STONES = [7, 30, 50, 100, 200, 365, 500, 1000];
 const KEYS = ["qwertyuiopå", "asdfghjklöä", "zxcvbnm"];
 const SEEN = { right: "oikealla paikalla", near: "eri kohdassa", no: "ei sanassa" };
 const box = document.getElementById("game");
 const said = document.getElementById("said");
-const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Helsinki" });
 
 let game;
 let day;
@@ -26,6 +27,9 @@ let letters = [];
 let busy = false;
 let answeredAt = -PAUSE;
 let retry;
+let again;
+let drawn = "";
+let ticking;
 
 function make(tag, props = {}, ...kids) {
 	const node = Object.assign(document.createElement(tag), props);
@@ -39,7 +43,7 @@ const look = (word) => make("a", { href: `/w/${encodeURIComponent(word)}` }, wor
 const plain = (s) => s.toLowerCase().replace(/,/g, "").replace(/[’´`]/g, "'").replace(/[.!?]+\s*$/, "").replace(/\s+/g, " ").trim();
 const sorted = (s) => [...s].sort().join("");
 const bag = (s) => plain(s).split(" ").sort().join(" ");
-const today = () => Date.parse(clock.format(Date.now())) / 86_400_000;
+const { today } = streak;
 
 function local() {
 	try {
@@ -96,6 +100,7 @@ async function send() {
 					moves = got;
 					clear();
 					say("Jatkoit peliä toisella laitteella.");
+					count();
 					draw(box.contains(document.activeElement));
 				}
 				keep();
@@ -122,6 +127,7 @@ function move(m) {
 	moves.push(m);
 	keep();
 	if (signed) send();
+	count();
 }
 
 function say(text, aloud = text) {
@@ -189,6 +195,27 @@ function done() {
 	if (game.way === "hive") return moves.includes("") || game.words.every((w) => moves.includes(w));
 	const all = played();
 	return all.length === game.rounds.length && all.at(-1).over;
+}
+
+// count adds the day to the streak once its game is over. A hive may take all
+// day, so a few words of it are enough.
+function count() {
+	const enough = done() || (game.way === "hive" && found().length >= PLAYED);
+	if (enough && streak.add(day, who) && signed) sync();
+}
+
+// sync brings the streak up to date with the account. What is being typed
+// stays, as only the streak is drawn again.
+async function sync() {
+	clearTimeout(again);
+	if (!(await streak.sync())) {
+		again = setTimeout(sync, RETRY);
+		return;
+	}
+	count();
+	if (String(streak.played()) === drawn) return;
+	if (done()) draw(document.activeElement === box.querySelector(".end"));
+	else box.querySelector(".alive").replaceWith(alive());
 }
 
 function source({ round }) {
@@ -404,7 +431,7 @@ const list = (words) => make("ul", { className: "found" }, ...words.map((w) => m
 
 function hive() {
 	const got = found();
-	const mine = got.length ? [make("h3", {}, "Löysit"), list(got.sort((a, b) => a.localeCompare(b, "fi")))] : [];
+	const mine = got.length ? [make("h3", {}, `Löysit ${got.length} ${got.length === 1 ? "sanan" : "sanaa"}`), list(got.sort((a, b) => a.localeCompare(b, "fi")))] : [];
 	if (done()) {
 		const rest = game.words.filter((w) => !got.includes(w));
 		return [...mine, ...(rest.length ? [make("h3", {}, "Myös nämä olisivat käyneet"), list(rest)] : [])];
@@ -427,20 +454,116 @@ function hive() {
 	return [make("p", { className: "typed" }, hidden("Sana: "), draft || "\u00a0"), told(), comb, acts, ...mine];
 }
 
+const days = (n) => (n === 1 ? "1 päivä" : `${n} päivää`);
+const short = (d, options) => new Date(d * 86_400_000).toLocaleDateString("fi", { timeZone: "UTC", ...options });
+
+// result tells how the game went, without giving it away: a score, and a row
+// of squares for each guess or one for each round.
+function result() {
+	const squares = { right: "🟩", near: "🟨", no: "⬛" };
+	if (game.way === "guess") {
+		const all = guesses();
+		return [`${all.includes(game.word) ? all.length : "X"}/${GUESSES}`, ...all.map((g) => seen(g).map((s) => squares[s]).join(""))];
+	}
+	if (game.way === "hive") return [found().length === 1 ? "1 sana" : `${found().length} sanaa`];
+	const all = played();
+	const how = (r) => (!r.won ? "no" : r.tries.length > 1 ? "near" : "right");
+	return [`${all.filter((r) => r.won).length}/${all.length}`, all.map((r) => squares[how(r)]).join("")];
+}
+
+async function share(now, tell) {
+	const [score, ...rows] = result();
+	const run = now > 1 ? [`Putki: ${days(now)}`] : [];
+	const text = [`Pähkinä ${short(day, { day: "numeric", month: "numeric" })} – ${game.title} ${score}`, ...rows, ...run, `${location.origin}/pahkina`].join("\n");
+	try {
+		if (navigator.share && matchMedia("(pointer: coarse)").matches) return await navigator.share({ text });
+		await navigator.clipboard.writeText(text);
+		tell("Kopioitu. Liitä se minne haluat.");
+	} catch (error) {
+		if (error.name !== "AbortError") tell("Jakaminen ei onnistunut.");
+	}
+}
+
+// week shows which of the last seven days were played.
+function week(played) {
+	const one = (d) => {
+		const yes = played.includes(d);
+		const name = make("span", { ariaHidden: "true" }, short(d, { weekday: "short" }));
+		return make("li", { className: yes ? "yes" : "" }, name, hidden(`${short(d, { weekday: "long" })}: ${yes ? "pelattu" : "ei pelattu"}`));
+	};
+	return make("ol", { className: "week", ariaLabel: "Viimeiset seitsemän päivää" }, ...Array.from({ length: 7 }, (_, i) => one(today() - 6 + i)));
+}
+
+// next tells when the next game comes, or lets one go to it.
+function next() {
+	const p = make("p", { className: "note" });
+	const show = () => {
+		const minutes = Math.ceil(streak.left(day) / 60_000);
+		if (minutes > 0) {
+			p.textContent = `Uusi pähkinä tulee ${minutes >= 60 ? `${Math.floor(minutes / 60)} t ` : ""}${minutes % 60} min päästä.`;
+			return;
+		}
+		clearInterval(ticking);
+		const failed = make("span", { role: "status" });
+		const play = async () => {
+			failed.textContent = "";
+			if (await load()) box.querySelector("h2").focus();
+			else failed.textContent = " Pähkinää ei saatu haettua. Yritä uudestaan.";
+		};
+		p.replaceChildren(button("Pelaa tämän päivän pähkinä", play), failed);
+	};
+	ticking = setInterval(show, 10_000);
+	show();
+	return p;
+}
+
+function ending() {
+	const all = streak.played();
+	drawn = String(all);
+	const { now, best, all: total } = streak.run(all, today());
+	const said = make("p", { role: "status", className: "note" });
+	const stone = STONES.includes(now) && all.includes(today()) ? `${days(now)} putkeen! ` : "";
+	return make(
+		"section",
+		{ className: "end", tabIndex: -1 },
+		make("h3", {}, "Valmis!"),
+		make("p", { className: "run" }, make("b", {}, `${now}`), ` ${now === 1 ? "päivä" : "päivää"} putkessa`),
+		week(all),
+		make("p", { className: "note" }, `${stone}Pisin putki ${days(best)}, pelattu yhteensä ${days(total)}.`),
+		make("div", { className: "actions" }, button("Jaa tulos", () => share(now, (text) => (said.textContent = text)))),
+		said,
+		next(),
+		signed ? "" : make("p", { className: "note" }, make("a", { href: "/tili" }, "Kirjaudu"), ", niin putki kulkee mukana laitteelta toiselle.")
+	);
+}
+
+// alive tells of a streak before the day's game is over.
+function alive() {
+	const all = streak.played();
+	const { now } = streak.run(all, today());
+	drawn = String(all);
+	const how = game.way === "hive" ? "Löydä viisi sanaa" : "Pelaa tänään";
+	const more = all.includes(day) ? "" : ` ${how}, niin se jatkuu.`;
+	return make("p", { className: "note alive", hidden: day !== today() || now < 1 }, `Putki: ${days(now)}.${more}`);
+}
+
 // draw shows the game. After a move the focus goes to what comes next.
 function draw(moved) {
+	clearInterval(ticking);
 	const over = done();
-	const date = new Date(day * 86_400_000).toLocaleDateString("fi", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
+	const date = short(day, { weekday: "long", day: "numeric", month: "numeric" });
 	const body = game.way === "guess" ? guessing() : game.way === "hive" ? hive() : rounds();
-	const end = make("p", { className: "end", tabIndex: -1 }, "Valmis! Uusi pähkinä tulee huomenna.");
+	const end = over ? ending() : undefined;
 	// A key that is pressed is drawn again, and keeps the focus.
 	const at = box.contains(document.activeElement) ? [...box.querySelectorAll("button")].indexOf(document.activeElement) : -1;
-	box.replaceChildren(make("p", { className: "note" }, date), make("h2", {}, game.title), make("p", {}, game.help), ...body, ...(over ? [end] : []));
+	const top = [make("p", { className: "note" }, date), over ? undefined : alive(), make("h2", { tabIndex: -1 }, game.title), make("p", {}, game.help)];
+	box.replaceChildren(...[...top, ...body, end].filter(Boolean));
 	if (moved && over) end.focus();
 	else if (moved && game.way === "rounds") (box.querySelector("#answer") ?? box.querySelector(".open")).focus();
 	else if (at >= 0) box.querySelectorAll("button")[at]?.focus();
 }
 
+// load gets the day's game, and tells if it did.
 async function load() {
 	try {
 		const res = await fetch("/api/pahkina");
@@ -458,11 +581,16 @@ async function load() {
 		letters = [];
 		clear();
 		say("");
+		count();
 		draw();
-		if (signed) send();
+		if (signed) {
+			send();
+			sync();
+		}
+		return true;
 	} catch (error) {
 		console.error("Could not load the game.", error);
-		if (game) return;
+		if (game) return false;
 		box.replaceChildren(make("p", {}, "Pähkinää ei saatu haettua."), button("Yritä uudestaan", load));
 	}
 }

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
 import { Wasm } from "../cloudflare/engine/wasm.js";
 
@@ -270,6 +271,24 @@ test("random sentences are whole and rarely alike", () => {
 		const shapes = all.map((parts) => parts.map((p) => (p.lemma ? "_" : p.text)).join(""));
 		assert.ok(new Set(shapes).size > 0.7 * shapes.length, `${new Set(shapes).size} shapes`);
 	}
+});
+
+test("a streak is days in a row", () => {
+	const kept = new Map();
+	const localStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+	const page = { localStorage, document: { querySelector: () => null }, addEventListener() {}, console };
+	runInNewContext(readFileSync(new URL("../sana/web/js/streak.js", import.meta.url), "utf8"), page);
+	const { streak } = page;
+	const run = (days, now) => ({ ...streak.run(days, now) });
+	assert.deepEqual(run([], 9), { now: 0, best: 0, all: 0 });
+	assert.deepEqual(run([1, 2, 3, 7, 8], 9), { now: 2, best: 3, all: 5 });
+	assert.deepEqual(run([1, 2, 3, 7, 8, 9], 9), { now: 3, best: 3, all: 6 });
+	assert.deepEqual(run([1, 2, 3], 9), { now: 0, best: 3, all: 3 });
+	assert.deepEqual([streak.add(5), streak.add(4), streak.add(5), [...streak.played()]], [true, true, false, [4, 5]]);
+	const left = streak.left(streak.today());
+	assert.ok(left > 0 && left <= 25 * 3_600_000);
+	streak.forget();
+	assert.equal(streak.played().length, 0);
 });
 
 const PAGES = readdirSync(new URL("site/_/page/", DIST)).filter((n) => !/\./.test(n));

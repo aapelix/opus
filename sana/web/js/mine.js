@@ -225,6 +225,7 @@ function forget() {
 		localStorage.removeItem(MINE);
 		localStorage.removeItem(GAME);
 	} catch {}
+	streak.forget();
 	dispatchEvent(new Event("mine"));
 }
 
@@ -272,7 +273,7 @@ function recent() {
 	open(rows.length > 0);
 }
 
-// leaving keeps the words and the game of an account from staying in a browser
+// leaving keeps the words, game and streak of an account from staying in a browser
 // that signs out of it, once they are safe in the account.
 function leaving(form, first) {
 	form?.addEventListener("submit", async (e) => {
@@ -306,10 +307,11 @@ function start() {
 			flag(SIGNED, true);
 			sync();
 			moveGame();
+			streak.sync();
 		} else if (!account) flag(SIGNED, false);
 		leaving($("#leave"), async () => {
 			const s = load();
-			return (!s.due || (await sync())) && (await moveGame());
+			return (!s.due || (await sync())) && (await moveGame()) && (await streak.sync());
 		});
 		leaving($("#remove"), async () => true);
 	}

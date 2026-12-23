@@ -256,7 +256,44 @@
 	margin-top: 2rem;
 	padding-top: 1.5rem;
 	border-top: 2px solid var(--line);
-	font-size: var(--text-lg);
-	font-weight: 700;
 	outline: none;
+}
+
+.nut .end h3 {
+	margin-top: 0;
+}
+
+.nut .run {
+	font-size: var(--text-lg);
+}
+
+.nut .run b {
+	font-size: 3rem;
+	line-height: 1;
+}
+
+.page .week {
+	display: flex;
+	gap: 0.375rem;
+	margin-block: 1rem;
+	padding: 0;
+	list-style: none;
+}
+
+.page .week li {
+	display: grid;
+	place-items: center;
+	width: 2.5rem;
+	aspect-ratio: 1;
+	margin: 0;
+	border: 2px dashed var(--line);
+	border-radius: var(--round);
+	font-size: var(--text-sm);
+	color: var(--muted);
+}
+
+.page .week .yes {
+	border: 2px solid var(--right);
+	background: var(--right);
+	color: white;
 }
