@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use crate::text::{last, lower, norm, runes, sort, strip, unique};
+use crate::text::{last, lower, runes, sort, strip, unique};
 
 macro_rules! forms {
 	($($id:ident $name:literal)*) => {
@@ -1068,7 +1068,7 @@ fn pronoun(lemma: &str, out: &mut Forms) {
 	}
 }
 
-fn past_passive_grade(w: &str) -> u8 {
+pub fn past_passive_grade(w: &str) -> u8 {
 	let mut c = w.chars().rev().skip(1);
 	if runes(w) < 4 || c.next() != Some('t') {
 		return 0;
@@ -1159,30 +1159,37 @@ pub fn harmony(back: bool, s: &str) -> Cow<'_, str> {
 	if back { s.into() } else { s.replace('a', "ä").replace('o', "ö").into() }
 }
 
-pub fn with_possessive(all: &Forms, t: Tag, form: &str, suffix: &str) -> Option<String> {
+/// possessive_stem gives what of a form stays before a possessive suffix, and
+/// whether -nsa may be short after it: "talossaan" but "talonsa".
+pub fn possessive_stem(all: &Forms, t: Tag, form: &str) -> Option<(String, bool)> {
 	if t.case != NONE || t.form > ABE_PL {
 		return None;
 	}
 	// What a case is, whatever its number.
 	let c = if t.form > ABE_SG { F(t.form.0 - 12) } else { t.form };
-	let stem: Cow<str> = match t.form {
+	let stem = match t.form {
 		NOM_SG | GEN_SG | NOM_PL => match all.first(tag(ESS_SG)) {
 			Some(s) => strip(s, 2).into(),
 			None => all.first(tag(STEM))?.into(),
 		},
 		_ => match c {
 			ILL_SG | GEN_SG => form.strip_suffix('n')?.into(),
-			TRA_SG => [form.strip_suffix('i')?, "e"].concat().into(),
+			TRA_SG => [form.strip_suffix('i')?, "e"].concat(),
 			PAR_SG | ESS_SG | INE_SG | ELA_SG | ADE_SG | ABL_SG | ALL_SG | ABE_SG => form.into(),
 			_ => return None,
 		},
 	};
+	Some((stem, !matches!(c, NOM_SG | GEN_SG | ILL_SG)))
+}
+
+pub fn with_possessive(all: &Forms, t: Tag, form: &str, suffix: &str) -> Option<String> {
+	let (stem, short) = possessive_stem(all, t, form)?;
 	if suffix != "nsa" {
 		return Some([&stem, suffix].concat());
 	}
 	let mut end = stem.chars().rev();
 	let (z, y) = (end.next()?, end.next()?);
-	if !matches!(c, NOM_SG | GEN_SG | ILL_SG) && z != y {
+	if short && z != y {
 		return Some([&*stem, z.encode_utf8(&mut [0; 4]), "n"].concat());
 	}
 	Some([&stem, harmony(back_in(all, form), "nsa").as_ref()].concat())
@@ -1267,17 +1274,6 @@ impl Tables {
 	/// superlative gives the forms of "suurin", but only "paras" for "paras".
 	pub fn superlative(&self, w: &str) -> Forms {
 		if w.ends_with("in") { self.plain(w, Spec { tn: 36, av: 0, flags: 0 }) } else { Forms::default() }
-	}
-
-	/// compared reports whether w is a form of the comparative or superlative
-	/// of an adjective.
-	pub fn compared(&self, out: &Forms, lemma: &str, cut: usize, specs: &[Spec; 3], w: &str) -> bool {
-		let has = |f: Forms| f.iter().any(|x| norm(x.1) == w);
-		compare(out, lemma, cut, specs).is_some_and(|c| {
-			c.adverb.iter().chain(&c.more).chain(&c.most).any(|s| norm(s) == w)
-				|| c.better.iter().any(|s| has(self.comparative(s)))
-				|| c.best.iter().any(|s| has(self.superlative(s)))
-		})
 	}
 }
 

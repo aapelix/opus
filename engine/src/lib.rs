@@ -9,6 +9,7 @@ pub mod browse;
 pub mod corpus;
 pub mod data;
 pub mod dict;
+mod explain;
 pub mod fst;
 mod funny;
 mod lines;

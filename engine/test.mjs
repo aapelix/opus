@@ -125,6 +125,38 @@ test("words are found by their forms", () => {
 	}
 });
 
+test("forms are explained", () => {
+	const sums = (lemma, form) => {
+		const page = get(`/api/form/${encodeURIComponent(lemma)}/${encodeURIComponent(form)}`);
+		return [...page.matchAll(/<p class="sum">(.*?)<\/p>/g)].map((m) => m[1].replace(/<.*?>/g, ""));
+	};
+	const cases = `talo talossanikin talo + ssa + ni + kin
+		kissa kissoissammekaan kissa + i + ssa + mme + kaan
+		käsi käteensä käsi + e + nsä
+		vaimo vaimoineen vaimo + i + ne + en
+		sinä sinäkinkö sinä + kin + kö
+		ei eivätköhän eivät + kö + hän
+		kanssa kanssaan kanssa + an
+		jokin jossainkin jossain + kin
+		suuri suuremmassakin suuri + mpi + ssa + kin
+		olla ollessaan olla + e + ssa + an
+		olla olisinkohan olla + isi + n + ko + han
+		saada saadakseen saada + kse + en
+		tehdä tekemäisilläni tehdä + mäisillä + ni
+		tehdä tehtyään tehdä + ty + ä + än
+		käyttää käytettäisi käyttää + ttäisi
+		menestyä menestyneimmistä menestyä + nyt + in + i + stä`;
+	for (const line of cases.split("\n")) {
+		const [lemma, form, ...sum] = line.trim().split(" ");
+		assert.ok(sums(lemma, form).includes(sum.join(" ")), `${form}: ${sums(lemma, form)}`);
+		assert.match(get(`/s?q=${encodeURIComponent(form)}`), new RegExp(`/w/${encodeURIComponent(lemma)}\\?muoto=`), form);
+	}
+	assert.match(get("/s?q=sin%C3%A4kink%C3%B6").replace(/<.*?>/g, " "), /sinä +muoto.* se +muoto/);
+	assert.match(get("/api/form/puhua/puhuu"), /<dt>puhuu<\/dt><dd>hän, preesens</);
+	assert.match(get("/s?q=kalamaljakossanikin").replace(/<.*?>/g, ""), /kala \+ maljakko \+ ssa \+ ni \+ kin/);
+	for (const form of ["talo", "Talo", "kissan", "talosanikin"]) assert.equal(get(`/api/form/talo/${form}`), "");
+});
+
 test("spelling", () => {
 	const check = (text) => new Map(post("spell", { text }).map((i) => [text.slice(i.start, i.end), i]));
 	for (const [text, word, fix] of [

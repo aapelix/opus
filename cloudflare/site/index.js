@@ -111,7 +111,7 @@ async function word(env, lemma, form, origin) {
 	const body = new Blob([pack.subarray(end + 1 + at, end + 1 + at + size)]).stream().pipeThrough(new DecompressionStream("gzip"));
 	const slots = (await new Response(body).text()).split("\0");
 	const note = form ? await searched(env, slots[1].slice(0, slots[1].lastIndexOf(" – ")), form, origin) : "";
-	if (note) slots[3] = slots[3].replace("<a href=\"/esimerkit?q=", () => `${note}<a href="/esimerkit?q=`);
+	if (note) slots[3] = slots[3].replace("</header>", () => `</header>${note}`);
 	return page(
 		shell.word.reduce((html, part, i) => html + slots[i - 1] + part),
 		note === undefined ? 0 : 300

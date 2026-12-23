@@ -4,9 +4,10 @@ use crate::App;
 use crate::blob::Got;
 use crate::browse::Sort;
 use crate::data::Data;
-use crate::dict::{Index, Part};
+use crate::dict::{Hit, Index, Part};
+use crate::explain::Piece;
 use crate::out::*;
-use crate::text::{short, take};
+use crate::text::{norm, short, take};
 use crate::thesaurus::Suggestions;
 use crate::words::{Defs, Saying};
 
@@ -118,11 +119,7 @@ impl App {
 		let q = q.trim();
 		if let [h] = &ix.exact(q)[..] {
 			let mut to = String::new();
-			word(&mut to, h.lemma);
-			if h.form != h.lemma {
-				to.push_str("?muoto=");
-				path(&mut to, &h.form);
-			}
+			form_of(&mut to, h);
 			return Err(to);
 		}
 		if q.is_empty() {
@@ -146,7 +143,7 @@ impl App {
 			s.push_str("<ul aria-label=\"Hakutulokset\" class=\"hits\">");
 			for h in &hits {
 				s.push_str("<li><a href=\"");
-				word(&mut s, h.lemma);
+				form_of(&mut s, h);
 				tag(&mut s, "\"><b>", h.lemma, "</b> ");
 				if h.form != h.lemma {
 					tag(&mut s, "<span class=\"chip\">muoto ", &h.form, "</span> ");
@@ -186,11 +183,25 @@ impl App {
 		s
 	}
 
+	/// searched explains the form that a word was searched with.
 	pub fn searched(&self, lemma: &str, form: &str) -> String {
 		let mut s = String::new();
-		if self.ix.exact(form).iter().any(|h| h.lemma == lemma && h.form != h.lemma) {
-			tag(&mut s, "<span>haettu muoto <b>", form, "</b></span>");
+		let ways = if norm(form) == norm(lemma) { Vec::new() } else { self.ix.explain(lemma, form) };
+		if ways.is_empty() {
+			return s;
 		}
+		tag(&mut s, "<section><h2>", form, "</h2>");
+		for mut pieces in ways {
+			if let [one] = &mut pieces[..] {
+				one.text = form.to_string();
+			} else {
+				sum(&mut s, pieces.iter().map(|p| &*p.text));
+			}
+			s.push_str("<dl class=\"parts\">");
+			meanings(&mut s, &pieces);
+			s.push_str("</dl>");
+		}
+		s.push_str("</section>");
 		s
 	}
 
@@ -292,22 +303,51 @@ impl App {
 	}
 }
 
-/// compound shows the parts of a compound and what they mean.
+/// form_of writes the address of a word's page that explains the form found.
+fn form_of(s: &mut String, h: &Hit) {
+	word(s, h.lemma);
+	if h.form != h.lemma {
+		s.push_str("?muoto=");
+		path(s, &h.form);
+	}
+}
+
+fn sum<'a>(s: &mut String, parts: impl Iterator<Item = &'a str>) {
+	s.push_str("<p class=\"sum\">");
+	for (i, p) in parts.enumerate() {
+		tag(s, if i > 0 { "<span> + </span>" } else { "" }, p, "");
+	}
+	s.push_str("</p>");
+}
+
+fn meanings(s: &mut String, pieces: &[Piece]) {
+	for p in pieces.iter().filter(|p| !p.means.is_empty()) {
+		tag(s, "<div><dt>", &p.text, "</dt>");
+		tag(s, "<dd>", &p.means, "</dd></div>");
+	}
+}
+
+/// compound shows the parts of a compound, the endings of the last one and
+/// what they mean.
 pub fn compound(s: &mut String, ix: &Index, defs: &Defs, parts: &[Part]) {
-	if parts.is_empty() {
-		return;
+	let Some((head, front)) = parts.split_last() else { return };
+	let ways = if head.surface == norm(head.lemma) { Vec::new() } else { ix.explain(head.lemma, &head.surface) };
+	let pieces = ways.first().map_or(&[][..], |w| w);
+	s.push_str("<section><h2>Yhdyssana</h2>");
+	let front = front.iter().map(|p| &*p.surface);
+	if pieces.is_empty() {
+		sum(s, front.chain([&*head.surface]));
+	} else {
+		sum(s, front.chain(pieces.iter().map(|p| &*p.text)));
 	}
-	s.push_str("<section><h2>Yhdyssana</h2><p class=\"sum\">");
-	for (i, p) in parts.iter().enumerate() {
-		tag(s, if i > 0 { "<span> + </span>" } else { "" }, &p.surface, "");
-	}
-	s.push_str("</p><dl class=\"parts\">");
+	s.push_str("<dl class=\"parts\">");
 	for p in parts {
 		s.push_str("<div><dt>");
 		link(s, p.lemma, "\">");
 		let def = defs.of(ix, p.lemma).map_or("ei vielä määritelmää", |d| d.text);
 		tag(s, "</dt><dd>", def, "</dd></div>");
 	}
+	meanings(s, pieces);
 	s.push_str("</dl></section>");
 }
 

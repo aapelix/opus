@@ -128,7 +128,7 @@ impl Checker<'_> {
 
 	fn listed(&self, w: &str) -> bool {
 		let ix = &self.app.ix;
-		is_common(w) || ix.listed(w) || !ix.analyse(w).is_empty() || ix.compound(w) || ix.unlisted(w)
+		is_common(w) || ix.listed(w) || !ix.analyse(w).is_empty() || ix.compound(w) || !ix.readings(w, |_| true).is_empty()
 	}
 
 	/// weight says how common w is: of a compound, how common its last part is.
