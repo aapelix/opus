@@ -2,6 +2,11 @@ todo:
 
 - crossword pähkinä
 - links to one meaning / one form
+- local proofreader: runs in the browser, text never leaves the device
+- report an error on word pages
+- link previews and structured data
+- timeline of a word: its story from old texts to today
+- better readme
 - plus: casual / formal switch
 - plus: AI rewrite + dialects in tyhmennys
 - plus: proofreading

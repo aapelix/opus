@@ -10,7 +10,7 @@ use engine::dict::{KOTUS, Map};
 use engine::morph::*;
 use engine::text::{norm, runes};
 
-use crate::files::{Res, Writer, chunks, each, write};
+use crate::files::{Dict, Res, Writer, chunks, each, write};
 
 #[derive(Clone)]
 struct Entry<'a> {
@@ -107,6 +107,62 @@ fn parse(src: &str) -> (Vec<Entry<'_>>, usize) {
 	(out, bad)
 }
 
+const fn of(tn: u8, av: u8) -> Spec {
+	Spec { tn, av, flags: 0 }
+}
+
+/// MENDED are types the word list has wrong or lacks.
+const MENDED: [(&str, Spec); 21] = [
+	("halveksunta", of(9, b'J')),
+	("huuhdonta", of(9, b'J')),
+	("hyväksyntä", of(9, b'J')),
+	("väheksyntä", of(9, b'J')),
+	("nivonta", of(9, b'J')),
+	("hilsehtiä", of(61, b'F')),
+	("kyse", of(48, 0)),
+	("työkokeilija", of(12, 0)),
+	("shinto", of(1, 0)),
+	("elkeet", of(48, b'L')),
+	("farmarit", of(6, 0)),
+	("ikenet", of(32, b'D')),
+	("kuteet", of(48, b'F')),
+	("portaat", of(41, b'K')),
+	("pukimet", of(33, b'D')),
+	("ravit", of(5, 0)),
+	("rohtimet", of(33, b'F')),
+	("ryntäät", of(41, b'J')),
+	("uutimet", of(33, b'F')),
+	("veljekset", of(39, 0)),
+	("vetimet", of(33, b'F')),
+];
+
+/// ENDS are the types of compounds that end in no entry of the word list.
+const ENDS: [(&str, Spec); 13] = [
+	("inen", of(38, 0)),
+	("markkanen", of(38, 0)),
+	("yliset", of(38, 0)),
+	("isuus", of(40, 0)),
+	("isyys", of(40, 0)),
+	("vuotias", of(41, 0)),
+	("raamattu", of(1, b'C')),
+	("säädäntö", of(1, b'J')),
+	("pirkko", of(1, b'A')),
+	("pursu", of(1, 0)),
+	("suhta", of(10, b'F')),
+	("sälpä", of(10, b'E')),
+	("liitäjä", of(10, 0)),
+];
+
+fn alone(spec: Spec) -> [Spec; 3] {
+	[spec, Spec::default(), Spec::default()]
+}
+
+fn mend(e: &mut Entry) {
+	if let Some((_, spec)) = MENDED.iter().find(|m| m.0 == e.lemma) {
+		e.specs = alone(*spec);
+	}
+}
+
 pub fn is_prefix(lemma: &str) -> bool {
 	lemma.ends_with(['-', '\u{2010}', '\u{2011}'])
 }
@@ -167,26 +223,156 @@ struct Row {
 
 fn same_class(pos: u16, head: u16) -> bool {
 	let nominal = SUBST | ADJ | NUM | PRON;
-	pos == 0 || pos & head & VERB != 0 || pos & nominal != 0 && head & nominal != 0
+	pos == 0 || head == 0 || pos & head & VERB != 0 || pos & nominal != 0 && head & nominal != 0
 }
 
-/// resolve finds the word that ends a compound, which it inflects as.
-fn resolve(entries: &[Entry], typed: &Map<&str, usize>, known: &dyn Fn(&str) -> bool, e: &Entry) -> Option<Row> {
-	for extra in [false, true] {
-		for (cut, _) in e.lemma.char_indices().skip(1) {
-			let (front, head) = e.lemma.split_at(cut);
-			if runes(head) < 2 {
-				break;
+/// NO_START is what compounds don't start with, though it is a word: "parsakaali"
+/// is no "par" + "sakaali".
+const NO_START: [&str; 7] = ["en", "et", "ken", "par", "rauhanen", "ta", "toi"];
+/// NO_END is what they don't end in: "koululainen" is no "koulu" + "lainen".
+const NO_END: [&str; 14] =
+	["inen", "ellinen", "eminen", "iminen", "ininen", "lainen", "läinen", "tainen", "asana", "hissukka", "ismi", "kat", "taivot", "ula"];
+
+type Typed = Map<String, Vec<usize>>;
+
+/// Words is what compounds are taken apart with.
+struct Words<'a> {
+	entries: &'a [Entry<'a>],
+	/// The words of Kotus with a type of their own, those of the others, and the
+	/// plurals of the first, which "eduskuntavaalit" ends in.
+	kotus: Typed,
+	extra: Typed,
+	plurals: Typed,
+	/// The lemmas of Kotus that can start a compound.
+	first: HashSet<String>,
+	/// "Kielinen" and other ends of words that are no entries.
+	nens: HashSet<String>,
+	/// The forms of the words of Kotus.
+	forms: &'a [Part],
+	tables: Tables,
+}
+
+impl Words<'_> {
+	fn new<'a>(entries: &'a [Entry<'a>], forms: &'a [Part]) -> Words<'a> {
+		let mut w = Words {
+			entries,
+			kotus: Map::default(),
+			extra: Map::default(),
+			plurals: Map::default(),
+			first: HashSet::new(),
+			nens: HashSet::new(),
+			forms,
+			tables: Tables::new(),
+		};
+		for (i, e) in entries.iter().enumerate() {
+			if !matches!(e.specs[0].tn, 0 | 50 | 51 | 99..) && runes(e.lemma) > 1 {
+				let typed = if e.source == KOTUS { &mut w.kotus } else { &mut w.extra };
+				typed.entry(e.lemma.to_string()).or_default().push(i);
+				if e.source == KOTUS
+					&& e.specs[0].tn < 50
+					&& let Some(plural) = w.tables.plain(e.lemma, e.specs[0]).first(tag(NOM_PL))
+				{
+					w.plurals.entry(plural.to_string()).or_default().push(i);
+				}
 			}
-			let Some(h) = typed.get(head).map(|&h| &entries[h]).filter(|h| (h.source != KOTUS) == extra) else { continue };
-			if (extra || e.source != KOTUS) && !known(front) || e.source != KOTUS && !same_class(e.pos, h.pos) {
-				continue;
+			if e.source == KOTUS && e.pos != VERB && e.pos != INTERJ {
+				w.first.insert(norm(e.lemma).trim_end_matches('-').to_string());
 			}
-			let own = if e.specs[0].tn == 51 { typed.get(front).map(|&f| entries[f].specs[0]) } else { None };
-			return Some(Row { cut, specs: h.specs, front: own.unwrap_or_default() });
 		}
+		let ends = |e: &Entry| w.nen(e).map(|cut| e.lemma[cut..].to_string());
+		w.nens = entries.iter().filter(|e| e.source == KOTUS).filter_map(ends).collect();
+		w
 	}
-	None
+
+	/// known reports whether w is a word or form of Kotus.
+	fn known(&self, w: &str) -> bool {
+		self.forms.iter().any(|p| p.has(norm(w).trim_end_matches('-')))
+	}
+
+	/// starts reports whether a compound can start with w: a lemma, a genitive,
+	/// "ihmis" of "ihminen", or "haukkuma", "haukkuja" or "haukkumis" of
+	/// "haukkua".
+	fn starts(&self, w: &str) -> bool {
+		let w = norm(w);
+		let w = w.trim_end_matches('-');
+		let nen = w.strip_suffix('s').map(|w| [w, "nen"].concat());
+		let verb = ["ma", "mä", "ja", "jä", "mis"].iter().find_map(|end| w.strip_suffix(end));
+		if NO_START.contains(&w) {
+			return false;
+		}
+		self.first.contains(w)
+			|| w.ends_with('n') && self.known(w)
+			|| nen.is_some_and(|n| self.first.contains(&n))
+			|| verb.is_some_and(|v| ["man", "män"].iter().any(|end| self.known(&[v, end].concat())))
+	}
+
+	/// compound reports whether w is a start of a compound and one more, such
+	/// as "pakohuone".
+	fn compound(&self, w: &str) -> bool {
+		w.char_indices().skip(3).any(|(i, _)| runes(&w[i..]) > 2 && self.starts(&w[..i]) && (self.starts(&w[i..]) || self.compound(&w[i..])))
+	}
+
+	/// nen finds where "mielinen" starts in "ahdasmielinen", which is no word
+	/// of its own but made of one.
+	fn nen(&self, e: &Entry) -> Option<usize> {
+		let made = |w: &str| ["", "i", "en"].iter().any(|end| self.known(&[w, end].concat()));
+		let ends = |w: &str| if e.source == KOTUS { runes(w) > 5 && made(&w[..w.len() - 4]) } else { self.nens.contains(w) };
+		e.lemma.strip_suffix("inen")?;
+		let mut cuts = e.lemma.char_indices().skip(3).map(|x| x.0);
+		cuts.find(|&i| {
+			let (front, end) = e.lemma.split_at(i);
+			end.len() > 4 && ends(end) && (self.starts(front) || self.compound(front))
+		})
+	}
+
+	/// find finds the longest word that ends a compound, after one that passes.
+	fn find(&self, e: &Entry, among: &Typed, least: usize, passes: impl Fn(&str) -> bool) -> Option<Row> {
+		e.lemma.char_indices().skip(least).find_map(|(cut, _)| {
+			let (front, head) = e.lemma.split_at(cut);
+			let h = among.get(head)?.iter().map(|&h| &self.entries[h]).find(|h| same_class(e.pos, h.pos))?;
+			if NO_START.contains(&front) || NO_END.contains(&head) || !passes(front) {
+				return None;
+			}
+			let own = self.kotus.get(front).or_else(|| self.plurals.get(front)).filter(|_| e.specs[0].tn == 51);
+			Some(Row { cut, specs: h.specs, front: own.map(|f| self.entries[f[0]].specs[0]).unwrap_or_default() })
+		})
+	}
+
+	/// strict finds the word that ends a compound of known words.
+	fn strict(&self, e: &Entry) -> Option<Row> {
+		let of = |among| {
+			let row = self.find(e, among, 3, |f| self.first.contains(&*norm(f)));
+			row.or_else(|| self.find(e, among, 3, |f| self.starts(f))).or_else(|| self.find(e, among, 3, |f| self.compound(f)))
+		};
+		of(&self.kotus).or_else(|| of(&self.plurals)).or_else(|| Some(Row { cut: self.nen(e)?, specs: alone(ENDS[0].1), ..Row::default() }))
+	}
+
+	/// resolve finds the word that ends a compound, which it inflects as.
+	fn resolve(&self, e: &Entry) -> Option<Row> {
+		let known = |f: &str| e.source == KOTUS || self.known(f);
+		let loose = |among| {
+			let row = self.find(e, among, 1, |f| self.starts(f));
+			// "C-kasetti" is no "C-k" + "asetti".
+			let row = row.or_else(|| self.find(e, among, 3, |f| !f.contains('-') && known(f)));
+			row.or_else(|| self.find(e, among, 1, known))
+		};
+		let row = self.strict(e).or_else(|| loose(&self.kotus)).or_else(|| loose(&self.plurals));
+		row.or_else(|| self.find(e, &self.extra, 1, |f| self.known(f))).or_else(|| {
+			let end = ENDS.iter().find(|end| e.lemma.ends_with(end.0))?;
+			Some(Row { specs: alone(end.1), ..Row::default() })
+		})
+	}
+
+	/// end finds where the end of a word with a type of its own starts, if that
+	/// takes other vowels than the whole would: "kirje" of "ilmakirje". The
+	/// words of Kotus with a type are no compounds: "prosentti" is not "pro" +
+	/// "sentti".
+	fn end(&self, e: &Entry) -> Option<Row> {
+		if e.source == KOTUS || !(1..50).contains(&e.specs[0].tn) || !is_back(e.lemma) {
+			return None;
+		}
+		self.strict(e).filter(|r| r.specs[0].tn == e.specs[0].tn && !self.tables.harmony(&e.lemma[r.cut..]))
+	}
 }
 
 struct Analysed {
@@ -197,20 +383,17 @@ struct Analysed {
 }
 
 fn analyse(entries: &[Entry], kotus: &[Part]) -> Analysed {
-	let mut typed = Map::default();
-	for (i, e) in entries.iter().enumerate().filter(|(_, e)| !matches!(e.specs[0].tn, 0 | 50 | 51 | 99..)) {
-		typed.entry(e.lemma).or_insert(i);
-	}
-	let known = |front: &str| kotus.iter().any(|p| p.has(norm(front).trim_end_matches('-')));
+	let words = Words::new(entries, kotus);
 	let (mut compounds, mut unresolved) = (0, 0);
 	let mut rows = Vec::with_capacity(entries.len());
 	for e in entries {
 		let inflects = e.pos == 0 || e.pos & (SUBST | ADJ | VERB | PRON | NUM) != 0;
 		if !matches!(e.specs[0].tn, 0 | 50 | 51) || !inflects || is_prefix(e.lemma) {
-			rows.push(Row { specs: e.specs, ..Row::default() });
+			let specs = if is_prefix(e.lemma) { Default::default() } else { e.specs };
+			rows.push(words.end(e).unwrap_or(Row { specs, ..Row::default() }));
 			continue;
 		}
-		let row = resolve(entries, &typed, &known, e);
+		let row = words.resolve(e);
 		*if row.is_some() { &mut compounds } else { &mut unresolved } += 1;
 		rows.push(row.unwrap_or_default());
 	}
@@ -235,7 +418,10 @@ fn forms_of(t: &Tables, e: &Entry, r: &Row, own: &dyn Fn(&str) -> bool, add: &mu
 	add(e.lemma);
 	let forms = if r.front.tn == 0 { t.full(e.lemma, r.cut, &r.specs, r.front) } else { t.entry(e.lemma, r.cut, &r.specs, r.front) };
 	forms.iter().filter(|f| f.0.form != STEM && f.0.case != STEM).for_each(|f| add(f.1));
-	if e.pos & ADJ == 0 {
+	if e.pos & NEG != 0 {
+		negations(e.lemma).iter().for_each(|f| add(f));
+	}
+	if e.pos & ADJ == 0 && e.lemma != "usea" {
 		return;
 	}
 	let Some(c) = compare(&forms, e.lemma, r.cut, &r.specs) else { return };
@@ -247,7 +433,7 @@ fn forms_of(t: &Tables, e: &Entry, r: &Row, own: &dyn Fn(&str) -> bool, add: &mu
 	for (degree, of) in [(&c.better, Tables::comparative as fn(&Tables, &str) -> Forms), (&c.best, Tables::superlative)] {
 		degree.iter().filter(|s| !own(s)).for_each(|s| of(t, s).iter().for_each(|f| new(f.1)));
 	}
-	c.more.iter().chain(&c.most).for_each(|s| new(s));
+	[c.adverb, c.more, c.most].iter().flatten().for_each(|s| new(s));
 }
 
 /// merge calls f with each form in order and the entries it is of.
@@ -289,22 +475,46 @@ pub fn build(files: &[String], dir: &Path) -> Res<()> {
 		}
 	}
 	let (mut entries, bad) = parse(&src);
+	entries.iter_mut().for_each(mend);
 	let all = entries.len();
-	let mut kotus = Vec::new();
-	if entries.iter().any(|e| e.source != KOTUS) {
-		let own: Vec<_> = entries.iter().filter(|e| e.source == KOTUS).cloned().collect();
-		kotus = analyse(&own, &[]).parts;
-		entries.retain(|e| e.source == KOTUS || !kotus.iter().any(|p| p.has(&norm(e.lemma))));
-	}
-	let a = analyse(&entries, &kotus);
-	drop(kotus);
+	let kotus = kotus_forms(&entries);
+	entries.retain(|e| e.source == KOTUS || !kotus.iter().any(|p| p.has(&norm(e.lemma))));
 	fs::create_dir_all(dir)?;
-
 	let mut lemmas = BTreeMap::new();
 	for (id, e) in entries.iter().enumerate().filter(|(_, e)| !is_prefix(e.lemma)) {
 		lemmas.entry(norm(e.lemma).into_owned()).or_insert(id as u64);
 	}
 	write(dir.join("lemmas.fst"), fst::Map::from_iter(lemmas)?.as_fst().as_bytes())?;
+	println!("{bad} odd fields, {} extra words dropped as forms of Kotus words", all - entries.len());
+	save(&entries, &kotus, dir)
+}
+
+/// inflect builds the index anew from its own entries, to go by changed tables.
+pub fn inflect(dir: &Path) -> Res<()> {
+	let ix = Dict::open(dir)?.index();
+	let entry = |id| {
+		let r = ix.rec(id).unwrap();
+		let mut e = Entry { lemma: r.lemma, pos: r.pos, homonym: r.homonym, specs: r.specs, labels: r.labels, source: r.source };
+		if r.cut > 0 {
+			e.specs = Default::default();
+			e.specs[0].tn = if r.front.tn == 0 { 50 } else { 51 };
+		}
+		mend(&mut e);
+		e
+	};
+	let entries: Vec<_> = (0..ix.n as u32).map(entry).collect();
+	save(&entries, &kotus_forms(&entries), dir)
+}
+
+/// kotus_forms gives the forms of the words of Kotus, which come first. The
+/// words that are no compounds help to take apart those that are.
+fn kotus_forms(entries: &[Entry]) -> Vec<Part> {
+	let own = &entries[..entries.partition_point(|e| e.source == KOTUS)];
+	analyse(own, &analyse(own, &[]).parts).parts
+}
+
+fn save(entries: &[Entry], kotus: &[Part], dir: &Path) -> Res<()> {
+	let a = analyse(entries, kotus);
 
 	// A form of one entry has its number; others say where the numbers are.
 	const MOST: usize = 255;
@@ -340,12 +550,57 @@ pub fn build(files: &[String], dir: &Path) -> Res<()> {
 		w.0.extend([e.labels, e.source]);
 	}
 	write(dir.join("entries.bin"), &w.0)?;
-	println!(
-		"{} entries ({} compounds resolved, {} unresolved, {bad} odd fields, {} extra words dropped as forms of Kotus words), {forms} forms ({shared} ambiguous)",
-		entries.len(),
-		a.compounds,
-		a.unresolved,
-		all - entries.len()
-	);
+	println!("{} entries ({} compounds resolved, {} unresolved), {forms} forms ({shared} ambiguous)", entries.len(), a.compounds, a.unresolved);
 	Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn takes_compounds_apart() {
+		let src = "\
+talvi\t\tsubstantiivi\t7
+sota\t\tsubstantiivi\t10*F
+isotaa\t\tverbi\t53
+ruoka\t\tsubstantiivi\t10*D
+lista\t\tsubstantiivi\t9
+kalistaa\t\tverbi\t53
+kala\t\tsubstantiivi\t9
+paikka\t\tsubstantiivi\t9*A
+mieli\t\tsubstantiivi\t26
+ahdas\t\tadjektiivi\t41*F
+pako\t\tsubstantiivi\t1*D
+huone\t\tsubstantiivi\t48
+peli\t\tsubstantiivi\t5
+epeli\t\tsubstantiivi\t6
+kirje\t\tsubstantiivi\t48
+talvisota\t\tsubstantiivi\t50
+ruokalista\t\tsubstantiivi\t50
+kalapaikat\t\tsubstantiivi\t50
+pakohuonepeli\t\tsubstantiivi\t50
+ahdasmielinen\t\tadjektiivi\t50
+ahdasmielisyys\t\tsubstantiivi\t50
+kaksivuotias\t\tadjektiivi\t50
+kalakirje\t\tsubstantiivi\t48\twikt
+";
+		let (entries, bad) = parse(src);
+		assert_eq!(bad, 0);
+		let a = analyse(&entries, &kotus_forms(&entries));
+		for (word, form, tn) in [
+			("talvi|sota", "talvisodan", 10),
+			("ruoka|lista", "ruokalistan", 9),
+			("kala|paikat", "kalapaikoissa", 9),
+			("pakohuone|peli", "pakohuonepelin", 5),
+			("ahdas|mielinen", "ahdasmielisiä", 38),
+			("|ahdasmielisyys", "ahdasmielisyyttä", 40),
+			("|kaksivuotias", "kaksivuotiaita", 41),
+			("kala|kirje", "kalakirjettä", 48),
+		] {
+			let id = entries.iter().position(|e| e.lemma == word.replace('|', "")).unwrap();
+			assert_eq!((a.rows[id].cut, a.rows[id].specs[0].tn), (word.find('|').unwrap(), tn), "{word}");
+			assert!(a.parts.iter().any(|p| p.has(form)), "{form}");
+		}
+	}
 }

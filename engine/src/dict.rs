@@ -40,6 +40,7 @@ pub const WIKT: u8 = 1;
 pub struct Rec {
 	pub lemma: &'static str,
 	pub pos: u16,
+	pub homonym: u8,
 	pub cut: usize,
 	pub specs: [Spec; 3],
 	pub front: Spec,
@@ -116,6 +117,7 @@ impl Index {
 		Some(Rec {
 			lemma,
 			pos: u16::from_le_bytes([b[0], b[1]]),
+			homonym: b[2],
 			cut: b[3] as usize,
 			specs: [spec(4), spec(7), spec(10)],
 			front: spec(13),
@@ -150,15 +152,25 @@ impl Index {
 		let mut hits = Vec::new();
 		if let Some(v) = self.forms.get(&key) {
 			self.push_hits(&key, v, &mut hits);
+			// "Kanssaan" is of "kanssa" too, not only of an old "kanssata".
+			if hits.iter().all(|h| norm(h.lemma) != key && self.rec(h.id).is_some_and(|r| r.source > WIKT)) {
+				let old = hits.len();
+				self.push_known(&key, &mut hits);
+				hits.rotate_left(old);
+			}
 			sort(&mut hits, |a, b| (norm(a.lemma) != key).cmp(&(norm(b.lemma) != key)));
 			return hits;
 		}
-		for a in self.analyse(&key).iter() {
-			if let Some(r) = self.rec(a.id).filter(|r| !hits.iter().any(|h: &Hit| h.lemma == r.lemma)) {
-				hits.push(Hit { id: a.id, lemma: r.lemma, form: key.to_string() });
+		self.push_known(&key, &mut hits);
+		hits
+	}
+
+	fn push_known(&self, key: &str, hits: &mut Vec<Hit>) {
+		for id in self.known(key) {
+			if let Some(r) = self.rec(id).filter(|r| !hits.iter().any(|h| h.lemma == r.lemma)) {
+				hits.push(Hit { id, lemma: r.lemma, form: key.to_string() });
 			}
 		}
-		hits
 	}
 
 	/// search gives the hits of a query and whether they are only close to it.
@@ -324,7 +336,9 @@ impl Index {
 		let mut stems = possessive_stems(w);
 		stems.extend(w.strip_suffix("en"));
 		for s in stems {
-			let mut tries = vec![s.to_string(), [s, "n"].concat(), [s, "na"].concat(), [s, "nä"].concat()];
+			// The last two are for words that are always plural: "opintonsa".
+			let mut tries = vec![s.to_string()];
+			tries.extend(["n", "na", "nä", "t", "jen"].map(|end| [s, end].concat()));
 			tries.extend(s.strip_suffix('e').map(|x| [x, "i"].concat()));
 			for t in tries {
 				ids.extend(self.lookup(&t));
@@ -342,54 +356,6 @@ impl Index {
 			}
 		}
 		out
-	}
-
-	/// unlisted reports whether w is a form the index does not list: a case
-	/// of a participle, a comparative or superlative, or a case of an entry
-	/// the index does not inflect.
-	pub fn unlisted(&self, w: &str) -> bool {
-		let w = norm(w);
-		let n = runes(&w);
-		let mut seen = Vec::new();
-		for cut in 1..=7.min(n.saturating_sub(3)) {
-			let stem = strip(&w, cut);
-			for end in ["", "a", "ä", "e", "i", "n", "s", "u", "y", "ut", "yt", "nen"] {
-				for id in self.lookup_all(&[stem, end].concat()) {
-					if seen.contains(&id) {
-						continue;
-					}
-					if self.unlisted_of(id, &w) {
-						return true;
-					}
-					seen.push(id);
-				}
-			}
-		}
-		false
-	}
-
-	fn unlisted_of(&self, id: u32, w: &str) -> bool {
-		let has = |f: &Forms| f.iter().any(|x| norm(x.1) == w);
-		let Some(r) = self.rec(id) else { return false };
-		let all = self.all_forms(id);
-		if has(&all) {
-			return true;
-		}
-		let t = &self.tables;
-		let spec = |tn| Spec { tn, ..Spec::default() };
-		if r.is_verb() {
-			return all.of(tag(PCP_AGENT)).any(|x| has(&t.plain(x, spec(10))));
-		}
-		if r.specs[0].tn == 0 {
-			let tn = match r.lemma {
-				l if r.has(NUM) && l.ends_with('s') => 45,
-				l if l.ends_with("nen") => 38,
-				l if l.ends_with("as") || l.ends_with("äs") => 41,
-				_ => return false,
-			};
-			return has(&t.plain(r.lemma, spec(tn)));
-		}
-		r.has(ADJ | PRON) && t.compared(&all, r.lemma, r.cut, &r.specs, w)
 	}
 
 	/// parts_of_entry takes a compound in the dictionary apart.
@@ -467,7 +433,10 @@ impl Index {
 		if most < 2 || runes(front) < min.0 || runes(head) < min.1 {
 			return Vec::new();
 		}
-		let ids = if base { self.by_lemma(head) } else { self.lookup(head) };
+		let mut ids = if base { self.by_lemma(head) } else { self.lookup(head) };
+		if ids.is_empty() && !base {
+			ids = self.known(head);
+		}
 		let Some(lemma) = self.pick(&ids, |r| r.pos == 0 || r.has(pos)) else { return Vec::new() };
 		let mut parts = self.modifiers(front, most - 1);
 		if !parts.is_empty() {

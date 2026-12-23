@@ -6,7 +6,7 @@ WRANGLER := npx wrangler@4.173.1
 ENGINE := -c cloudflare/engine/wrangler.jsonc
 SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: dist engine deploy run check test live answers lexicon senses harvest sayings etym swedish names clean
+.PHONY: dist engine deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
 
 dist: engine
 	$(SANA) export data dist
@@ -43,6 +43,11 @@ answers: dist
 
 lexicon:
 	$(SANA) build $(SOURCES) data
+
+# inflect builds the forms anew after a change to the inflection, without the
+# word lists.
+inflect:
+	$(SANA) inflect data
 
 senses:
 	$(SANA) build-senses scripts/fiwikt.jsonl sources/old_senses.jsonl data
