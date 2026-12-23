@@ -812,6 +812,26 @@
 	color: var(--muted);
 }
 
+.report {
+	margin-top: 3rem;
+}
+
+.report form {
+	display: grid;
+	justify-items: start;
+	margin-top: 0.75rem;
+}
+
+.report label {
+	font-weight: 700;
+	margin-bottom: 0.25rem;
+}
+
+.report textarea {
+	width: 100%;
+	resize: vertical;
+}
+
 .word li[data-sub] {
 	margin-left: 1.5rem;
 	list-style-type: lower-alpha;

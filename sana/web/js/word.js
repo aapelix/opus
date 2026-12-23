@@ -31,3 +31,36 @@ addEventListener("scroll", light, { passive: true });
 addEventListener("resize", light);
 // Opening more examples or another tab moves the headings without a scroll.
 new ResizeObserver(light).observe(word);
+
+const report = document.querySelector("#report");
+const wrong = report.querySelector("form");
+const said = report.querySelector("[role=status]");
+report.hidden = false;
+wrong.onsubmit = async (e) => {
+	e.preventDefault();
+	const [text, send] = [wrong.querySelector("textarea"), wrong.querySelector("button")];
+	if (!text.value.trim()) return text.focus();
+	send.disabled = true;
+	said.textContent = "Lähetetään…";
+	let status = 0;
+	try {
+		const res = await fetch("/api/virhe", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				word: word.querySelector("h1").textContent,
+				form: new URLSearchParams(location.search).get("muoto") ?? "",
+				text: text.value
+			})
+		});
+		status = res.status;
+	} catch (error) {
+		console.error("Could not send the report.", error);
+	}
+	send.disabled = false;
+	if (status === 200) {
+		wrong.reset();
+		said.textContent = "Kiitos! Viesti on lähetetty.";
+	} else if (status === 429) said.textContent = "Viestejä on tullut liian monta. Yritä myöhemmin uudestaan.";
+	else said.textContent = "Lähettäminen ei onnistunut. Yritä hetken päästä uudestaan.";
+};

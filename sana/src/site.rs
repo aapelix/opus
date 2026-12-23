@@ -30,8 +30,8 @@ const PACKS: usize = 16_384;
 const PER_SITEMAP: usize = 50_000;
 /// PART is the most the engine loads of a file at once.
 const PART: usize = 1 << 20;
-/// HOST is where the site's worker writes its own address.
-const HOST: &str = "https://site.invalid";
+/// HOST is where the site is, for what must have a whole address.
+const HOST: &str = "https://s.aapelix.dev";
 const HEADERS: &str = "/a/*
   Cache-Control: public, max-age=31536000, immutable
 /logo.png
@@ -210,13 +210,34 @@ impl Pages {
 		&self.assets.iter().find(|a| a.name == name).unwrap().path
 	}
 
+	/// preview is what other sites and apps show of a link to a page.
+	fn preview(&self, m: &Meta, description: &str) -> String {
+		let title = escaped(m.title.strip_suffix(" – aaropus").unwrap_or(&m.title));
+		let (url, image) = ([HOST, &m.path].concat(), [HOST, self.path("preview.png")].concat());
+		let all = [
+			("site_name", "aaropus"),
+			("type", "website"),
+			("locale", "fi_FI"),
+			("title", &title),
+			("description", description),
+			("url", &url),
+			("image", &image),
+		];
+		let tags: String = all.iter().map(|(k, v)| format!("<meta property=\"og:{k}\" content=\"{v}\">")).collect();
+		tags + "<meta name=\"twitter:card\" content=\"summary\">"
+	}
+
 	fn whole(&self, m: &Meta, main: &str) -> String {
 		let mut links = String::new();
 		if m.noindex {
 			links += "<meta name=\"robots\" content=\"noindex\">";
 		}
+		let description = escaped(if m.description.is_empty() { "aaropus - suomen kielen sanakirja" } else { &m.description });
 		if !m.path.is_empty() {
-			links += &format!("<link rel=\"canonical\" href=\"{}\">", m.path);
+			links += &format!("<link rel=\"canonical\" href=\"{HOST}{}\">", m.path);
+			if !m.noindex {
+				links += &self.preview(m, &description);
+			}
 		}
 		let style = |name: &String| format!("<link rel=\"stylesheet\" href=\"{}\">", self.path(name));
 		let script = |name: &String| format!("<script type=\"module\" src=\"{}\" data-cfasync=\"false\"></script>", self.path(name));
@@ -230,9 +251,8 @@ impl Pages {
 			let now = |link| if link == root { "page" } else { "false" };
 			foot = fill(&self.foot, &["omat", "tili", "tietoa"].map(|link| (link, now(link))));
 		}
-		let description = if m.description.is_empty() { "aaropus - suomen kielen sanakirja" } else { &m.description };
 		let slots = [
-			("description", &*escaped(description)),
+			("description", &*description),
 			("title", &escaped(&m.title)),
 			("links", &links),
 			("styles", &styles),
@@ -289,12 +309,26 @@ impl Pages {
 	}
 }
 
-/// Shell is an account page, cut where its slots go. slots names them: n note,
-/// e email, u used, d until.
+/// Shell is a page cut where its slots go. slots names them: for an account
+/// page n note, e email, u used, d until, and for the page of a word
+/// d description, w word, p path, m main.
 #[derive(Serialize)]
 struct Shell {
 	parts: Vec<String>,
 	slots: String,
+}
+
+impl Shell {
+	/// new cuts a page at each gap, which has the name of its slot after it.
+	fn new(page: &str) -> Shell {
+		let mut parts = page.split('\0');
+		let mut out = Shell { parts: vec![parts.next().unwrap().to_string()], slots: String::new() };
+		for part in parts {
+			out.slots += &part[..1];
+			out.parts.push(part[1..].to_string());
+		}
+		out
+	}
 }
 
 #[derive(Serialize)]
@@ -310,14 +344,7 @@ impl Account {
 	fn new(p: &Pages) -> Res<Account> {
 		let shell = |name, plan: &str| -> Res<Shell> {
 			let slots = [("plan", plan), ("note", "\0n"), ("email", "\0e"), ("used", "\0u"), ("until", "\0d")];
-			let s = p.page(name, &slots)?.replace("{until}", "\0d");
-			let mut parts = s.split('\0');
-			let mut out = Shell { parts: vec![parts.next().unwrap().to_string()], slots: String::new() };
-			for part in parts {
-				out.slots += &part[..1];
-				out.parts.push(part[1..].to_string());
-			}
-			Ok(out)
+			Ok(Shell::new(&p.page(name, &slots)?.replace("{until}", "\0d")))
 		};
 		Ok(Account {
 			sign_in: shell("kirjaudu", "")?,
@@ -363,7 +390,7 @@ fn packs(site: &Out, dict: Dict, book: &Book) -> Res<usize> {
 		for (key, lemma) in &shards[i] {
 			let Some(p) = book.page(ix, lemma) else { continue };
 			let at = body.len();
-			gzip.add([&*p.description, &p.title, &p.path, &p.main].join("\0").as_bytes(), &mut body);
+			gzip.add([&*p.description, &p.word, &p.path, &p.main].join("\0").as_bytes(), &mut body);
 			index.insert(key, [at, body.len() - at]);
 		}
 		let mut out = serde_json::to_vec(&index)?;
@@ -433,7 +460,7 @@ struct Site<'a> {
 	missing: String,
 	packs: usize,
 	version: &'a str,
-	word: Vec<String>,
+	word: Shell,
 }
 
 /// engine writes the engine's files: those kept in memory in parts, and the
@@ -489,7 +516,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 		"pahkina",
 	];
 	for name in plain {
-		page(name, pages.page(name, &[])?)?;
+		page(name, pages.page(name, &[("host", HOST)])?)?;
 	}
 	page("tilastot", pages.page("tilastot", &stats)?)?;
 	page("sanat", word_page(&site, &pages, &modern)?)?;
@@ -514,8 +541,10 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let book = Book { senses, ex, rhymes, etym, swedish, defs: engine::data::Data(defs) };
 	println!("{} words", packs(&site, dict, &book)?);
 
-	let gap = || "\0".to_string();
-	let word = pages.whole(&Meta { title: gap(), description: gap(), path: gap(), js: "word.js".into(), ..Meta::default() }, "\0");
+	let slots = [("main", "\0m"), ("word", "\0w"), ("url", &*[HOST, "\0p"].concat()), ("host", HOST)];
+	let main = fill(&template("termi")?, &slots) + &template("virhe")?;
+	let of_word = Meta { title: "\0w – aaropus".into(), description: "\0d".into(), path: "\0p".into(), js: "word.js".into(), ..Meta::default() };
+	let word = Shell::new(&pages.whole(&of_word, &main));
 	let mut all = Digest::default();
 	all.write(&fs::read(std::env::current_exe()?)?);
 	let (data_files, files) = (engine_out.manifest("")?, site.manifest("_/")?);
@@ -525,7 +554,6 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let write = |name: &str, b: Vec<u8>| fs::write(dist.join(name), b);
 	write("data.json", serde_json::to_vec(&Data { files: data_files, hot: FILES, part: PART, sizes, version })?)?;
 	let missing = pages.page("puuttuu", &[])?;
-	let word = word.split('\0').map(str::to_string).collect();
 	write(
 		"shell.json",
 		serde_json::to_vec(&Site { account: Account::new(&pages)?, days: days.len(), files, missing, packs: PACKS, version, word })?,

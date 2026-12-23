@@ -6,6 +6,7 @@ import { translation } from "./translate.js";
 import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
+import { report } from "./report.js";
 import { game, streak } from "./game.js";
 
 export { Budget } from "./ai.js";
@@ -109,11 +110,11 @@ async function word(env, lemma, form, origin) {
 	if (!Object.hasOwn(index, key)) return redirect(`/s?q=${encodeURIComponent(lemma)}`);
 	const [at, size] = index[key];
 	const body = new Blob([pack.subarray(end + 1 + at, end + 1 + at + size)]).stream().pipeThrough(new DecompressionStream("gzip"));
-	const slots = (await new Response(body).text()).split("\0");
-	const note = form ? await searched(env, slots[1].slice(0, slots[1].lastIndexOf(" – ")), form, origin) : "";
-	if (note) slots[3] = slots[3].replace("</header>", () => `</header>${note}`);
+	const [d, w, p, main] = (await new Response(body).text()).split("\0");
+	const note = form ? await searched(env, key, form, origin) : "";
+	const slots = { d, w, p, m: note ? main.replace("</header>", () => `</header>${note}`) : main };
 	return page(
-		shell.word.reduce((html, part, i) => html + slots[i - 1] + part),
+		shell.word.parts.reduce((html, part, i) => html + slots[shell.word.slots[i - 1]] + part),
 		note === undefined ? 0 : 300
 	);
 }
@@ -127,11 +128,10 @@ async function searched(env, lemma, form, origin) {
 	}
 }
 
-async function sitemap(env, name, origin) {
+async function sitemap(env, name) {
 	const response = await asset(env, `page/${name}`);
 	if (!response.ok) return missing();
-	const text = (await response.text()).replaceAll("https://site.invalid", origin);
-	return page(text, 3600, name.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/xml");
+	return page(await response.arrayBuffer(), 3600, name.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/xml");
 }
 
 async function engine(env, request) {
@@ -167,6 +167,7 @@ async function route(request, env) {
 	if (path === "/api/ai") return ai.usage(request, env);
 	if (path === "/api/stripe") return webhook(request, env);
 	if (path === "/api/omat") return own(request, env);
+	if (path === "/api/virhe") return report(request, env);
 	if (path === "/api/pahkina") return game(request, env, read);
 	if (path === "/api/pahkina/putki") return streak(request, env);
 	if (path.startsWith("/tili")) {
@@ -187,7 +188,7 @@ async function route(request, env) {
 	if (path === "/s") return ask(env, request);
 	if (path === "/esimerkit") return url.search ? ask(env, request) : page(await read(env, "page/esimerkit"));
 	if (Object.hasOwn(pages, path)) return page(await read(env, `page/${pages[path]}`));
-	if (/^\/(robots\.txt|sitemap\.xml|sitemap\/\d+\.xml)$/.test(path)) return sitemap(env, path.slice(1).replace("/", "-"), url.origin);
+	if (/^\/(robots\.txt|sitemap\.xml|sitemap\/\d+\.xml)$/.test(path)) return sitemap(env, path.slice(1).replace("/", "-"));
 	if (/[^/]\/+$/.test(path) && !path.startsWith("//")) return redirect(path.replace(/\/+$/, "") + url.search, 301);
 	return missing();
 }

@@ -45,7 +45,7 @@ pub struct Book {
 #[derive(Default)]
 pub struct Page {
 	pub description: String,
-	pub title: String,
+	pub word: String,
 	pub path: String,
 	pub main: String,
 }
@@ -187,7 +187,7 @@ fn sense(s: &mut String, x: &Sense, all: &[Ex], shown: &mut HashSet<String>) {
 		s.push_str("</span> ");
 	}
 	x.scope.iter().chain(&x.domain).for_each(|r| chip(s, r));
-	tag(s, "", &x.text, "</p>");
+	tag(s, "<span itemprop=\"description\">", &x.text, "</span></p>");
 	x.examples.iter().for_each(|x| quote(s, &x.text, &x.source));
 	let key = key(&x.text);
 	examples(s, &all.iter().filter(|x| x.sense == key).collect::<Vec<_>>());
@@ -512,7 +512,7 @@ impl Book {
 		let lemma = ix.rec(*ids.first()?)?.lemma;
 		let entries: Vec<_> = ids.iter().map(|&id| (ix.rec(id).unwrap(), &self.senses[id as usize])).collect();
 		let mut p = Page::default();
-		tag(&mut p.title, "", lemma, " – aaropus");
+		esc(&mut p.word, lemma);
 		word(&mut p.path, lemma);
 		let def = entries.iter().find_map(|e| crate::senses::first(e.1));
 		tag(&mut p.description, "", lemma, ": ");

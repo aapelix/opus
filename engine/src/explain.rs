@@ -457,7 +457,7 @@ impl Index {
 	/// are one, which tells what each may mean.
 	pub fn explain(&self, lemma: &str, w: &str) -> Vec<Vec<Piece>> {
 		let mut out: Vec<Vec<Piece>> = Vec::new();
-		for r in self.readings(w, |r| r.lemma == lemma) {
+		for r in self.readings(w, |r| norm(r.lemma) == norm(lemma)) {
 			let same = out.iter_mut().find(|p| p.iter().map(|x| &x.text).eq(r.pieces.iter().map(|x| &x.text)));
 			let Some(p) = same else {
 				out.push(r.pieces);
