@@ -74,7 +74,7 @@ function* asks() {
 
 /** hash leaves out what surrounds the content of a page. */
 function hash({ status, headers, body }) {
-	const shown = [status, ...HEADERS.map((h) => headers.get(h)), body.slice(Math.max(body.indexOf("<main"), 0))].join("\n");
+	const shown = [status, ...HEADERS.map((h) => headers.get(h)), body.slice(Math.max(body.indexOf("<main"), 0)).replace(/<footer class="foot">.*?<\/footer>/s, "")].join("\n");
 	return createHash("sha256").update(shown).digest("hex").slice(0, 8);
 }
 

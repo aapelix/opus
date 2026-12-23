@@ -1,21 +1,5 @@
 const $ = (s, root = document) => root.querySelector(s);
-const root = document.documentElement;
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-
-const toggle = $("#theme");
-const showTheme = () => {
-	const next = root.dataset.theme === "dark" ? "Vaalea tila" : "Tumma tila";
-	toggle.title = next;
-	$(".label", toggle).textContent = next;
-};
-toggle.onclick = () => {
-	root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-	showTheme();
-	try {
-		localStorage.setItem("theme", root.dataset.theme);
-	} catch {}
-};
-showTheme();
 
 const form = $(".search");
 const field = $("#search");
@@ -125,16 +109,8 @@ form.onsubmit = (e) => {
 	}));
 	field.animate(shake, { duration: 360, easing: "ease-out" });
 };
-// The menu is a popover on narrow screens. It closes when the screen grows
-// wide enough to show the links, or the page comes back from the history.
-const menu = $("#menu");
-const shut = () => menu.matches(":popover-open") && menu.hidePopover();
-matchMedia("(min-width: 88rem)").addEventListener("change", shut);
-addEventListener("pageshow", (e) => {
-	if (!e.persisted) return;
-	open(false);
-	shut();
-});
+// The page can come back from the history with its suggestions open.
+addEventListener("pageshow", (e) => e.persisted && open(false));
 addEventListener("keydown", (e) => {
 	if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
 	if (e.target.closest("input, textarea, select, [contenteditable]")) return;

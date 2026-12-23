@@ -597,7 +597,7 @@ async function load() {
 
 addEventListener("keydown", (e) => {
 	if (!game || game.way === "rounds" || done() || e.metaKey || e.ctrlKey || e.altKey) return;
-	if (e.target.closest("input, textarea, select, #menu")) return;
+	if (e.target.closest("input, textarea, select")) return;
 	if (e.key === "Backspace") erase();
 	else if (e.key === "Enter" && !e.repeat && !e.target.closest("a, button")) enter();
 	else if (/^[a-zåäö]$/i.test(e.key)) type(e.key.toLowerCase());

@@ -91,12 +91,15 @@
 		remind();
 	};
 
-	// remind tells in the menu of a streak that ends if today is not played.
+	// remind tells on the front page of a streak that ends if today is not
+	// played.
 	function remind() {
 		if (!about) return;
 		const days = played();
 		const { now } = run(days, today());
-		about.textContent = now > 1 && !days.includes(today()) ? `Jatka ${now} päivän putkea` : usual;
+		const due = now > 1 && !days.includes(today());
+		about.textContent = due ? `Jatka ${now} päivän putkea` : usual;
+		about.classList.toggle("due", due);
 	}
 
 	globalThis.streak = { today, left, played, add, run, sync, forget };

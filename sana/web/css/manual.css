@@ -97,10 +97,8 @@ aside li small {
 }
 
 @media (min-width: 900px) {
-	.manual {
-		width: min(calc(100vw - 3rem), 64rem);
-		margin-left: 50%;
-		translate: -50% 0;
+	body {
+		--width: 67rem;
 	}
 
 	.cols {
@@ -109,7 +107,7 @@ aside li small {
 
 	aside {
 		position: sticky;
-		top: 1.5rem;
+		top: 5.5rem;
 		align-self: start;
 		border-top: none;
 		padding-top: 0;

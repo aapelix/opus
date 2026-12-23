@@ -41,8 +41,8 @@ const HEADERS: &str = "/a/*
 /// BUNDLES are the styles and scripts, each joined from files in web/.
 const BUNDLES: [(&str, &[&str]); 24] = [
 	("site.css", &["site"]),
-	("site.js", &["base", "streak", "mine", "track"]),
-	("home.js", &["streak", "track"]),
+	("site.js", &["base", "toggle", "streak", "mine", "track"]),
+	("home.js", &["toggle", "streak", "track"]),
 	("account.css", &["account"]),
 	("browse.css", &["browse"]),
 	("funny.css", &["write", "funny"]),
@@ -153,6 +153,7 @@ struct Pages {
 	assets: Vec<Asset>,
 	base: String,
 	bar: String,
+	foot: String,
 }
 
 /// template reads a template, whose lines are joined without what indents them.
@@ -193,7 +194,7 @@ fn escaped(s: &str) -> String {
 
 impl Pages {
 	fn new() -> Res<Pages> {
-		let mut p = Pages { assets: assets()?, base: template("base")?, bar: template("bar")? };
+		let mut p = Pages { assets: assets()?, base: template("base")?, bar: template("bar")?, foot: template("foot")? };
 		let theme = fs::read_to_string(Path::new(HERE).join("web/js/theme.js"))?;
 		p.base = fill(&p.base, &[("theme", &theme)]);
 		(p.base, p.bar) = (p.linked(&p.base), p.linked(&p.bar));
@@ -223,20 +224,11 @@ impl Pages {
 		let common = if m.home { "home.js" } else { "site.js" }.to_string();
 		let scripts: String = [&common, &m.js].into_iter().filter(|s| !s.is_empty()).map(script).collect();
 		let root = m.path.get(1..).map_or("", |p| p.split('/').next().unwrap());
-		let mut bar = String::new();
+		let (mut bar, mut foot) = (String::new(), String::new());
 		if !m.home {
 			bar = fill(&self.bar, &[("query", &escaped(&m.query)), ("focus", if m.focus { " autofocus" } else { "" })]);
-			for (i, part) in std::mem::take(&mut bar).split("{/").enumerate() {
-				let (link, rest) = if i == 0 { ("", part) } else { part.split_once('}').unwrap() };
-				bar += if i == 0 {
-					""
-				} else if link == root {
-					"page"
-				} else {
-					"false"
-				};
-				bar += rest;
-			}
+			let now = |link| if link == root { "page" } else { "false" };
+			foot = fill(&self.foot, &["omat", "tili", "tietoa"].map(|link| (link, now(link))));
 		}
 		let description = if m.description.is_empty() { "aaropus - suomen kielen sanakirja" } else { &m.description };
 		let slots = [
@@ -248,6 +240,7 @@ impl Pages {
 			("bar", &bar),
 			("class", if m.home { "home" } else { "page" }),
 			("main", main),
+			("foot", &foot),
 		];
 		fill(&self.base, &slots)
 	}
