@@ -510,7 +510,7 @@ fn step(s: &mut String, x: &Step) {
 				}
 				s.push_str("</span> ");
 			}
-			s.push_str("</p><cite>Siitä syntyneitä sanoja</cite>");
+			s.push_str(if words.len() > 1 { "</p><cite>Siitä syntyneitä sanoja</cite>" } else { "</p><cite>Siitä syntynyt sana</cite>" });
 		}
 	}
 	s.push_str("</div></li>");
@@ -583,6 +583,12 @@ impl Book {
 		tag(&mut p.description, "", lemma, ": ");
 		esc(&mut p.description, &def.map_or("merkitys, taivutus, esimerkit ja riimit".into(), |d| short(&d.text, 140)));
 
+		let all = self.ex.of(lemma);
+		let parts: Vec<_> = ids.iter().map(|&id| ix.parts_of_entry(id)).collect();
+		let origins = self.origins(lemma, parts.iter().find(|p| p.len() > 1).map(|p| p[p.len() - 1].lemma));
+		let ws: Vec<_> = entries.iter().flat_map(|e| e.1).collect();
+		let steps = steps(&self.books, lemma, &origins, &ws, all);
+
 		let s = &mut p.main;
 		tag(
 			s,
@@ -600,14 +606,17 @@ impl Book {
 		}
 		s.push_str("<a href=\"/esimerkit?q=");
 		path(s, lemma);
-		s.push_str("\">Kaikki esimerkit</a></p></header>");
+		s.push_str("\">Kaikki esimerkit</a>");
+		if !steps.is_empty() {
+			s.push_str("<a href=\"#aikajana\">Aikajana</a>");
+		}
+		s.push_str("</p></header>");
 
-		let parts: Vec<_> = ids.iter().map(|&id| ix.parts_of_entry(id)).collect();
 		let shown_parts = parts.iter().find(|p| !p.is_empty()).filter(|_| entries.iter().all(|e| e.1.is_empty()));
 		if let Some(parts) = shown_parts {
 			compound(s, ix, &Defs(self.defs), parts);
 		}
-		let (all, mut shown) = (self.ex.of(lemma), HashSet::new());
+		let mut shown = HashSet::new();
 		for (i, (r, ws)) in entries.iter().enumerate() {
 			heading(s, r);
 			if ws.is_empty() && shown_parts.is_none() {
@@ -636,14 +645,12 @@ impl Book {
 			articles.iter().for_each(|a| swedish(s, a));
 			s.push_str("</section>");
 		}
-		let origins = self.origins(lemma, parts.iter().find(|p| p.len() > 1).map(|p| p[p.len() - 1].lemma));
+		timeline(s, &steps);
 		if !origins.is_empty() {
 			s.push_str("<section id=\"alkupera\"><h2>Alkuperä</h2>");
 			origins.iter().for_each(|o| origin(s, o, origins.len() > 1, lemma));
 			s.push_str("</section>");
 		}
-		let ws: Vec<_> = entries.iter().flat_map(|e| e.1).collect();
-		timeline(s, &steps(&self.books, lemma, &origins, &ws, all));
 		if let Some(x) = &syllables {
 			rhymes(s, &self.rhymes.of(x));
 		}
