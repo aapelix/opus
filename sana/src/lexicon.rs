@@ -10,7 +10,7 @@ use engine::dict::{KOTUS, Map};
 use engine::morph::*;
 use engine::text::{norm, runes};
 
-use crate::files::{Res, Writer, chunks, each, write};
+use crate::files::{Dict, Res, Writer, chunks, each, write};
 
 #[derive(Clone)]
 struct Entry<'a> {
@@ -487,6 +487,23 @@ pub fn build(files: &[String], dir: &Path) -> Res<()> {
 	write(dir.join("lemmas.fst"), fst::Map::from_iter(lemmas)?.as_fst().as_bytes())?;
 	println!("{bad} odd fields, {} extra words dropped as forms of Kotus words", all - entries.len());
 	save(&entries, &kotus, dir)
+}
+
+/// inflect builds the index anew from its own entries, to go by changed tables.
+pub fn inflect(dir: &Path) -> Res<()> {
+	let ix = Dict::open(dir)?.index();
+	let entry = |id| {
+		let r = ix.rec(id).unwrap();
+		let mut e = Entry { lemma: r.lemma, pos: r.pos, homonym: r.homonym, specs: r.specs, labels: r.labels, source: r.source };
+		if r.cut > 0 {
+			e.specs = Default::default();
+			e.specs[0].tn = if r.front.tn == 0 { 50 } else { 51 };
+		}
+		mend(&mut e);
+		e
+	};
+	let entries: Vec<_> = (0..ix.n as u32).map(entry).collect();
+	save(&entries, &kotus_forms(&entries), dir)
 }
 
 /// kotus_forms gives the forms of the words of Kotus, which come first. The

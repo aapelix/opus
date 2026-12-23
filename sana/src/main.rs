@@ -26,6 +26,7 @@ use files::{Dict, Res};
 const USAGE: &str = "usage:
   sana export <data> <dist>
   sana build <tsv...> <data>
+  sana inflect <data>
   sana build-senses <jsonl...> <data>
   sana add-sayings <sayings.jsonl> <data>
   sana build-etym <etym.jsonl> <data>
@@ -47,6 +48,7 @@ fn run(args: &[String]) -> Res<()> {
 	match (cmd.as_str(), rest) {
 		("export", [data, dist]) => site::export(Path::new(data), Path::new(dist)),
 		("build", [files @ .., dir]) if !files.is_empty() => lexicon::build(files, Path::new(dir)),
+		("inflect", [dir]) => lexicon::inflect(Path::new(dir)),
 		("build-senses", [files @ .., dir]) if !files.is_empty() => sayings::build(files, Path::new(dir)),
 		("add-sayings", [file, dir]) => sayings::add(file, Path::new(dir)),
 		("build-etym", [file, dir]) => etym::build(Path::new(file), Path::new(dir)),
