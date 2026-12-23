@@ -539,9 +539,8 @@ impl Tables {
 					let at = out.len();
 					noun_forms(n, &w, out);
 					keep_plural(out, at);
-				} else if (tn == 5 || tn == 6) && !last(lemma).is_some_and(vowel) {
-					// A loan word such as "blog" takes an i before its endings.
-					noun_forms(n, &Word::new(&[lemma, "i"].concat(), av, back), out);
+				} else if let Some(base) = longer(tn, lemma).or_else(|| counted(lemma)) {
+					noun_forms(n, &Word::new(&base, av, back), out);
 					for i in from..out.len() {
 						if out.items[i].tag.form == NOM_SG {
 							out.set(i, &[lemma]);
@@ -689,6 +688,25 @@ fn singular(t: &Noun, tn: usize, lemma: &str, av: u8, b: bool) -> Option<String>
 		}
 	}
 	None
+}
+
+/// longer gives a loan word such as "blog" the i it takes before its endings.
+fn longer(tn: usize, lemma: &str) -> Option<String> {
+	((tn == 5 || tn == 6) && !last(lemma).is_some_and(vowel)).then(|| [lemma, "i"].concat())
+}
+
+/// counted gives what a numeral that ends in an extra n is inflected from.
+fn counted(lemma: &str) -> Option<String> {
+	// "Aamuseitsemän" is one too.
+	let ends = |all: &[&str]| all.iter().any(|e| lemma.ends_with(e));
+	let extra = if ends(&["seitsemän", "kahdeksan", "yhdeksän"]) {
+		"n"
+	} else if ends(&["kymmenen"]) {
+		"en"
+	} else {
+		return None;
+	};
+	lemma.strip_suffix(extra).map(str::to_string)
 }
 
 fn noun_fixes(tn: usize, lemma: &str, from: usize, out: &mut Forms) {
@@ -1007,6 +1025,13 @@ mod tests {
 			("rangaista", 66, 'G', "past.3sg", "rankaisi"),
 			("startata", 73, 'C', "pres.1sg", "starttaan"),
 			("pro", 18, ' ', "gen.pl", "proiden"),
+			("etsintä", 9, 'J', "gen.pl", "etsintöjen"),
+			("seitsemän", 10, ' ', "nom.sg", "seitsemän"),
+			("seitsemän", 10, ' ', "ela.sg", "seitsemästä"),
+			("kahdeksan", 10, ' ', "par.sg", "kahdeksaa"),
+			("iltakahdeksan", 10, ' ', "ela.sg", "iltakahdeksasta"),
+			("kymmenen", 32, ' ', "par.sg", "kymmentä"),
+			("kymmenen", 32, ' ', "ill.sg", "kymmeneen"),
 			("paras", 41, ' ', "gen.sg", "parhaan"),
 			("paras", 41, ' ', "par.sg", "parasta"),
 			("korsi", 28, 'K', "gen.sg", "korren"),

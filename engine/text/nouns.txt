@@ -6,7 +6,7 @@
 6|0|~0|0A|=|1ei|~1ei|1eiden,1eitten,0en|1eitA|1eihin
 7|1e|~1e|1eA|=|0|~0|0en|0A|0in
 8|0|~0|0A|=|0i|~0i|0jen|0jA|0ihin
-9|0|~0|0A|=|1oi|~1oi|1ojen|1oja|1oihin
+9|0|~0|0A|=|1Oi|~1Oi|1Ojen|1OjA|1Oihin
 10|0|~0|0A|=|1i|~1i|1ien|1iA|1iin
 11|0|0|0A|=|1i,1Oi|1i,1Oi|1ien,1Oiden,1Oitten|1iA,1OitA|1iin,1Oihin
 12|0|~0|0A|=|1Oi|~1Oi|1Oiden,1Oitten|1OitA|1Oihin
