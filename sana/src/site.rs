@@ -515,7 +515,10 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	println!("{} words", packs(&site, dict, &book)?);
 
 	let gap = || "\0".to_string();
-	let word = pages.whole(&Meta { title: gap(), description: gap(), path: gap(), js: "word.js".into(), ..Meta::default() }, "\0");
+	let word = pages.whole(
+		&Meta { title: gap(), description: gap(), path: gap(), js: "word.js".into(), ..Meta::default() },
+		&["\0", &template("virhe")?].concat(),
+	);
 	let mut all = Digest::default();
 	all.write(&fs::read(std::env::current_exe()?)?);
 	let (data_files, files) = (engine_out.manifest("")?, site.manifest("_/")?);

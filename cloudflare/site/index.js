@@ -6,6 +6,7 @@ import { translation } from "./translate.js";
 import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
+import { report } from "./report.js";
 import { game, streak } from "./game.js";
 
 export { Budget } from "./ai.js";
@@ -167,6 +168,7 @@ async function route(request, env) {
 	if (path === "/api/ai") return ai.usage(request, env);
 	if (path === "/api/stripe") return webhook(request, env);
 	if (path === "/api/omat") return own(request, env);
+	if (path === "/api/virhe") return report(request, env);
 	if (path === "/api/pahkina") return game(request, env, read);
 	if (path === "/api/pahkina/putki") return streak(request, env);
 	if (path.startsWith("/tili")) {

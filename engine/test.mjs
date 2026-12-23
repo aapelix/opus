@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
 import { Wasm } from "../cloudflare/engine/wasm.js";
+import { report } from "../cloudflare/site/report.js";
 
 const DIST = new URL("../dist/", import.meta.url);
 const ANSWERS = new URL("answers.txt", import.meta.url);
@@ -366,6 +367,32 @@ test("words have a page and are listed", () => {
 	assert.match(read(`site${path}`).toString(), /\nkissa\t2\t/);
 	assert.match(page("tilastot"), /saippuakauppias/);
 	assert.match(read("site/_/page/sitemap-0.xml").toString(), /<loc>https:\/\/site\.invalid\/w\//);
+});
+
+test("errors are reported by mail", async () => {
+	const mails = [];
+	let [free, left] = [true, 1];
+	const env = {
+		MAIL_FROM: "from@site.invalid",
+		MAIL_TO: "to@site.invalid",
+		REPORTS: { limit: async () => ({ success: free }) },
+		BUDGET: { idFromName: (name) => name, get: () => ({ change: async () => (left-- > 0 ? 1 : null) }) },
+		EMAIL: { send: async (m) => mails.push(m) }
+	};
+	const send = async (body, headers = { Origin: "https://site.invalid" }) =>
+		(await report(new Request("https://site.invalid/api/virhe", { method: "POST", headers, body: JSON.stringify(body) }), env)).status;
+	const good = { word: "yö", form: "öitä", text: " Väärä\r\nmuoto\u0000 " };
+	assert.equal(await send(good, {}), 403);
+	for (const x of [null, {}, { ...good, text: " \n" }, { ...good, text: "a".repeat(2001) }, { ...good, word: "a\nBcc: b" }, { ...good, form: 1 }]) assert.equal(await send(x), 400);
+	assert.equal(mails.length, 0);
+	assert.equal(await send(good), 200);
+	assert.deepEqual([mails[0].to, mails[0].subject], ["to@site.invalid", "Virhe sanassa yö"]);
+	assert.equal(mails[0].text, "https://site.invalid/w/y%C3%B6?muoto=%C3%B6it%C3%A4\n\nVäärä\nmuoto\n");
+	assert.equal(await send(good), 429);
+	[free, left] = [false, 1];
+	assert.equal(await send(good), 429);
+	assert.equal(mails.length, 1);
+	assert.ok(JSON.parse(read("shell.json")).word.at(-1).includes('id="report"'));
 });
 
 test("every day has a game that can be won", () => {
