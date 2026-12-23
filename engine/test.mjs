@@ -152,6 +152,7 @@ test("forms are explained", () => {
 		assert.ok(sums(lemma, form).includes(sum.join(" ")), `${form}: ${sums(lemma, form)}`);
 		assert.match(get(`/s?q=${encodeURIComponent(form)}`), new RegExp(`/w/${encodeURIComponent(lemma)}\\?muoto=`), form);
 	}
+	assert.deepEqual(sums("liu'uttaa", "liu'uttaisin"), ["liu'uttaa + isi + n".replace("'", "&#39;")]);
 	assert.match(get("/s?q=sin%C3%A4kink%C3%B6").replace(/<.*?>/g, " "), /sinä +muoto.* se +muoto/);
 	assert.match(get("/api/form/puhua/puhuu"), /<dt>puhuu<\/dt><dd>hän, preesens</);
 	assert.match(get("/s?q=kalamaljakossanikin").replace(/<.*?>/g, ""), /kala \+ maljakko \+ ssa \+ ni \+ kin/);
@@ -336,7 +337,7 @@ const page = (name) => read(`site/_/page/${name}`).toString();
 
 test("pages use only files that exist", () => {
 	const shell = JSON.parse(read("shell.json"));
-	const all = [...PAGES.map(page), shell.word.join(""), shell.missing, ...Object.values(shell.account).map((a) => a.parts.join("")), get("/s?q=kisss")];
+	const all = [...PAGES.map(page), shell.word.parts.join(""), shell.missing, ...Object.values(shell.account).map((a) => a.parts.join("")), get("/s?q=kisss")];
 	for (const p of all) {
 		assert.doesNotMatch(p, /<style>|\{[a-z.]+\}/i);
 		for (const [path] of p.matchAll(/\/a\/[0-9a-f]{8}\/[\w.-]+/g)) {
@@ -353,6 +354,22 @@ test("account pages are cut at their slots", () => {
 	for (const a of Object.values(account)) assert.equal(a.parts.length, a.slots.length + 1);
 });
 
+test("links have a preview", () => {
+	const { word } = JSON.parse(read("shell.json"));
+	const og = (html) => Object.fromEntries([...html.matchAll(/<meta property="og:(\w+)" content="(.*?)">/g)].map((m) => [m[1], m[2]]));
+	const slots = { d: "talo: rakennus", w: "talo", p: "/w/talo", m: "MAIN" };
+	const html = word.parts.reduce((all, part, i) => all + slots[word.slots[i - 1]] + part);
+	const all = { talo: og(html), aaropus: og(page("etusivu")), Pähkinä: og(page("pahkina")), "Esimerkit ja sanonnat": og(page("esimerkit")) };
+	for (const [title, tags] of Object.entries(all)) {
+		assert.equal(tags.title, title);
+		assert.ok(tags.description && tags.url.startsWith("https://"));
+		assert.equal(read(`site${new URL(tags.image).pathname}`).subarray(1, 4).toString(), "PNG");
+	}
+	assert.equal(all.talo.url, "https://s.aapelix.dev/w/talo");
+	assert.match(html, /itemtype="https:\/\/schema.org\/DefinedTerm">MAIN<meta itemprop="name" content="talo">/);
+	for (const p of [page("omat"), get("/s?q=kisss")]) assert.deepEqual(og(p), {});
+});
+
 test("words have a page and are listed", () => {
 	const { packs } = JSON.parse(read("shell.json"));
 	for (const word of ["kissa", "päivä", "häät"]) {
@@ -360,13 +377,13 @@ test("words have a page and are listed", () => {
 		const pack = read(`site/_/w/${shard}`);
 		const start = pack.indexOf("\n") + 1;
 		const [at, n] = JSON.parse(pack.subarray(0, start))[word];
-		const [description, title, , main] = gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
-		assert.ok(description.startsWith(`${word}: `) && title.startsWith(word) && main.includes(`<h1>${word}</h1>`) && main.includes("Taivutus"));
+		const [description, name, , main] = gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
+		assert.ok(description.startsWith(`${word}: `) && name === word && main.includes(`<h1>${word}</h1>`) && main.includes("Taivutus"));
 	}
 	const [path] = page("sanat").match(/\/a\/[0-9a-f]+\/sanat-k\.txt/);
 	assert.match(read(`site${path}`).toString(), /\nkissa\t2\t/);
 	assert.match(page("tilastot"), /saippuakauppias/);
-	assert.match(read("site/_/page/sitemap-0.xml").toString(), /<loc>https:\/\/site\.invalid\/w\//);
+	assert.match(read("site/_/page/sitemap-0.xml").toString(), /<loc>https:\/\/s\.aapelix\.dev\/w\//);
 });
 
 test("errors are reported by mail", async () => {
@@ -392,7 +409,7 @@ test("errors are reported by mail", async () => {
 	[free, left] = [false, 1];
 	assert.equal(await send(good), 429);
 	assert.equal(mails.length, 1);
-	assert.ok(JSON.parse(read("shell.json")).word.at(-1).includes('id="report"'));
+	assert.ok(JSON.parse(read("shell.json")).word.parts.at(-1).includes('id="report"'));
 });
 
 test("every day has a game that can be won", () => {
