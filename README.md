@@ -18,7 +18,7 @@ todo:
 - plus: otter hat badge, themes, early access
 - plus?: suggest new words & examples, a good on page form
 - update terms + tili page as plus grows
-- domain
+- domain (aa.ropu.sh?) 
 
 sources to add, best first:
 
