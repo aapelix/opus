@@ -118,6 +118,13 @@ test("phrases match whole words", () => {
 	assert.ok(found.includes(phrase));
 });
 
+test("words are found by their forms", () => {
+	for (const pair of "veljen veli|neljännen neljäs|lunta lumi|vuonna vuosi|tiennyt tietää|ruuan ruoka|kyseessä kyse|eivät ei|eivätkä eikä|talvisodan talvisota|eduskuntavaaleissa eduskuntavaalit|kaksivuotiaan kaksivuotias|jossain jokin|analyysia analyysi".split("|")) {
+		const [form, lemma] = pair.split(" ");
+		assert.match(get(`/s?q=${encodeURIComponent(form)}`), new RegExp(`/${encodeURIComponent(lemma)}["#?]|/${lemma}["#?]`), pair);
+	}
+});
+
 test("spelling", () => {
 	const check = (text) => new Map(post("spell", { text }).map((i) => [text.slice(i.start, i.end), i]));
 	for (const [text, word, fix] of [
