@@ -1,5 +1,6 @@
 todo:
 
+- crossword pähkinä
 - links to one meaning / one form
 - plus: casual / formal switch
 - plus: AI rewrite + dialects in tyhmennys
