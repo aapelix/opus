@@ -1100,6 +1100,53 @@ details .idioms > li:first-child {
 	font-weight: 400;
 }
 
+.page .timeline {
+	list-style: none;
+	padding: 0;
+}
+
+.page .timeline > li {
+	display: grid;
+	grid-template-columns: 5.5rem minmax(0, 1fr);
+	gap: 0 1.75rem;
+	margin: 0;
+	padding-bottom: 1.5rem;
+	position: relative;
+}
+
+.timeline > li::before,
+.timeline > li:not(:last-child)::after {
+	content: "";
+	position: absolute;
+	left: 6.375rem;
+	translate: -50%;
+}
+
+.timeline > li::before {
+	z-index: 1;
+	top: 0.5rem;
+	width: 0.625rem;
+	height: 0.625rem;
+	border-radius: 50%;
+	background: var(--fg);
+}
+
+.timeline > li::after {
+	top: 0.75rem;
+	bottom: -0.75rem;
+	width: 2px;
+	background: var(--line);
+}
+
+.page .timeline p {
+	margin: 0;
+}
+
+.timeline .when {
+	font-weight: 700;
+	text-align: right;
+}
+
 .about dd {
 	color: var(--muted);
 }

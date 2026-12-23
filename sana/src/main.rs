@@ -16,6 +16,7 @@ mod stats;
 mod swedish;
 mod syllables;
 mod tables;
+mod timeline;
 mod words;
 
 use std::path::Path;

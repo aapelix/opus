@@ -23,6 +23,7 @@ use crate::page::Book;
 use crate::rhymes::Rhymes;
 use crate::stats::{Modern, Stats, lists, modern};
 use crate::swedish::Swedish;
+use crate::timeline::Books;
 use crate::{browse, game, numbers, random, senses, words};
 
 const HERE: &str = env!("CARGO_MANIFEST_DIR");
@@ -538,7 +539,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 
 	let rhymes = Rhymes::build(dict, &ex);
 	let swedish = Swedish::open(data)?;
-	let book = Book { senses, ex, rhymes, etym, swedish, defs: engine::data::Data(defs) };
+	let book = Book { senses, ex, rhymes, etym, swedish, books: Books::new(), defs: engine::data::Data(defs) };
 	println!("{} words", packs(&site, dict, &book)?);
 
 	let slots = [("main", "\0m"), ("word", "\0w"), ("url", &*[HOST, "\0p"].concat()), ("host", HOST)];

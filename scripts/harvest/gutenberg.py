@@ -4,6 +4,7 @@
   gutenberg.py fetch                 download every Finnish book (cached in raw/gutenberg/)
   gutenberg.py extract [out.jsonl]   raw/gutenberg/* -> sentences_gutenberg.jsonl
   gutenberg.py sample [n]            print n random sentences of each kind
+  gutenberg.py years [out.txt]       raw/gutenberg/* -> sana/text/books.txt, the year each book was printed
 
 Kivi: Seitsemän veljestä (1870), kind "kivi". Lönnrot: Suomen Kansan Sanalaskuja (1842), kind "sananlasku".
 Every other Finnish text whose authors and translators all died over 70 years ago: kind "kirja".
@@ -31,6 +32,12 @@ SOURCE = {
 }
 START = {KIVI: "ENSIMMÄINEN LUKU"}
 NAMELESS = {"Anonymous", "Various", "Unknown"}
+YEAR = re.compile(r"\b1[89]\d\d\b")
+WHEN = re.compile(r"\b(v|vuo\w+|vv)\b\.? ?1[89]", re.IGNORECASE)
+YEAR_END = re.compile(r"\b1[89]\d\d[.,;:)\]]*$")
+FIRST = re.compile(r"ensi(mmäisen|n)? ?kerran|ensimmäinen painos|1\. ?painos", re.IGNORECASE)
+# a line of when the original of a translation came out, its author lived or the story happens
+ORIGINAL = re.compile(r"\d\d ?-+ ?\d|alkuper|alkukiel|ilmesty|englannink|ruotsink|saksank|ranskank|teoksesta|synt|kuol|copyright", re.IGNORECASE)
 SPEAKER = re.compile(r"^(?![IVXLC]+\.)([A-ZÅÄÖ][A-ZÅÄÖ-]+(?: [A-ZÅÄÖ-]+)?)(?: \([^)]*\))?[.:]\s+")
 
 
@@ -101,6 +108,33 @@ def body(n):
     return parts[1] if len(parts) > 2 else t
 
 
+def printed(n):
+    """The year on the title page: of the first edition if it is told, else of this one."""
+    text = re.split(r"^\*\*\* ?START OF .*$", (RAW / f"{n}.txt").read_text(encoding="utf-8-sig", errors="replace"), flags=re.MULTILINE)[-1]
+    lines = [l for l in map(str.strip, text.splitlines()) if l][:45]
+    lines = [l for l in lines if YEAR.search(l) and not ORIGINAL.search(l)]
+    first = [l for l in lines if FIRST.search(l)]
+    for l in first + [l for l in lines if len(l) < 75 and YEAR_END.search(l) and not WHEN.search(l)]:
+        y = int(YEAR.findall(l)[0 if l in first else -1])
+        if 1800 <= y <= 1965:
+            return y
+    return None
+
+
+def alive(authors, year):
+    """alive tells if whoever wrote the Finnish of a book, by a catalog Authors field, was grown up and not long dead then."""
+    people = authors.split("; ")
+    lives = [m for p in [p for p in people if "[Translator]" in p] or people if (m := re.search(r"(\d{4})\??-(\d{4})", p))]
+    return not lives or any(int(m[1]) + 17 <= year <= int(m[2]) + 2 for m in lives)
+
+
+def years(out="../../sana/text/books.txt"):
+    """A year when the writer was not alive is that of a reprint, or of something else."""
+    found = {int(r["Text#"]): (r["Authors"], printed(r["Text#"])) for r in catalog() if (RAW / f"{r['Text#']}.txt").exists()}
+    good = {n: y for n, (who, y) in found.items() if y and n not in SOURCE and alive(who, y)}
+    Path(out).write_text("".join(f"{n} {y}\n" for n, y in sorted(good.items())))
+
+
 def record(n, kind, src, text, who=None):
     return {"text": text, "source": src + (f", {who}" if who else ""), "url": f"https://www.gutenberg.org/ebooks/{n}",
             "kind": kind, "chair": False}
@@ -167,6 +201,8 @@ if __name__ == "__main__":
     cmd, *a = sys.argv[1:] or ["extract"]
     if cmd == "fetch":
         fetch()
+    elif cmd == "years":
+        years(*a)
     elif cmd == "extract":
         recs = list(everything())
         with open(a[0] if a else "sentences_gutenberg.jsonl", "w", encoding="utf8") as f:
