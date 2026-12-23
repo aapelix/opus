@@ -2,11 +2,14 @@
 53|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
 54|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
 55|~1|0|1|~2i|2i|1i|1nUt|~2etAAn|~2ett|1|1essA
+55|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
 56|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
 57|~1|0|1|~2Oi|2Oi|1i|1nUt|~2etAAn|~2ett|1|1essA
+57|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
 58|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
 59|~1|1V|1|3si|3si|2i|1nUt|~1tAAn|~1tt|1|2iessA
 60|~1|1V|1|~2i|2i|2i|1nUt|~1tAAn|~1tt|1|2iessA
+60|~1|1V|1|4ksi|4ksi|2i|1nUt|~1tAAn|~1tt|1|2iessA
 61|~1|1V|1|~1|1|1|1nUt|~1tAAn|~1tt|1|1essA
 62|2|2|2|2|2|2|2nUt|0An|2t|2|1essA
 63|2|2|2|3i|3i|3i|2nUt|0An|2t|2|1essA
@@ -23,3 +26,4 @@
 74|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
 75|^2A|^2AA|^2A|^2si|^2si|^2Ai|2nnUt|1AAn|1t|1|1essA
 76|~1|0|1|3si|3si|1i|1nUt|~2etAAn|~2ett|1|1essA
+76|~1|0|1|3si|3si|1i|3nnUt|~2etAAn|~2ett|1|1essA

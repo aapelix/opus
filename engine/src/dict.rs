@@ -40,6 +40,7 @@ pub const WIKT: u8 = 1;
 pub struct Rec {
 	pub lemma: &'static str,
 	pub pos: u16,
+	pub homonym: u8,
 	pub cut: usize,
 	pub specs: [Spec; 3],
 	pub front: Spec,
@@ -116,6 +117,7 @@ impl Index {
 		Some(Rec {
 			lemma,
 			pos: u16::from_le_bytes([b[0], b[1]]),
+			homonym: b[2],
 			cut: b[3] as usize,
 			specs: [spec(4), spec(7), spec(10)],
 			front: spec(13),
@@ -324,7 +326,9 @@ impl Index {
 		let mut stems = possessive_stems(w);
 		stems.extend(w.strip_suffix("en"));
 		for s in stems {
-			let mut tries = vec![s.to_string(), [s, "n"].concat(), [s, "na"].concat(), [s, "nä"].concat()];
+			// The last two are for words that are always plural: "opintonsa".
+			let mut tries = vec![s.to_string()];
+			tries.extend(["n", "na", "nä", "t", "jen"].map(|end| [s, end].concat()));
 			tries.extend(s.strip_suffix('e').map(|x| [x, "i"].concat()));
 			for t in tries {
 				ids.extend(self.lookup(&t));
