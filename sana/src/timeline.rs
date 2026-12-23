@@ -8,7 +8,7 @@ use engine::text::{norm, runes};
 
 use crate::etym::{Article, Cognate, Derived, Origin, Span};
 use crate::examples::Ex;
-use crate::senses::Wikt;
+use crate::senses::{Wikt, first, key};
 
 /// BOOKS has the number of each Gutenberg book and the year it was printed.
 const BOOKS: &str = include_str!("../text/books.txt");
@@ -198,6 +198,18 @@ fn root(a: &Article) -> Option<Result<usize, Cognate>> {
 	depth.or_else(|| a.chain.last().map(from).map(Err))
 }
 
+/// others are the definitions of a word in other classes than its first one:
+/// "aika" is a noun, but in "aika hyvin" it is not.
+fn others(ws: &[&Wikt]) -> HashSet<String> {
+	let main = ws.iter().find(|w| first(std::slice::from_ref(w)).is_some()).map(|w| &w.pos);
+	ws.iter().filter(|w| Some(&w.pos) != main).flat_map(|w| &w.senses).map(|s| key(&s.text)).collect()
+}
+
+/// cut is true if the word is only the start of another, as in "tammi- ja helmikuu".
+fn cut(x: &Ex) -> bool {
+	["**-", "**–", "**—"].iter().any(|end| x.text.contains(end))
+}
+
 fn time(year: u32) -> usize {
 	TIMES.iter().rposition(|&t| year >= t).unwrap()
 }
@@ -214,7 +226,12 @@ pub fn steps(books: &Books, lemma: &str, origins: &[Origin], ws: &[&Wikt], all: 
 		let what = What::Quote { text: marked(x), source: x.source.to_string(), url: x.url.to_string() };
 		Some((x.sense.is_empty(), Step::new(books.year(x)?, false, what)))
 	};
-	let mut quotes: Vec<_> = old(ws, lemma).into_iter().map(|s| (false, s)).chain(all.iter().filter_map(quote)).collect();
+	let others = others(ws);
+	let mut quotes: Vec<_> = old(ws, lemma)
+		.into_iter()
+		.map(|s| (false, s))
+		.chain(all.iter().filter(|x| !others.contains(&*x.sense) && !cut(x)).filter_map(quote))
+		.collect();
 	// A quote older than the first mention has some other word.
 	quotes.retain(|(_, s)| s.year >= start);
 	let length = |s: &Step| match &s.what {
@@ -287,5 +304,18 @@ mod tests {
 		let origin = Origin { via: String::new(), gloss: String::new(), article };
 		let when: Vec<_> = steps(&books, "kala", &[origin], &[], &all).into_iter().map(|s| s.when).collect();
 		assert_eq!(when, ["1702", "1776", "1800", "1842", "nyt"]);
+	}
+
+	#[test]
+	fn quotes_of_the_word_itself() {
+		let block = |pos: &str, text: &str| {
+			let sense = crate::senses::Sense { kind: "def".into(), text: text.into(), ..Default::default() };
+			Wikt { pos: pos.into(), senses: vec![sense], ..Wikt::default() }
+		};
+		let (noun, adverb) = (block("subst", "hetki"), block("adv", "melko"));
+		let others = others(&[&noun, &adverb]);
+		assert!(others.contains(&key("melko")) && !others.contains(&key("hetki")) && !others.contains(""));
+		assert!(cut(&ex("joulu-, **tammi**- ja helmikuussa", "", "")));
+		assert!(!cut(&ex("iso-**tammi** – ja muut", "", "")));
 	}
 }
