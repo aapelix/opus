@@ -21,6 +21,8 @@ const pages = {
 	"/ehdot": "ehdot",
 	"/tyhmennys": "tyhmennys",
 	"/tyhmennys/kasin": "tyhmennys-kasin",
+	"/arpoja": "arpoja",
+	"/arpoja/lause": "arpoja-lause",
 	"/kaannos": "kaannos",
 	"/oikoluku": "oikoluku",
 	"/omat": "omat",

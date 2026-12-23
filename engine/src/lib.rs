@@ -15,6 +15,7 @@ mod lines;
 pub mod morph;
 pub mod out;
 pub mod pages;
+pub mod random;
 mod scene;
 mod spell;
 mod tell;
@@ -38,19 +39,20 @@ pub struct App {
 	ex: corpus::Examples,
 	browse: browse::Browse,
 	lines: lines::Lines,
+	random: random::Random,
 	pub pager: &'static Pager,
 }
 
 /// The files that make an App. A .hot file is the start of a .bin file, whose
 /// rest is read in blocks.
-pub const FILES: [&str; 9] =
-	["entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.bin", "pages.bin", "examples.hot", "browse.hot"];
+pub const FILES: [&str; 10] =
+	["entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.bin", "pages.bin", "examples.hot", "browse.hot", "random.bin"];
 /// The files read in blocks, as in cloudflare/engine/wasm.js.
 pub const PAGED: [&str; 2] = ["examples.bin", "browse.bin"];
 
 impl App {
 	/// new takes FILES and the sizes of PAGED.
-	pub fn new(version: String, f: [&'static [u8]; 9], sizes: [usize; 2]) -> App {
+	pub fn new(version: String, f: [&'static [u8]; 10], sizes: [usize; 2]) -> App {
 		let pager: &'static Pager = Box::leak(Box::default());
 		let ix = dict::Index::new(Data(f[0]), Data(f[1]), fst::Fst::new(f[2]), fst::Fst::new(f[3]));
 		App {
@@ -62,6 +64,7 @@ impl App {
 			ex: corpus::Examples::new(Blob { hot: f[7], size: sizes[0], file: 0, pager }),
 			browse: browse::Browse::new(Blob { hot: f[8], size: sizes[1], file: 1, pager }),
 			lines: lines::Lines::new(),
+			random: random::Random::new(Data(f[9])),
 			pager,
 		}
 	}
@@ -113,6 +116,26 @@ impl App {
 				}
 			},
 			"/esimerkit" => page(self.browse(&param("q"), &param("lahde"), &param("jarj"), &param("sivu"))?),
+			"/api/sanoja" => {
+				let words = self.random_words(&param("luokka"), !param("harvinaisia").is_empty(), param("n").parse().unwrap_or(5), seed(query));
+				let mut s = String::new();
+				list(&mut s, words, |s, d| {
+					field(s, "{\"word\"", &d.word);
+					let def = d.id.and_then(|_| self.defs.of(&self.ix, &d.word)).map_or("", |d| d.text);
+					field(s, ",\"def\"", def);
+					raw(s, &[",\"page\":", if d.id.is_some() { "true}" } else { "false}" }]);
+				});
+				answer(200, &[JSON, PRIVATE], s)
+			}
+			"/api/lause" => {
+				let mut s = String::new();
+				list(&mut s, self.random_sentence(&param("pituus"), seed(query)), |s, p| {
+					field(s, "{\"text\"", &p.text);
+					field(s, ",\"lemma\"", p.lemma);
+					s.push('}');
+				});
+				answer(200, &[JSON, PRIVATE], s)
+			}
 			"/api/suggest" => answer(200, &[HTML, HOUR, EDGE], self.suggestions(&param("q"))),
 			_ => match form(path) {
 				Some((lemma, form)) => answer(200, &[HTML, HOUR, EDGE], self.searched(&lemma, &form)),
@@ -174,6 +197,11 @@ impl App {
 		}
 		Ok(answer(200, &[JSON, PRIVATE], s))
 	}
+}
+
+/// seed reads the number that decides what is drawn.
+fn seed(query: &str) -> u64 {
+	ask::param(query, "siemen").parse().unwrap_or(0)
 }
 
 /// span starts an object with where something is in a text.

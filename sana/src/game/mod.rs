@@ -1,6 +1,6 @@
 //! Makes Pähkinä: a small game for each day. sana/web/js/game.js plays them.
 
-mod pools;
+pub mod pools;
 mod potential;
 
 use std::collections::{BTreeSet, HashSet};
@@ -426,8 +426,8 @@ fn order() -> Vec<usize> {
 }
 
 /// days makes the games. The worker counts the days and takes them in turn.
-pub fn days(dict: Dict, senses: &Senses, ex: &Examples, modern: &[Modern]) -> Vec<Game> {
-	let pools = Pools::new(dict, senses, ex, modern);
+pub fn days(dict: Dict, senses: &Senses, ex: &Examples, modern: &[Modern], counts: &[usize]) -> Vec<Game> {
+	let pools = Pools::new(dict, senses, ex, modern, counts);
 	let order = order();
 	let make = |ix: &mut Index, i: usize| {
 		let (m, cycle) = (order[i], (i / MODES.len()) as u64);

@@ -229,6 +229,49 @@ test("funny texts survive odd ones", () => {
 	for (const text of odd) for (const q of SETTINGS) tell({ ...q, text });
 });
 
+const drawn = (path, q) => JSON.parse(get(`/api/${path}?${new URLSearchParams(q)}`));
+
+test("random words are of their class", () => {
+	const classes = ["", "substantiivi", "adjektiivi", "verbi", "adverbi", "pronomini", "numeraali", "interjektio", "mies", "nainen", "sukunimi", "kunta"];
+	for (const luokka of classes)
+		for (const harvinaisia of ["", "1"]) {
+			const got = drawn("sanoja", { luokka, harvinaisia, n: 20, siemen: 7 });
+			const name = classes.indexOf(luokka) > 7;
+			assert.equal(new Set(got.map((d) => d.word)).size, got.length, luokka);
+			assert.ok(got.length === 20 || luokka === "numeraali" || luokka === "pronomini", `${luokka}: ${got.length}`);
+			for (const { word, page } of got) {
+				assert.equal(page, !name);
+				assert.match(word, name ? /^\p{Lu}/u : /^\p{Ll}/u);
+				if (luokka === "verbi") assert.match(word, /[aä]$/);
+			}
+		}
+	assert.equal(drawn("sanoja", { n: 1 }).length, 1);
+	assert.equal(drawn("sanoja", { n: 1000 }).length, 50);
+	assert.equal(drawn("sanoja", { n: "x", siemen: "x", luokka: "x" }).length, 5);
+	assert.notDeepEqual(drawn("sanoja", { siemen: 1 }), drawn("sanoja", { siemen: 2 }));
+});
+
+test("random sentences are whole and rarely alike", () => {
+	const lengths = { lyhyt: [3, 5], keski: [6, 8], pitkä: [9, 16], "": [3, 16] };
+	for (const [pituus, [least, most]] of Object.entries(lengths)) {
+		const all = seeds(300).map((siemen) => drawn("lause", { pituus, siemen }));
+		for (const parts of all) {
+			const text = parts.map((p) => p.text).join("");
+			assert.match(text, /^\p{Lu}[\p{L}' ,-]+[.!?]$/u);
+			assert.doesNotMatch(text, / {2}| ,|^ /);
+			const n = text.split(" ").length;
+			assert.ok(n >= least && n <= most, text);
+			const names = parts.filter((p) => !p.lemma && /^\p{Lu}\p{Ll}+$/u.test(p.text)).map((p) => p.text);
+			const typos = post("spell", { text }).filter((i) => i.kind === "typo").map((i) => text.slice(i.start, i.end));
+			assert.deepEqual(typos.filter((t) => !names.includes(t)), [], text);
+		}
+		const texts = all.map((parts) => parts.map((p) => p.text).join(""));
+		assert.equal(new Set(texts).size, texts.length);
+		const shapes = all.map((parts) => parts.map((p) => (p.lemma ? "_" : p.text)).join(""));
+		assert.ok(new Set(shapes).size > 0.7 * shapes.length, `${new Set(shapes).size} shapes`);
+	}
+});
+
 const PAGES = readdirSync(new URL("site/_/page/", DIST)).filter((n) => !/\./.test(n));
 const page = (name) => read(`site/_/page/${name}`).toString();
 

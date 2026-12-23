@@ -23,7 +23,7 @@ use crate::page::Book;
 use crate::rhymes::Rhymes;
 use crate::stats::{Modern, Stats, lists, modern};
 use crate::swedish::Swedish;
-use crate::{browse, game, numbers, senses, words};
+use crate::{browse, game, numbers, random, senses, words};
 
 const HERE: &str = env!("CARGO_MANIFEST_DIR");
 const PACKS: usize = 16_384;
@@ -39,7 +39,7 @@ const HEADERS: &str = "/a/*
 ";
 
 /// BUNDLES are the styles and scripts, each joined from files in web/.
-const BUNDLES: [(&str, &[&str]); 22] = [
+const BUNDLES: [(&str, &[&str]); 24] = [
 	("site.css", &["site"]),
 	("site.js", &["base", "mine", "track"]),
 	("home.js", &["track"]),
@@ -57,6 +57,8 @@ const BUNDLES: [(&str, &[&str]); 22] = [
 	("game.js", &["game"]),
 	("omat.css", &["omat"]),
 	("omat.js", &["omat"]),
+	("random.css", &["write", "words", "random"]),
+	("random.js", &["random"]),
 	("word.js", &["word"]),
 	("words.css", &["words"]),
 	("words.js", &["words"]),
@@ -423,7 +425,7 @@ fn word_page(site: &Out, pages: &Pages, modern: &[Modern]) -> Res<String> {
 #[derive(Serialize)]
 struct Data<'a> {
 	files: String,
-	hot: [&'static str; 9],
+	hot: [&'static str; FILES.len()],
 	part: usize,
 	sizes: BTreeMap<&'a str, usize>,
 	version: &'a str,
@@ -443,7 +445,7 @@ struct Site<'a> {
 
 /// engine writes the engine's files: those kept in memory in parts, and the
 /// rest in blocks.
-fn engine(out: &Out, hot: &[&'static [u8]; 9], paged: &[&'static [u8]; 2]) -> Res<()> {
+fn engine(out: &Out, hot: &[&'static [u8]; FILES.len()], paged: &[&'static [u8]; 2]) -> Res<()> {
 	let named = FILES.iter().zip(hot).map(|(name, b)| (format!("hot/{name}"), *b, PART));
 	for (name, b, size) in named.chain(PAGED.iter().zip(paged).map(|(name, b)| (name.to_string(), *b, BLOCK))) {
 		for (i, part) in b.chunks(size).enumerate() {
@@ -464,7 +466,9 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let (examples, examples_hot) = ex.write();
 	let (browse, browse_hot) = browse::build(&ix, &senses, &ex);
 	let paged = [&*examples.leak(), browse.leak()];
-	let hot = [e, p, f, l, defs, words::build(&ix, &senses, &ex).leak(), pages.engine()?.leak(), &paged[0][..examples_hot], &paged[1][..browse_hot]];
+	let counts = game::pools::counts(dict, &ex);
+	let (words, texts, random) = (words::build(&ix, &senses, &ex).leak(), pages.engine()?.leak(), random::build(dict, &ex, &counts).leak());
+	let hot = [e, p, f, l, defs, words, texts, &paged[0][..examples_hot], &paged[1][..browse_hot], random];
 
 	for old in ["engine", "site/_"] {
 		_ = fs::remove_dir_all(dist.join(old));
@@ -477,13 +481,26 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let stats = numbers::slots(&Stats::build(&modern, &ex));
 	let stats: Vec<_> = stats.iter().map(|(k, v)| (*k, &**v)).collect();
 	let page = |name: &str, s: String| site.write(&format!("_/page/{name}"), s.as_bytes());
-	for name in ["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "kaannos", "oikoluku", "omat", "pahkina"] {
+	let plain = [
+		"etusivu",
+		"tietoa",
+		"tietosuoja",
+		"ehdot",
+		"tyhmennys",
+		"tyhmennys-kasin",
+		"arpoja",
+		"arpoja-lause",
+		"kaannos",
+		"oikoluku",
+		"omat",
+		"pahkina",
+	];
+	for name in plain {
 		page(name, pages.page(name, &[])?)?;
 	}
 	page("tilastot", pages.page("tilastot", &stats)?)?;
 	page("sanat", word_page(&site, &pages, &modern)?)?;
-	let [e, p, f, l, defs, words, texts, ..] = hot;
-	let app = App::new(String::new(), [e, p, f, l, defs, words, texts, paged[0], paged[1]], paged.map(<[u8]>::len));
+	let app = App::new(String::new(), [e, p, f, l, defs, words, texts, paged[0], paged[1], random], paged.map(<[u8]>::len));
 	page("esimerkit", app.answer("GET /esimerkit").map_err(|_| "a block is missing")?.body)?;
 	sitemaps(&site, &ix, &senses)?;
 	for a in &pages.assets {
@@ -494,7 +511,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	}
 	site.write("_headers", HEADERS.as_bytes())?;
 
-	let days = game::days(dict, &senses, &ex, &modern);
+	let days = game::days(dict, &senses, &ex, &modern, &counts);
 	for (i, day) in days.iter().enumerate() {
 		site.write(&format!("_/game/{i}"), &serde_json::to_vec(day)?)?;
 	}

@@ -7,6 +7,7 @@ mod harvest;
 mod lexicon;
 mod numbers;
 mod page;
+mod random;
 mod rhymes;
 mod sayings;
 mod senses;

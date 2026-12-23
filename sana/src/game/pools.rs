@@ -16,7 +16,7 @@ use crate::words::is_slot;
 /// A word this many times in the examples is one that everyone knows.
 const COMMON: usize = 150;
 /// A word this many times in the examples is one that most know.
-const KNOWN: usize = 15;
+pub const KNOWN: usize = 15;
 /// PARTS is how many compounds a shared part is asked with.
 pub const PARTS: usize = 4;
 
@@ -184,7 +184,7 @@ pub fn letter_set(w: &str) -> u32 {
 
 /// counts tells how many times the examples have each entry, in any form. A
 /// form of many entries counts for the one that has the most of its own.
-fn counts(dict: Dict, ex: &Examples) -> Vec<usize> {
+pub fn counts(dict: Dict, ex: &Examples) -> Vec<usize> {
 	let some = chunks(&ex.all);
 	let count = |ix: &mut Index, i: usize| {
 		let mut forms: HashMap<String, usize> = HashMap::new();
@@ -283,7 +283,7 @@ fn words(ix: &Index, senses: &Senses, count: impl Fn(&str) -> usize) -> Vec<Word
 }
 
 /// whole is true of a sentence that makes sense alone.
-fn whole(text: &str, least: usize, most: usize) -> bool {
+pub fn whole(text: &str, least: usize, most: usize) -> bool {
 	// A formula or a table is lost from ", ja."
 	let holes = [", ja.", ",.", " ,", " .", ", ,"].iter().any(|h| text.contains(h));
 	let clean = !holes && !text.contains(['"', '”', '»', '(', '[', '/', '…', '*', '‰']);
@@ -333,9 +333,8 @@ fn partners(ix: &Index, keep: impl Fn(u32) -> bool) -> Partners {
 }
 
 impl<'a> Pools<'a> {
-	pub fn new(dict: Dict, senses: &Senses, ex: &'a Examples, modern: &[Modern]) -> Pools<'a> {
+	pub fn new(dict: Dict, senses: &Senses, ex: &'a Examples, modern: &[Modern], counts: &[usize]) -> Pools<'a> {
 		let ix = &dict.index();
-		let counts = counts(dict, ex);
 		let count = |w: &str| ix.by_lemma(w).into_iter().map(|id| counts[id as usize]).max().unwrap_or(0);
 		let words = words(ix, senses, count);
 		let common: HashSet<_> = words.iter().filter(|w| w.n >= COMMON).map(|w| w.lemma).collect();

@@ -6,7 +6,7 @@ WRANGLER := npx wrangler@4.173.1
 ENGINE := -c cloudflare/engine/wrangler.jsonc
 SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: dist engine deploy run check test live answers lexicon senses harvest sayings etym swedish clean
+.PHONY: dist engine deploy run check test live answers lexicon senses harvest sayings etym swedish names clean
 
 dist: engine
 	$(SANA) export data dist
@@ -59,6 +59,9 @@ etym:
 
 swedish:
 	python3 scripts/suru.py sources/suru sources/suru/help.html data/sv.jsonl
+
+names:
+	python3 scripts/names.py sources/names/etunimitilasto.xlsx sources/names/sukunimitilasto.xlsx sources/names/kunnat.csv sana/text/names.txt
 
 clean:
 	cargo clean

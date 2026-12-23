@@ -44,6 +44,13 @@ impl F {
 	pub fn named(s: &str) -> Option<F> {
 		NAMES.iter().position(|&n| n == s).map(|i| F(i as u8))
 	}
+	pub fn number(self) -> usize {
+		self.0 as usize
+	}
+	/// numbered undoes number.
+	pub fn numbered(n: usize) -> F {
+		F(n as u8)
+	}
 	/// plus is the form n after self.
 	pub fn plus(self, n: usize) -> F {
 		F(self.0 + n as u8)
