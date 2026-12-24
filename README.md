@@ -1,7 +1,6 @@
 todo:
 
 - crossword pähkinä
-- links to one meaning / one form
 - local proofreader: runs in the browser, text never leaves the device
 - better readme
 - plus: casual / formal switch

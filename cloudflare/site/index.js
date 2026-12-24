@@ -7,6 +7,7 @@ import { account } from "./account.js";
 import { webhook } from "./billing.js";
 import { own } from "./words.js";
 import { report } from "./report.js";
+import { toForm, toMeaning } from "./link.js";
 import { game, streak } from "./game.js";
 
 export { Budget } from "./ai.js";
@@ -99,7 +100,7 @@ function shard(key) {
 	return (h >>> 0) % shell.packs;
 }
 
-async function word(env, lemma, form, origin) {
+async function word(env, lemma, asked, origin) {
 	const key = lemma
 		.trim()
 		.toLowerCase()
@@ -111,8 +112,9 @@ async function word(env, lemma, form, origin) {
 	const [at, size] = index[key];
 	const body = new Blob([pack.subarray(end + 1 + at, end + 1 + at + size)]).stream().pipeThrough(new DecompressionStream("gzip"));
 	const [d, w, p, main] = (await new Response(body).text()).split("\0");
+	const form = asked.get("muoto");
 	const note = form ? await searched(env, key, form, origin) : "";
-	const slots = { d, w, p, m: note ? main.replace("</header>", () => `</header>${note}`) : main };
+	const slots = toMeaning(toForm({ t: w, d, w, p, q: "", m: main }, form, note), asked.get("merkitys"));
 	return page(
 		shell.word.parts.reduce((html, part, i) => html + slots[shell.word.slots[i - 1]] + part),
 		note === undefined ? 0 : 300
@@ -183,7 +185,7 @@ async function route(request, env) {
 		} catch {
 			return missing();
 		}
-		return word(env, lemma, url.searchParams.get("muoto"), url.origin);
+		return word(env, lemma, url.searchParams, url.origin);
 	}
 	if (path === "/s") return ask(env, request);
 	if (path === "/esimerkit") return url.search ? ask(env, request) : page(await read(env, "page/esimerkit"));

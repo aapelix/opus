@@ -7,6 +7,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
 import { Wasm } from "../cloudflare/engine/wasm.js";
+import { toForm, toMeaning } from "../cloudflare/site/link.js";
 import { report } from "../cloudflare/site/report.js";
 
 const DIST = new URL("../dist/", import.meta.url);
@@ -335,6 +336,16 @@ test("a streak is days in a row", () => {
 const PAGES = readdirSync(new URL("site/_/page/", DIST)).filter((n) => !/\./.test(n));
 const page = (name) => read(`site/_/page/${name}`).toString();
 
+/** slotsOf reads what the page of a word has of its own. */
+function slotsOf(word) {
+	const { packs } = JSON.parse(read("shell.json"));
+	const shard = Buffer.from(word).reduce((h, b) => Math.imul(h ^ b, 0x01000193) >>> 0, 0x811c9dc5) % packs;
+	const pack = read(`site/_/w/${shard}`);
+	const start = pack.indexOf("\n") + 1;
+	const [at, n] = JSON.parse(pack.subarray(0, start))[word];
+	return gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
+}
+
 test("pages use only files that exist", () => {
 	const shell = JSON.parse(read("shell.json"));
 	const all = [...PAGES.map(page), shell.word.parts.join(""), shell.missing, ...Object.values(shell.account).map((a) => a.parts.join("")), get("/s?q=kisss")];
@@ -357,7 +368,7 @@ test("account pages are cut at their slots", () => {
 test("links have a preview", () => {
 	const { word } = JSON.parse(read("shell.json"));
 	const og = (html) => Object.fromEntries([...html.matchAll(/<meta property="og:(\w+)" content="(.*?)">/g)].map((m) => [m[1], m[2]]));
-	const slots = { d: "talo: rakennus", w: "talo", p: "/w/talo", m: "MAIN" };
+	const slots = { t: "talo", d: "talo: rakennus", w: "talo", p: "/w/talo", q: "", m: "MAIN" };
 	const html = word.parts.reduce((all, part, i) => all + slots[word.slots[i - 1]] + part);
 	const all = { talo: og(html), aaropus: og(page("etusivu")), Pähkinä: og(page("pahkina")), "Esimerkit ja sanonnat": og(page("esimerkit")) };
 	for (const [title, tags] of Object.entries(all)) {
@@ -370,14 +381,30 @@ test("links have a preview", () => {
 	for (const p of [page("omat"), get("/s?q=kisss")]) assert.deepEqual(og(p), {});
 });
 
+test("links point to one meaning or form", () => {
+	const m = slotsOf("varjo")[3];
+	const slots = { t: "varjo", d: "", w: "varjo", p: "/w/varjo", q: "", m };
+	const codes = [...m.matchAll(/<li(?: data-sub)? id="m-([0-9a-f]{4})">/g)].map((x) => x[1]);
+	assert.equal(codes.length, 4);
+	assert.equal(new Set(codes).size, 4);
+	const last = toMeaning(slots, codes[3]);
+	assert.match(last.d, /^varjo: suora tai välillinen vaikutus/);
+	assert.equal(last.q, `?merkitys=${codes[3]}`);
+	assert.ok(last.m.includes(`id="m-${codes[3]}" class="linked"`));
+	for (const code of [null, "", "0000", "x", `${codes[0]}"`]) assert.equal(toMeaning(slots, code), slots);
+
+	const form = toForm(slots, "varjossa", get("/api/form/varjo/varjossa"));
+	assert.equal(form.t, "varjossa – varjo");
+	assert.equal(form.d, "varjo + ssa – inessiivi: missä?");
+	assert.ok(form.m.includes("</header><section><h2>varjossa</h2>"));
+	assert.equal(toForm(slots, "talossa", get("/api/form/varjo/talossa")), slots);
+	const long = `<li id="m-abcd"><p><span itemprop="description">${"sana &amp; ".repeat(40)}</span>`;
+	assert.match(toMeaning({ ...slots, m: long }, "abcd").d, /^varjo: (sana &amp; )+sana( &amp;)?…$/);
+});
+
 test("words have a page and are listed", () => {
-	const { packs } = JSON.parse(read("shell.json"));
 	for (const word of ["kissa", "päivä", "häät"]) {
-		const shard = Buffer.from(word).reduce((h, b) => Math.imul(h ^ b, 0x01000193) >>> 0, 0x811c9dc5) % packs;
-		const pack = read(`site/_/w/${shard}`);
-		const start = pack.indexOf("\n") + 1;
-		const [at, n] = JSON.parse(pack.subarray(0, start))[word];
-		const [description, name, , main] = gunzipSync(pack.subarray(start + at, start + at + n)).toString().split("\0");
+		const [description, name, , main] = slotsOf(word);
 		assert.ok(description.startsWith(`${word}: `) && name === word && main.includes(`<h1>${word}</h1>`) && main.includes("Taivutus"));
 		if (word === "kissa") {
 			assert.match(main, /href="#aikajana".*id="aikajana".*id="alkupera"/s);

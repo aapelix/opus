@@ -783,6 +783,60 @@
 	white-space: nowrap;
 }
 
+.infl td:not(:empty) {
+	cursor: pointer;
+}
+
+.infl .linked,
+.linked > p > [itemprop] {
+	background: var(--mark);
+}
+
+.linked {
+	scroll-margin-top: 1rem;
+}
+
+.page .link {
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-block: -0.25rem;
+	padding: 0;
+	border-color: transparent;
+	color: var(--muted);
+	vertical-align: middle;
+}
+
+li .link:not(:focus) {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.link svg {
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+.page .told {
+	position: fixed;
+	bottom: 1.5rem;
+	left: 50%;
+	translate: -50%;
+	margin: 0;
+	padding: 0.5rem 1rem;
+	border-radius: var(--round);
+	background: var(--fg);
+	color: var(--bg);
+}
+
+.page .told:empty {
+	opacity: 0;
+	pointer-events: none;
+}
+
 .infl thead th {
 	font-size: var(--text-sm);
 	border-bottom-width: 2px;
@@ -1178,7 +1232,16 @@ details .idioms > li:first-child {
 		text-decoration-color: currentColor;
 	}
 
-	.page .star:hover {
+	.infl td:not(:empty):hover {
+		text-decoration: underline;
+	}
+
+	.page li > p:hover > .link {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	.page :is(.star, .link):hover {
 		background: var(--tint);
 		color: inherit;
 	}
