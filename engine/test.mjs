@@ -202,6 +202,10 @@ test("spelling", () => {
 	])
 		assert.equal(check(text).get(word)?.fixes[0], fix, text);
 	assert.equal(check("Söin ja ja join.").get(" ja").kind, "repeat");
+	for (const name of ["Helsingissä", "Turussa", "Espoossakin", "Yhdysvalloissa", "Valko-Venäjälle", "Berliini", "Liisan"]) {
+		const small = name.toLowerCase();
+		assert.deepEqual(check(`Se on ${small}.`).get(small), { start: 6, end: 6 + name.length, kind: "case", fixes: [name] });
+	}
 	for (const text of [
 		"SUOMEN KILEI",
 		"Kotikaupunkini on kaunis, ja koirankopissakin oli tilaa.",
@@ -211,7 +215,9 @@ test("spelling", () => {
 		"Esim. tämä, jne. EU:n jäsenmaat 1990-luvulla, www.example.com ja mail@x.fi.",
 		"Matti ja Virtanen asuvat suomenkielisessä kaupungissa kahteenkymmeneen asti.",
 		"Sähkö-auto ja ylä- ja alapää sekä en, et ja eivätkä.",
-		"Ruokaa ei ollut, joten söimme joitain eväitä."
+		"Ruokaa ei ollut, joten söimme joitain eväitä.",
+		"Oulussa sataa. Euroopan maat. Virtasen Tomi asuu Kanadassa. Kanadan talvi on kylmä.",
+		"Puhun suomea, ruotsia ja saksaa. Malta mielesi, perun matkan ja louhin kiveä kalliomäellä."
 	])
 		assert.deepEqual([...check(text).keys()], []);
 });

@@ -15,9 +15,9 @@ use crate::browse::{PARLIAMENT, TATOEBA, WIKIPEDIA, kind_of, plain};
 use crate::examples::{Ex, Examples};
 use crate::files::{Dict, Writer, chunks, digest, each};
 use crate::game::pools::{KNOWN, grim, mix, whole};
+use crate::names::sections;
 use parse::*;
 
-const NAMES: &str = include_str!("../../text/names.txt");
 const GROUPS: &str = include_str!("../../text/groups.txt");
 /// OTHER_NAMES are names in the examples that are not Finnish.
 const OTHER_NAMES: [&str; 8] = ["tom", "mary", "john", "bob", "bill", "jack", "ann", "jim"];
@@ -29,10 +29,6 @@ const KNOWN_NAMES: usize = 200;
 const USES: usize = 30;
 /// SENTENCES is the most there are of each length.
 const SENTENCES: usize = 12_000;
-
-fn sections(text: &'static str) -> impl Iterator<Item = (&'static str, Vec<&'static str>)> {
-	text.split("\n[").skip(1).filter_map(|s| s.split_once(']')).map(|(name, s)| (name, s.split_whitespace().collect()))
-}
 
 fn groups() -> Vec<Vec<&'static str>> {
 	GROUPS.lines().filter(|l| !l.starts_with('#')).map(|l| l.split(' ').collect()).collect()
@@ -385,7 +381,7 @@ pub fn build(dict: Dict, ex: &Examples, counts: &[usize]) -> Vec<u8> {
 	let mut w = Writer::default();
 	let start = w.reserve(Pool::COUNT);
 	let mut out = Out { w, start };
-	let listed: HashMap<_, _> = sections(NAMES).collect();
+	let listed: HashMap<_, _> = sections().collect();
 	classes(&mut out, &entries, &listed);
 
 	let first = ["mies", "nainen"].into_iter().flat_map(|c| listed[c].iter().take(KNOWN_NAMES)).filter(|n| !n.contains('-'));
@@ -449,7 +445,7 @@ mod tests {
 
 	#[test]
 	fn names_have_every_class() {
-		let listed: HashMap<_, _> = sections(NAMES).collect();
+		let listed: HashMap<_, _> = sections().collect();
 		assert!(CLASSES[OF_ENTRIES..].iter().all(|c| listed[c].len() > KNOWN_NAMES));
 		assert!(groups().iter().all(|g| g.len() > 1));
 	}

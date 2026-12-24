@@ -1,0 +1,27 @@
+# Countries, regions, seas and big cities. Those that are plural, like
+# "Yhdysvallat", are here in the singular, which their forms are made of.
+Afganistan Afrikka Alankomaa Albania Algeria Amerikka Andorra Angola Arabia Arabiemiraatti Argentiina Armenia Aasia
+Australia Azerbaidžan Bahama Bahrain Balkan Baltia Bangladesh Barbados Belgia Belize Benin Bhutan Bolivia Bosnia
+Botswana Brasilia Britannia Brunei Bulgaria Burundi Chile Djibouti Ecuador Egypti Englanti Eritrea Espanja Etiopia
+Eurooppa Filippiini Gabon Gambia Georgia Ghana Grönlanti Guatemala Guinea Guyana Haiti Hertsegovina Hollanti Honduras
+Indonesia Intia Irak Iran Irlanti Islanti Israel Italia Itävalta Jamaika Japani Jemen Jordania Kambodža Kamerun Kanada
+Kazakstan Kenia Kiina Kirgisia Kolumbia Kongo Korea Kosovo Kreikka Kroatia Kuuba Kuwait Kypros Laos Latvia Lesotho
+Libanon Liberia Libya Liechtenstein Liettua Luxemburg Madagaskar Makedonia Malawi Malediivi Malesia Mali Malta Marokko
+Mauritania Mauritius Meksiko Moldova Monaco Mongolia Montenegro Mosambik Myanmar Namibia Nepal Nicaragua Niger Nigeria
+Norja Oman Oseania Pakistan Palestiina Panama Paraguay Peru Portugali Puola Qatar Ranska Romania Ruanda Ruotsi Saksa
+Sambia Saudi-Arabia Senegal Serbia Singapore Skandinavia Skotlanti Slovakia Slovenia Somalia Sudan Suomi Suriname Sveitsi
+Syyria Tadžikistan Taiwan Tansania Tanska Thaimaa Togo Tšad Tšekki Tunisia Turkki Turkmenistan Uganda Ukraina Unkari
+Uruguay Uzbekistan Valko-Venäjä Vatikaani Venezuela Venäjä Vietnam Viro Wales Yhdysvalta Zimbabwe
+
+Ahvenanmaa Häme Kainuu Karjala Keski-Suomi Kymenlaakso Lappi Pirkanmaa Pohjanmaa Satakunta Savo Uusimaa
+Atlantti Itämeri Jäämeri Pohjanlahti Pohjanmeri Suomenlahti Tyynimeri Välimeri
+Alaska Bretagne Bryssel Firenze Flanderi Hawaii Kalifornia Katalonia Korsika Kreeta Krim Lofootti Normandia Sardinia
+Siperia Sisilia Skåne Teneriffa Texas Tiibet Toscana
+
+Aleppo Amsterdam Ankara Ateena Bagdad Bangkok Barcelona Beirut Belgrad Bergen Berliini Boston Bratislava Bukarest
+Budapest Chicago Damaskos Delhi Dresden Dubai Dublin Edinburgh Frankfurt Gaza Geneve Glasgow Göteborg Haag Haaparanta
+Hampuri Hiroshima Hongkong Istanbul Jerusalem Kabul Kairo Kiova Köln Kööpenhamina Leipzig Lissabon Liverpool Lontoo
+Luulaja Lyon Madrid Malmö Manchester Marseille Mekka Milano Moskova Mumbai Murmansk München Nagasaki Napoli Narva New
+Nürnberg Oslo Oxford Pariisi Peking Petroskoi Pietari Praha Pärnu Reykjavik Riika Rooma Rotterdam Shanghai Sofia
+Soul Strasbourg Stuttgart Sydney Tallinna Tartto Teheran Tokio Toronto Trondheim Tromssa Tukholma Uppsala Uumaja Varsova
+Venetsia Viipuri Vilna Washington Wien York Zagreb Zürich

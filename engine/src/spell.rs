@@ -23,6 +23,7 @@ const MOST_FIXED: usize = 40;
 /// not a name.
 const SURE: usize = 2;
 
+const CLITICS: [&str; 9] = ["kin", "kaan", "kään", "ko", "kö", "han", "hän", "pa", "pä"];
 const NO: &str = "en et ei emme ette eivät älä älköön älkäämme älkää älkööt";
 const SHORT: &str = "esim jne mm ym yms ks kts ns nk vrt ts tms jms em ao ko huom vs klo puh os ry oy oyj tri prof dos eaa jaa ekr jkr kpl krs alk lk vt ma ti ke to pe la su jäl";
 
@@ -63,9 +64,9 @@ impl Speller {
 }
 
 /// pack joins the files that a Speller needs, after their sizes. Of words.bin
-/// it needs only the start, the weights.
+/// it needs only the start.
 pub fn pack(entries: &[u8], postings: &[u8], forms: &[u8], words: &'static [u8]) -> Vec<u8> {
-	let files = [entries, postings, forms, &words[..Words::weights_end(Data(words))]];
+	let files = [entries, postings, forms, &words[..Words::start(Data(words))]];
 	let sizes = files.iter().flat_map(|f| (f.len() as u32).to_le_bytes());
 	sizes.chain(files.iter().flat_map(|f| f.iter().copied())).collect()
 }
@@ -85,16 +86,16 @@ pub fn answer(ix: &Index, words: &Words, text: &str) -> String {
 
 struct Checker<'a> {
 	ix: &'a Index,
-	weights: &'a Words,
+	words: &'a Words,
 	known: Map<String, bool>,
 	fixes: Map<String, Vec<Fix>>,
 }
 
-fn check(ix: &Index, weights: &Words, text: &str) -> Vec<Issue> {
-	let mut c = Checker { ix, weights, known: Map::default(), fixes: Map::default() };
+fn check(ix: &Index, words: &Words, text: &str) -> Vec<Issue> {
+	let mut c = Checker { ix, words, known: Map::default(), fixes: Map::default() };
 	let mut out: Vec<Issue> = Vec::new();
 	let mut before = (String::new(), 0);
-	for (from, to) in words(text) {
+	for (from, to) in crate::text::words(text) {
 		let word = &text[from..to];
 		let key = norm(word);
 		let gap = &text[before.1..from];
@@ -128,7 +129,7 @@ impl Checker<'_> {
 	/// parts splits a hyphenated word not in the dictionary, so that each part
 	/// is checked on its own.
 	fn parts(&mut self, word: &str, key: &str) -> Vec<(usize, usize)> {
-		if !word.contains('-') || self.is_known(key) {
+		if !word.contains('-') || self.is_name(key) || self.is_known(key) {
 			return vec![(0, word.len())];
 		}
 		let mut at = 0;
@@ -150,6 +151,9 @@ impl Checker<'_> {
 		}
 		let key = norm(word);
 		let capital = starts_upper(word);
+		if self.is_name(&key) {
+			return if capital { None } else { issue("case", vec![word.split('-').map(upper_first).collect::<Vec<_>>().join("-")]) };
+		}
 		if self.is_known(&key) {
 			return if capital { None } else { issue("case", vec![self.ix.name(&key)?]) };
 		}
@@ -161,6 +165,12 @@ impl Checker<'_> {
 			return None;
 		}
 		issue("typo", fixes.iter().map(|f| match_case(word, &f.word)).collect())
+	}
+
+	/// is_name reports whether w is a name, also with a clitic.
+	fn is_name(&self, w: &str) -> bool {
+		let bare = |w: &str| self.words.is_name(w);
+		bare(w) || !self.ix.listed(w) && CLITICS.iter().filter_map(|c| w.strip_suffix(c)).any(bare)
 	}
 
 	/// is_known reports whether w is a word: a form in the dictionary, one with
@@ -185,7 +195,7 @@ impl Checker<'_> {
 		for (i, _) in w.char_indices() {
 			let ids = self.ix.lookup_all(&w[i..]);
 			if !ids.is_empty() || runes(&w[i..]) <= 4 {
-				return ids.into_iter().map(|id| self.weights.weight(id)).max().unwrap_or(0);
+				return ids.into_iter().map(|id| self.words.weight(id)).max().unwrap_or(0);
 			}
 		}
 		0
@@ -273,7 +283,7 @@ fn variants(w: &str) -> Vec<String> {
 	];
 	let long = |s: &&str| runes(s) > 2;
 	let mut bases = vec![w];
-	bases.extend(["kin", "kaan", "kään", "ko", "kö", "han", "hän", "pa", "pä"].iter().filter_map(|c| w.strip_suffix(c)).filter(long));
+	bases.extend(CLITICS.iter().filter_map(|c| w.strip_suffix(c)).filter(long));
 	for i in 0..bases.len() {
 		let b = bases[i];
 		bases.extend(possessive_stems(b).into_iter().filter(long));

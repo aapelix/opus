@@ -2,11 +2,13 @@
 
 use crate::data::{Data, Reader};
 use crate::dict::Index;
+use crate::fst::Fst;
 use crate::text::{norm, runes, sort};
 
 pub struct Words {
 	d: Data,
 	n: usize,
+	names: Fst,
 }
 
 pub struct Saying {
@@ -51,34 +53,41 @@ pub struct Lexicon {
 	at: usize,
 }
 
-const TOP: usize = 1;
-const SYNONYMS: usize = 2;
-const SAYINGS: usize = 3;
-const MEANING: usize = 4;
-const OF_WORD: usize = 5;
-pub const SHARED: usize = 6;
-pub const DARK: usize = 7;
-pub const RELAXED: usize = 8;
-pub const FORMAL: usize = 9;
-pub const RUDE: usize = 10;
+const WEIGHTS: usize = 0;
+const NAMES: usize = 1;
+const TOP: usize = 2;
+const SYNONYMS: usize = 3;
+const SAYINGS: usize = 4;
+const MEANING: usize = 5;
+const OF_WORD: usize = 6;
+pub const SHARED: usize = 7;
+pub const DARK: usize = 8;
+pub const RELAXED: usize = 9;
+pub const FORMAL: usize = 10;
+pub const RUDE: usize = 11;
 
 impl Words {
 	pub fn new(d: Data, n: usize) -> Words {
-		Words { d, n }
+		Words { d, n, names: Fst::new(&d.0[d.u32(4 * NAMES)..Words::start(d)]) }
 	}
 
 	fn part(&self, i: usize) -> usize {
 		self.d.u32(4 * i)
 	}
 
-	/// weights_end is where the weights end in words.bin. They come first.
-	pub fn weights_end(d: Data) -> usize {
+	/// start is where the weights and names end in words.bin. They come first.
+	pub fn start(d: Data) -> usize {
 		d.u32(4 * TOP)
 	}
 
 	/// weight says how common an entry is.
 	pub fn weight(&self, id: u32) -> u16 {
-		if (id as usize) < self.n { self.d.u16(self.part(0) + 2 * id as usize) } else { 0 }
+		if (id as usize) < self.n { self.d.u16(self.part(WEIGHTS) + 2 * id as usize) } else { 0 }
+	}
+
+	/// is_name reports whether w, in lower case, is written with a capital.
+	pub fn is_name(&self, w: &str) -> bool {
+		self.names.get(w).is_some()
 	}
 
 	pub fn synonyms(&self, id: u32) -> Vec<&'static str> {
