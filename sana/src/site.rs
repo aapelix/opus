@@ -60,7 +60,7 @@ const BUNDLES: [(&str, &[&str]); 24] = [
 	("omat.js", &["omat"]),
 	("random.css", &["write", "words", "random"]),
 	("random.js", &["random"]),
-	("word.js", &["word"]),
+	("word.js", &["word", "link"]),
 	("words.css", &["words"]),
 	("words.js", &["words"]),
 	("stats.css", &["write", "stats"]),
@@ -141,6 +141,8 @@ struct Meta {
 	title: String,
 	description: String,
 	path: String,
+	/// asks is the query of its address, which the canonical one is without.
+	asks: String,
 	css: String,
 	js: String,
 	noindex: bool,
@@ -214,7 +216,7 @@ impl Pages {
 	/// preview is what other sites and apps show of a link to a page.
 	fn preview(&self, m: &Meta, description: &str) -> String {
 		let title = escaped(m.title.strip_suffix(" – aaropus").unwrap_or(&m.title));
-		let (url, image) = ([HOST, &m.path].concat(), [HOST, self.path("preview.png")].concat());
+		let (url, image) = ([HOST, &m.path, &m.asks].concat(), [HOST, self.path("preview.png")].concat());
 		let all = [
 			("site_name", "aaropus"),
 			("type", "website"),
@@ -312,7 +314,7 @@ impl Pages {
 
 /// Shell is a page cut where its slots go. slots names them: for an account
 /// page n note, e email, u used, d until, and for the page of a word
-/// d description, w word, p path, m main.
+/// t title, d description, w word, p path, q query, m main.
 #[derive(Serialize)]
 struct Shell {
 	parts: Vec<String>,
@@ -544,7 +546,14 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 
 	let slots = [("main", "\0m"), ("word", "\0w"), ("url", &*[HOST, "\0p"].concat()), ("host", HOST)];
 	let main = fill(&template("termi")?, &slots) + &template("virhe")?;
-	let of_word = Meta { title: "\0w – aaropus".into(), description: "\0d".into(), path: "\0p".into(), js: "word.js".into(), ..Meta::default() };
+	let of_word = Meta {
+		title: "\0t – aaropus".into(),
+		description: "\0d".into(),
+		path: "\0p".into(),
+		asks: "\0q".into(),
+		js: "word.js".into(),
+		..Meta::default()
+	};
 	let word = Shell::new(&pages.whole(&of_word, &main));
 	let mut all = Digest::default();
 	all.write(&fs::read(std::env::current_exe()?)?);

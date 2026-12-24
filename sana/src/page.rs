@@ -30,6 +30,8 @@ const DEPTHS: [&str; 6] = [
 	"Suomalais-ugrilainen sana",
 	"Uralilainen sana, suomen vanhimpia",
 ];
+/// CODE is how much of the key of a meaning its links have.
+const CODE: usize = 4;
 const CC_BY: &str = r#", Kotimaisten kielten keskus, <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>"#;
 
 /// Book is all that the pages are made of.
@@ -179,7 +181,13 @@ fn sense(s: &mut String, x: &Sense, all: &[Ex], shown: &mut HashSet<String>) {
 	if x.kind != "def" {
 		return;
 	}
-	s.push_str(if x.sub { "<li data-sub><p>" } else { "<li><p>" });
+	let key = key(&x.text);
+	s.push_str(if x.sub { "<li data-sub" } else { "<li" });
+	let code = &key[..CODE];
+	if !x.text.is_empty() && !shown.iter().any(|k| k.starts_with(code)) {
+		raw(s, &[" id=\"m-", code, "\""]);
+	}
+	s.push_str("><p>");
 	x.register.iter().for_each(|r| chip(s, r));
 	if x.figurative {
 		s.push_str("<span class=\"chip\">kuvaannollinen ");
@@ -191,7 +199,6 @@ fn sense(s: &mut String, x: &Sense, all: &[Ex], shown: &mut HashSet<String>) {
 	x.scope.iter().chain(&x.domain).for_each(|r| chip(s, r));
 	tag(s, "<span itemprop=\"description\">", &x.text, "</span></p>");
 	x.examples.iter().for_each(|x| quote(s, &x.text, &x.source));
-	let key = key(&x.text);
 	examples(s, &all.iter().filter(|x| x.sense == key).collect::<Vec<_>>());
 	shown.insert(key);
 	s.push_str("</li>");
