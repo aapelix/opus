@@ -5,6 +5,7 @@ mod files;
 mod game;
 mod harvest;
 mod lexicon;
+mod names;
 mod numbers;
 mod page;
 mod random;

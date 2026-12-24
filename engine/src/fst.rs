@@ -25,6 +25,9 @@ struct Node {
 }
 
 impl Fst {
+	/// EMPTY has no words.
+	pub const EMPTY: Fst = Fst { b: &[], root: 0, indexed: false };
+
 	pub fn new(b: &'static [u8]) -> Fst {
 		let indexed = b[0] >= 2;
 		let root = b.len() - if indexed { 12 } else { 8 };

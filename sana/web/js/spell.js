@@ -8,7 +8,9 @@ let checked = false;
 let typing = false;
 let current;
 let timer;
-let request;
+let speller;
+let ready = false;
+let asked;
 let ignored = new Set();
 
 try {
@@ -100,31 +102,52 @@ function render() {
 	status.textContent = !text.trim() ? "" : n ? `${n} ${n === 1 ? "kohta" : "kohtaa"} tarkistettavana.` : "Ei virheitä.";
 }
 
+// start gets the speller and the dictionary, once there is a need for them.
+function start() {
+	if (speller) return;
+	const { worker, wasm, words, size } = area.dataset;
+	speller = new Worker(worker);
+	speller.onmessage = ({ data }) => (data.issues ? answered(data.issues) : data.failed ? failed() : loading(data.loaded));
+	speller.onerror = failed;
+	speller.postMessage({ wasm, words, size });
+}
+
+function loading(percent) {
+	if (text.trim()) status.textContent = `Ladataan sanakirjaa… ${percent} %`;
+}
+
+function failed() {
+	speller.terminate();
+	speller = asked = undefined;
+	ready = false;
+	status.textContent = "Tarkistus ei onnistunut. Päivitä sivu tai yritä hetken päästä uudestaan.";
+}
+
+function answered(got) {
+	const same = asked === text;
+	asked = undefined;
+	ready = true;
+	if (!same) return ask();
+	issues = got;
+	checked = true;
+	render();
+}
+
+// ask has the text checked, or waits for the speller to be done with the one
+// before it.
+function ask() {
+	if (asked !== undefined || !text.trim()) return;
+	start();
+	if (!ready) status.textContent = "Ladataan sanakirjaa…";
+	asked = text;
+	speller.postMessage(text);
+}
+
 function check() {
 	clearTimeout(timer);
-	request?.abort();
-	checked = false;
-	if (!text.trim()) {
-		issues = [];
-		checked = true;
-		render();
-		return;
-	}
-	timer = setTimeout(async () => {
-		const sent = text;
-		request = new AbortController();
-		try {
-			const got = await (await post("/api/spell", { text: sent }, request.signal)).json();
-			if (sent !== text) return;
-			issues = got;
-			checked = true;
-			render();
-		} catch (error) {
-			if (error.name === "AbortError") return;
-			status.textContent = error.res?.status === 413 ? "Teksti on liian pitkä." : "Tarkistus ei onnistunut. Yritä hetken päästä uudestaan.";
-			console.error("Could not check the spelling.", error);
-		}
-	}, 500);
+	checked = !text.trim();
+	if (checked) issues = [];
+	else timer = setTimeout(ask, 300);
 }
 
 // replace puts s in place of text[start:end] so that undo can take it back.
@@ -144,6 +167,7 @@ area.oninput = (event) => {
 	check();
 	render();
 };
+area.onfocus = start;
 area.onclick = () => {
 	typing = false;
 	render();

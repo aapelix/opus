@@ -160,6 +160,35 @@ test("forms are explained", () => {
 	for (const form of ["talo", "Talo", "kissan", "talosanikin"]) assert.equal(get(`/api/form/talo/${form}`), "");
 });
 
+/** speller runs the worker of the proofreader's page with the built files. */
+async function speller() {
+	const address = (name) => page("oikoluku").match(`"/(a/[^"]*/${name})"`)[1];
+	let answered;
+	const worker = {
+		TextEncoder, TextDecoder, TransformStream, DecompressionStream, Response, WebAssembly, console,
+		fetch: async (path) => new Response(read(`site/${path}`)),
+		postMessage: (m) => m.loaded || answered(m)
+	};
+	runInNewContext(read(`site/${address("speller.js")}`).toString(), worker);
+	await worker.onmessage({ data: { wasm: address("engine.wasm"), words: address("spell.bin") } });
+	return (text) =>
+		new Promise((done) => {
+			answered = done;
+			worker.onmessage({ data: text });
+		});
+}
+
+test("the browser checks spelling as the engine does", async () => {
+	const check = await speller();
+	const lines = sentences();
+	const typos = lines.map((l) => l.replace(/(\p{L}{3})(\p{L})/gu, "$2$1"));
+	for (const text of ["", "😀 Menin kauppan.", "Paiva oli kaunis helsingissä ja ja.", ...lines, ...typos, lines.join("\n").slice(0, 10_000)]) {
+		const { issues } = await check(text);
+		assert.equal(JSON.stringify(issues), JSON.stringify(post("spell", { text })), text);
+	}
+	assert.match(page("oikoluku"), /<section class="[^"]*ph-no-capture/, "analytics would see the words");
+});
+
 test("spelling", () => {
 	const check = (text) => new Map(post("spell", { text }).map((i) => [text.slice(i.start, i.end), i]));
 	for (const [text, word, fix] of [
@@ -173,6 +202,10 @@ test("spelling", () => {
 	])
 		assert.equal(check(text).get(word)?.fixes[0], fix, text);
 	assert.equal(check("Söin ja ja join.").get(" ja").kind, "repeat");
+	for (const name of ["Helsingissä", "Turussa", "Espoossakin", "Yhdysvalloissa", "Valko-Venäjälle", "Berliini", "Liisan"]) {
+		const small = name.toLowerCase();
+		assert.deepEqual(check(`Se on ${small}.`).get(small), { start: 6, end: 6 + name.length, kind: "case", fixes: [name] });
+	}
 	for (const text of [
 		"SUOMEN KILEI",
 		"Kotikaupunkini on kaunis, ja koirankopissakin oli tilaa.",
@@ -182,7 +215,9 @@ test("spelling", () => {
 		"Esim. tämä, jne. EU:n jäsenmaat 1990-luvulla, www.example.com ja mail@x.fi.",
 		"Matti ja Virtanen asuvat suomenkielisessä kaupungissa kahteenkymmeneen asti.",
 		"Sähkö-auto ja ylä- ja alapää sekä en, et ja eivätkä.",
-		"Ruokaa ei ollut, joten söimme joitain eväitä."
+		"Ruokaa ei ollut, joten söimme joitain eväitä.",
+		"Oulussa sataa. Euroopan maat. Virtasen Tomi asuu Kanadassa. Kanadan talvi on kylmä.",
+		"Puhun suomea, ruotsia ja saksaa. Malta mielesi, perun matkan ja louhin kiveä kalliomäellä."
 	])
 		assert.deepEqual([...check(text).keys()], []);
 });

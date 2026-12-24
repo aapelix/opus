@@ -11,6 +11,7 @@ use engine::words::{Way, best};
 
 use crate::examples::Examples;
 use crate::files::Writer;
+use crate::names;
 use crate::senses::Senses;
 
 const IDIOMS: &str = include_str!("../text/idioms.txt");
@@ -336,7 +337,7 @@ fn tops(ix: &Index, weights: &[u16]) -> BTreeMap<String, Vec<u32>> {
 
 pub fn build(ix: &Index, senses: &Senses, ex: &Examples) -> Vec<u8> {
 	let mut w = Writer::default();
-	let mut next = w.reserve(11);
+	let mut next = w.reserve(12);
 	let mut mark = |w: &mut Writer| {
 		w.mark(next);
 		next += 4;
@@ -344,6 +345,8 @@ pub fn build(ix: &Index, senses: &Senses, ex: &Examples) -> Vec<u8> {
 	let weights = weights(ix, senses, ex);
 	mark(&mut w);
 	w.0.extend(weights.iter().flat_map(|n| n.to_le_bytes()));
+	mark(&mut w);
+	w.0.extend(fst::Set::from_iter(names::all(ix, ex)).unwrap().as_fst().as_bytes());
 	mark(&mut w);
 	w.table(&tops(ix, &weights), |w, v| w.nums(v));
 	Thesaurus::build(ix, senses).write(&mut w, &mut mark);

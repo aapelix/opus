@@ -1,18 +1,19 @@
 title: Oikoluku – aaropus
-description: Tarkista suomenkielisen tekstin oikeinkirjoitus. Oikoluku etsii kirjoitusvirheet sanakirjasta ja ehdottaa korjauksia ilman tekoälyä.
+description: Tarkista suomenkielisen tekstin oikeinkirjoitus. Oikoluku etsii kirjoitusvirheet sanakirjasta ja ehdottaa korjauksia ilman tekoälyä. Teksti ei lähde laitteeltasi.
 path: /oikoluku
 js: spell.js
 css: spell.css
 
-<section class="spell">
+<section class="spell ph-no-capture">
 	<h1>Oikoluku</h1>
 	<p>Kirjoita tai liitä teksti, niin oikoluku alleviivaa sanat, joita ei löydy sanakirjasta. Klikkaa alleviivattua sanaa, niin näet korjausehdotukset. Tarkistus tehdään sanakirjalla, ei tekoälyllä.</p>
+	<p class="note">Teksti ei lähde laitteeltasi: tarkistus tehdään selaimessasi. Sitä varten selain lataa ensimmäisellä kerralla sanakirjan, noin {mb} Mt.</p>
 	<div class="cols">
 		<div>
 			<label for="text" class="sr-only">Tarkistettava teksti</label>
 			<div class="editor">
 				<div aria-hidden="true" id="mirror"></div>
-				<textarea id="text" data-keep="sana-oikoluku" lang="fi" maxlength="10000" spellcheck="false" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
+				<textarea id="text" data-keep="sana-oikoluku" lang="fi" maxlength="10000" spellcheck="false" data-worker="{speller.js}" data-wasm="{engine.wasm}" data-words="{spell.bin}" data-size="{size}" placeholder="Kirjoita tai liitä teksti tähän…"></textarea>
 			</div>
 			<div class="actions">
 				<button type="button" id="copy">Kopioi</button>
