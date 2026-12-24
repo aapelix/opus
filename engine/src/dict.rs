@@ -231,14 +231,8 @@ impl Index {
 
 	pub fn by_lemma(&self, lemma: &str) -> Vec<u32> {
 		let key = norm(lemma);
-		let Some(first) = self.lemmas.get(&key) else { return Vec::new() };
-		let mut ids = vec![first as u32];
-		for id in first as u32 + 1.. {
-			if !self.rec(id).is_some_and(|r| norm(r.lemma) == key) {
-				break;
-			}
-			ids.push(id);
-		}
+		let mut ids = self.lookup_all(&key);
+		ids.retain(|&id| self.rec(id).is_some_and(|r| norm(r.lemma) == key));
 		ids
 	}
 
