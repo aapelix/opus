@@ -1,7 +1,6 @@
 todo:
 
 - crossword pähkinä
-- local proofreader: runs in the browser, text never leaves the device
 - better readme
 - plus: casual / formal switch
 - plus: AI rewrite + dialects in tyhmennys

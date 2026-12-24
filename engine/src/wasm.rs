@@ -4,6 +4,7 @@ use std::cell::{OnceCell, RefCell};
 
 use crate::alloc::Alloc;
 use crate::out::{num, raw};
+use crate::spell::Speller;
 use crate::{Answer, App, FILES, PAGED};
 
 #[global_allocator]
@@ -21,6 +22,8 @@ unsafe extern "C" {
 #[derive(Default)]
 struct State {
 	app: OnceCell<App>,
+	/// speller is there in place of app in a browser.
+	speller: OnceCell<Speller>,
 	/// io holds what the host wrote, and then the answer.
 	io: RefCell<Vec<u8>>,
 	files: RefCell<[&'static [u8]; FILES.len()]>,
@@ -58,6 +61,23 @@ extern "C" fn start(examples: usize, browse: usize) {
 		let app = App::new(version, *s.files.borrow(), [examples, browse]);
 		_ = s.app.set(app);
 	});
+}
+
+/// learn reads the speller's files, put in as file 0.
+#[unsafe(no_mangle)]
+extern "C" fn learn() {
+	STATE.with(|s| _ = s.speller.set(Speller::new(s.files.borrow()[0])));
+}
+
+/// spell checks the text in the input. The answer is its length and JSON.
+#[unsafe(no_mangle)]
+extern "C" fn spell() -> *const u8 {
+	STATE.with(|s| {
+		let text = String::from_utf8_lossy(&s.io.take()).into_owned();
+		let json = s.speller.get().unwrap().answer(&text);
+		s.io.replace([&(json.len() as u32).to_le_bytes(), json.as_bytes()].concat());
+		s.io.borrow().as_ptr()
+	})
 }
 
 /// handle answers the request in the input: a line with the method and the

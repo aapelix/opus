@@ -1,16 +1,19 @@
 //! Finds misspelled words with the dictionary.
 
-use crate::App;
-use crate::dict::{Map, possessive_stems};
+use crate::data::Data;
+use crate::dict::{Index, Map, possessive_stems};
+use crate::fst::Fst;
 use crate::morph::vowel;
+use crate::out::{field, json, list};
 use crate::text::*;
+use crate::words::Words;
 
 /// Issue is a part of a text that seems wrong.
-pub struct Issue {
-	pub start: usize,
-	pub end: usize,
-	pub kind: &'static str,
-	pub fixes: Vec<String>,
+struct Issue {
+	start: usize,
+	end: usize,
+	kind: &'static str,
+	fixes: Vec<String>,
 }
 
 const MOST_FIXES: usize = 5;
@@ -35,14 +38,60 @@ struct Fix {
 	word: String,
 }
 
+/// Speller checks spelling on its own, in a browser.
+pub struct Speller {
+	ix: Index,
+	words: Words,
+}
+
+impl Speller {
+	/// new takes the files of pack.
+	pub fn new(b: &'static [u8]) -> Speller {
+		let mut rest = &b[16..];
+		let [entries, postings, forms, weights] = [0, 4, 8, 12].map(|at| {
+			let file;
+			(file, rest) = rest.split_at(Data(b).u32(at));
+			file
+		});
+		let ix = Index::new(Data(entries), Data(postings), Fst::new(forms), Fst::EMPTY);
+		Speller { words: Words::new(Data(weights), ix.n), ix }
+	}
+
+	pub fn answer(&self, text: &str) -> String {
+		answer(&self.ix, &self.words, text)
+	}
+}
+
+/// pack joins the files that a Speller needs, after their sizes. Of words.bin
+/// it needs only the start, the weights.
+pub fn pack(entries: &[u8], postings: &[u8], forms: &[u8], words: &'static [u8]) -> Vec<u8> {
+	let files = [entries, postings, forms, &words[..Words::weights_end(Data(words))]];
+	let sizes = files.iter().flat_map(|f| (f.len() as u32).to_le_bytes());
+	sizes.chain(files.iter().flat_map(|f| f.iter().copied())).collect()
+}
+
+/// answer gives the issues of a text in JSON.
+pub fn answer(ix: &Index, words: &Words, text: &str) -> String {
+	let mut s = String::new();
+	list(&mut s, check(ix, words, text), |s, i| {
+		crate::span(s, i.start, i.end);
+		field(s, ",\"kind\"", i.kind);
+		s.push_str(",\"fixes\":");
+		list(s, &i.fixes, |s, f| json(s, f));
+		s.push('}');
+	});
+	s
+}
+
 struct Checker<'a> {
-	app: &'a App,
+	ix: &'a Index,
+	weights: &'a Words,
 	known: Map<String, bool>,
 	fixes: Map<String, Vec<Fix>>,
 }
 
-pub fn check(app: &App, text: &str) -> Vec<Issue> {
-	let mut c = Checker { app, known: Map::default(), fixes: Map::default() };
+fn check(ix: &Index, weights: &Words, text: &str) -> Vec<Issue> {
+	let mut c = Checker { ix, weights, known: Map::default(), fixes: Map::default() };
 	let mut out: Vec<Issue> = Vec::new();
 	let mut before = (String::new(), 0);
 	for (from, to) in words(text) {
@@ -102,7 +151,7 @@ impl Checker<'_> {
 		let key = norm(word);
 		let capital = starts_upper(word);
 		if self.is_known(&key) {
-			return if capital { None } else { issue("case", vec![self.app.ix.name(&key)?]) };
+			return if capital { None } else { issue("case", vec![self.ix.name(&key)?]) };
 		}
 		if capital && !sentence_start(&text[..from]) {
 			return None;
@@ -127,16 +176,16 @@ impl Checker<'_> {
 	}
 
 	fn listed(&self, w: &str) -> bool {
-		let ix = &self.app.ix;
+		let ix = self.ix;
 		is_common(w) || ix.listed(w) || !ix.analyse(w).is_empty() || ix.compound(w) || !ix.readings(w, |_| true).is_empty()
 	}
 
 	/// weight says how common w is: of a compound, how common its last part is.
 	fn weight(&self, w: &str) -> u16 {
 		for (i, _) in w.char_indices() {
-			let ids = self.app.ix.lookup_all(&w[i..]);
+			let ids = self.ix.lookup_all(&w[i..]);
 			if !ids.is_empty() || runes(&w[i..]) <= 4 {
-				return ids.into_iter().map(|id| self.app.words.weight(id)).max().unwrap_or(0);
+				return ids.into_iter().map(|id| self.weights.weight(id)).max().unwrap_or(0);
 			}
 		}
 		0
@@ -150,7 +199,7 @@ impl Checker<'_> {
 		if self.fixes.len() >= MOST_FIXED {
 			return Vec::new();
 		}
-		let ix = &self.app.ix;
+		let ix = self.ix;
 		let n = runes(w);
 		let most = match n {
 			..=3 => 2,
@@ -191,7 +240,7 @@ impl Checker<'_> {
 	/// compounds gives compounds one edit from w, made by fixing one end of it
 	/// where the other is right.
 	fn compounds(&self, w: &str) -> Vec<String> {
-		let ix = &self.app.ix;
+		let ix = self.ix;
 		let mut out = Vec::new();
 		for (front, head) in crate::dict::splits(w).filter(|(a, b)| runes(a) >= 3 && runes(b) >= 4) {
 			if ix.listed(front) {

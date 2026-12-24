@@ -40,7 +40,7 @@ const HEADERS: &str = "/a/*
 ";
 
 /// BUNDLES are the styles and scripts, each joined from files in web/.
-const BUNDLES: [(&str, &[&str]); 24] = [
+const BUNDLES: [(&str, &[&str]); 25] = [
 	("site.css", &["site"]),
 	("site.js", &["base", "toggle", "streak", "mine", "track"]),
 	("home.js", &["toggle", "streak", "track"]),
@@ -54,6 +54,7 @@ const BUNDLES: [(&str, &[&str]); 24] = [
 	("translate.js", &["write", "ai", "translate"]),
 	("spell.css", &["write", "manual", "spell"]),
 	("spell.js", &["write", "spell"]),
+	("speller.js", &["speller"]),
 	("game.css", &["game"]),
 	("game.js", &["game"]),
 	("omat.css", &["omat"]),
@@ -362,6 +363,10 @@ impl Account {
 struct Gzip(Compress);
 
 impl Gzip {
+	fn new() -> Gzip {
+		Gzip(Compress::new_gzip(Compression::best(), 15))
+	}
+
 	fn add(&mut self, b: &[u8], out: &mut Vec<u8>) {
 		self.0.reset();
 		out.reserve(b.len() + 64);
@@ -401,7 +406,7 @@ fn packs(site: &Out, dict: Dict, book: &Book) -> Res<usize> {
 		out.extend(body);
 		site.write(&format!("_/w/{i}"), &out)
 	};
-	let state = || (dict.index(), Gzip(Compress::new_gzip(Compression::best(), 15)));
+	let state = || (dict.index(), Gzip::new());
 	each(PACKS, state, pack).into_iter().collect::<Res<Vec<_>>>()?;
 	Ok(seen.len())
 }
@@ -483,7 +488,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let ix = dict.index();
 	let (senses, etym) = (senses::open(data)?, Etym::open(data)?);
 	let ex = Examples::read(read(data.join("examples.jsonl"))?)?;
-	let pages = Pages::new()?;
+	let mut pages = Pages::new()?;
 	let defs = senses::firsts(&senses).leak();
 	let [e, p, f, l] = dict.0;
 	let (examples, examples_hot) = ex.write();
@@ -492,6 +497,12 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 	let counts = game::pools::counts(dict, &ex);
 	let (words, texts, random) = (words::build(&ix, &senses, &ex).leak(), pages.engine()?.leak(), random::build(dict, &ex, &counts).leak());
 	let hot = [e, p, f, l, defs, words, texts, &paged[0][..examples_hot], &paged[1][..browse_hot], random];
+
+	let mut spell = Vec::new();
+	Gzip::new().add(&engine::spell::pack(e, p, f, words), &mut spell);
+	let (size, mb) = (spell.len().to_string(), spell.len().div_ceil(1_000_000).to_string());
+	pages.assets.push(asset("spell.bin".into(), spell));
+	pages.assets.push(asset("engine.wasm".into(), fs::read(dist.join("engine.wasm"))?));
 
 	for old in ["engine", "site/_"] {
 		_ = fs::remove_dir_all(dist.join(old));
@@ -519,7 +530,7 @@ pub fn export(data: &Path, dist: &Path) -> Res<()> {
 		"pahkina",
 	];
 	for name in plain {
-		page(name, pages.page(name, &[("host", HOST)])?)?;
+		page(name, pages.page(name, &[("host", HOST), ("size", &size), ("mb", &mb)])?)?;
 	}
 	page("tilastot", pages.page("tilastot", &stats)?)?;
 	page("sanat", word_page(&site, &pages, &modern)?)?;

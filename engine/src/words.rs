@@ -71,6 +71,11 @@ impl Words {
 		self.d.u32(4 * i)
 	}
 
+	/// weights_end is where the weights end in words.bin. They come first.
+	pub fn weights_end(d: Data) -> usize {
+		d.u32(4 * TOP)
+	}
+
 	/// weight says how common an entry is.
 	pub fn weight(&self, id: u32) -> u16 {
 		if (id as usize) < self.n { self.d.u16(self.part(0) + 2 * id as usize) } else { 0 }

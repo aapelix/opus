@@ -18,7 +18,7 @@ pub mod out;
 pub mod pages;
 pub mod random;
 mod scene;
-mod spell;
+pub mod spell;
 mod tell;
 pub mod text;
 mod thesaurus;
@@ -172,13 +172,7 @@ impl App {
 				}
 				s.push('}');
 			}),
-			"/api/spell" => list(&mut s, spell::check(self, &q.text), |s, i| {
-				span(s, i.start, i.end);
-				field(s, ",\"kind\"", i.kind);
-				s.push_str(",\"fixes\":");
-				list(s, &i.fixes, |s, f| json(s, f));
-				s.push('}');
-			}),
+			"/api/spell" => s = spell::answer(&self.ix, &self.words, &q.text),
 			"/api/funny" => {
 				let (pieces, told) = tell::tell(self, &q);
 				s.push_str("{\"pieces\":");
