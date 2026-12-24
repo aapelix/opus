@@ -808,6 +808,11 @@
 	vertical-align: middle;
 }
 
+li .link:not(:focus) {
+	opacity: 0;
+	pointer-events: none;
+}
+
 .link svg {
 	fill: none;
 	stroke: currentColor;
@@ -1229,6 +1234,11 @@ details .idioms > li:first-child {
 
 	.infl td:not(:empty):hover {
 		text-decoration: underline;
+	}
+
+	.page li > p:hover > .link {
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	.page :is(.star, .link):hover {

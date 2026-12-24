@@ -39,7 +39,13 @@ function button(name, value, label) {
 
 const meanings = [...word.querySelectorAll("li[id^=m-]")];
 if (meanings.length > 1) {
-	for (const li of meanings) li.querySelector("p").append(" ", button("merkitys", li.id.slice(2), "Linkki tähän merkitykseen"));
+	for (const li of meanings) {
+		const p = li.querySelector("p");
+		const b = button("merkitys", li.id.slice(2), "Linkki tähän merkitykseen");
+		p.append(" ", b);
+		// The button shows when it has focus: a touch screen has no hover.
+		p.onclick = () => getSelection().isCollapsed && b.focus({ preventScroll: true });
+	}
 }
 
 for (const table of word.querySelectorAll(".infl table")) {
