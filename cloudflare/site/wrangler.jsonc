@@ -6,6 +6,9 @@
 	"routes": [{ "pattern": "s.aapelix.dev", "custom_domain": true }],
 	"compatibility_date": "2026-12-01",
 	"observability": { "enabled": true },
+	// What anyone may see is kept near the readers: a worker tells how long in
+	// its headers, and no-store keeps the rest out.
+	"cache": { "enabled": true },
 	"durable_objects": {
 		"bindings": [
 			{ "name": "LIBRARY", "class_name": "Library" },

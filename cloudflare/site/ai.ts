@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { type User, user } from "./account.ts";
+import { type Allowance, type Said, fields, reply } from "./api.ts";
 import type { Env } from "./env.ts";
 import { allowance, ANYONE, budget, FREE_ALL, share, uses } from "./plans.ts";
 
@@ -20,12 +21,18 @@ interface Model<J> {
 	options: { max_completion_tokens: number; chat_template_kwargs?: { enable_thinking: boolean } };
 	system(job: J): string;
 	/** read turns an answer into the reply, or into nothing if it can't. */
-	read(said: string, job: J): object | "" | false;
+	read(said: string, job: J): Said | "" | false;
 }
 
 export interface Task<J = Job> {
-	read(body: any, me: User | null): J | Refusal;
+	read(body: Record<string, unknown>, me: User | null): J | Refusal;
 	models: Model<J>[];
+}
+
+/** Completion is what is read of the answer of a model. */
+interface Completion {
+	choices?: { finish_reason?: string; message?: { content?: string | null } }[];
+	usage?: { neurons?: number };
 }
 
 interface Pool {
@@ -99,10 +106,6 @@ async function whoever(request: Request, env: Env) {
 	}
 }
 
-function reply(body: unknown, status = 200) {
-	return Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-}
-
 function late(ms: number) {
 	let timer: number;
 	const promise = new Promise<never>((_, fail) => (timer = setTimeout(fail, ms, new Error("ai: too slow"))));
@@ -115,7 +118,7 @@ async function run(env: Env, model: Model<Job>, job: Job) {
 	const options = { ...model.options };
 	if (options.max_completion_tokens) options.max_completion_tokens *= job.cost;
 	try {
-		const out: any = await Promise.race([
+		const out: Completion = await Promise.race([
 			env.AI.run(model.name, {
 				messages: [
 					{ role: "system", content: model.system(job) },
@@ -125,7 +128,7 @@ async function run(env: Env, model: Model<Job>, job: Job) {
 			}),
 			wait.promise
 		]);
-		const choice = out?.choices?.[0];
+		const choice = out.choices?.[0];
 		if (choice?.finish_reason === "length") throw new Error(`${model.name}: cut off`);
 		const said = model.read((choice?.message?.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>/, "").trim(), job);
 		if (!said) throw new Error(`${model.name}: no usable answer`);
@@ -140,8 +143,8 @@ async function run(env: Env, model: Model<Job>, job: Job) {
 export async function usage(request: Request, env: Env) {
 	if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
 	const me = await whoever(request, env);
-	if (!me) return reply({});
-	return reply({ plus: Boolean(me.paid), used: share(await uses(env, me).used(), allowance(me)) });
+	if (!me) return reply<Allowance>({});
+	return reply<Allowance>({ plus: Boolean(me.paid), used: share(await uses(env, me).used(), allowance(me)) });
 }
 
 // ask answers a POST for an AI tool. A task turns the body into a job with
@@ -159,17 +162,17 @@ export async function ask(request: Request, env: Env, task: Task) {
 	} catch {
 		return reply({ error: "bad request" }, 400);
 	}
-	const job = task.read(body ?? {}, me);
+	const job = task.read(fields(body), me);
 	if (job.error !== undefined) return reply({ error: job.error }, job.status ?? 400);
 	const amount = RESERVE * job.cost;
 	const plus = Boolean(me?.paid);
 	const mine = me && uses(env, me);
 	const limit = me ? allowance(me) : 0;
 	if (mine && (await mine.change(amount, limit, true)) === null) {
-		return reply({ error: "used", out: "user", plus, used: 100 }, 429);
+		return reply<Allowance>({ error: "used", out: "user", plus, used: 100 }, 429);
 	}
 	const from = pools(env, me);
-	let said: object | undefined;
+	let said: Said | undefined;
 	let spent = 0;
 	let out: string | undefined;
 	let used: unknown;
@@ -181,7 +184,7 @@ export async function ask(request: Request, env: Env, task: Task) {
 			try {
 				const got = await run(env, model, job);
 				said = got.said;
-				if (Number.isFinite(got.neurons)) spent = got.neurons;
+				if (typeof got.neurons === "number") spent = got.neurons;
 			} catch (error) {
 				console.error(error);
 			}
@@ -191,7 +194,7 @@ export async function ask(request: Request, env: Env, task: Task) {
 	} finally {
 		if (mine) used = await mine.change((said ? spent : 0) - amount).catch(console.error);
 	}
-	if (out && out !== "all") return reply({ error: "used", out }, 429);
+	if (out && out !== "all") return reply<Allowance>({ error: "used", out }, 429);
 	if (!said) return reply({ error: "unavailable" }, 503);
-	return reply(typeof used === "number" ? { ...said, plus, used: share(used, limit) } : said);
+	return reply<Said & Allowance>(typeof used === "number" ? { ...said, plus, used: share(used, limit) } : said);
 }

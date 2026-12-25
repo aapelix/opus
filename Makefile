@@ -1,20 +1,14 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
 SENTENCES := scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences_raamattu.jsonl scripts/harvest/all.clean.jsonl
-SANA := cargo run --quiet --release --locked -p sana --
-WASM := wasm32-unknown-unknown
-WRANGLER := npx wrangler@4.173.1
+SANA := bun sana/src/main.ts
+WRANGLER := bunx wrangler@4.173.1
 ENGINE := -c cloudflare/engine/wrangler.jsonc
 SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: dist engine deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
+.PHONY: dist deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
 
-dist: engine
+dist:
 	$(SANA) export data dist
-
-engine:
-	cargo rustc --locked --lib -p engine --profile wasm --crate-type cdylib --target $(WASM)
-	mkdir -p dist
-	cp target/$(WASM)/wasm/engine.wasm dist/
 
 deploy: dist
 	$(WRANGLER) deploy $(ENGINE)
@@ -25,23 +19,19 @@ run: dist
 	CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 $(WRANGLER) dev --local $(SITE) $(ENGINE)
 
 check:
-	cargo fmt --check
-	cargo clippy --locked --all-targets -- -D warnings
-	cargo clippy --locked --lib -p engine --target $(WASM) -- -D warnings
-	for f in $$(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$$f" || exit 1; done
-	npm ci --prefix cloudflare --silent
-	cloudflare/node_modules/.bin/tsc -p cloudflare
+	bun install --frozen-lockfile
+	for p in . cloudflare sana/web; do bun x tsc -p $$p || exit 1; done
 
 test:
-	cargo test --locked
+	bun test ./engine/test.ts ./sana/test.ts
 
 # live tests the built engine and site with the real data.
 live: dist
-	node --test engine/test.mjs
+	bun test --timeout 120000 ./engine/live.ts
 
 # answers saves what the engine answers now as right.
 answers: dist
-	SAVE=1 node --test engine/test.mjs
+	SAVE=1 bun test --timeout 120000 ./engine/live.ts
 
 lexicon:
 	$(SANA) build $(SOURCES) data
@@ -71,5 +61,4 @@ names:
 	python3 scripts/names.py sources/names/etunimitilasto.xlsx sources/names/sukunimitilasto.xlsx sources/names/kunnat.csv sana/text/names.txt
 
 clean:
-	cargo clean
-	rm -rf dist
+	rm -rf dist node_modules

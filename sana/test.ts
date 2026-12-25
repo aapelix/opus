@@ -1,0 +1,252 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import { test } from "node:test";
+import { suits } from "../engine/src/random.ts";
+import { dateOf } from "./src/browse.ts";
+import { indexOf, openDict, type Index } from "./src/engine.ts";
+import type { Origin } from "./src/etym.ts";
+import { CYCLES, shuffled } from "./src/game/draw.ts";
+import { turns } from "./src/game/index.ts";
+import { doubt, potential } from "./src/game/potential.ts";
+import { highlight, isName } from "./src/harvest/index.ts";
+import { build } from "./src/lexicon.ts";
+import { sections } from "./src/names.ts";
+import { KNOWN_NAMES, NAMES, groups, noUse, takesOf } from "./src/random/index.ts";
+import { ALONE, PARTIAL, SUBJECT } from "./src/random/parse.ts";
+import { Rhymes } from "./src/rhymes.ts";
+import { key, wikt } from "./src/senses.ts";
+import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
+import { found, isCut, marked, others, steps, yearOf } from "./src/timeline.ts";
+
+/** indexed builds the index of some words, each with its class and type. */
+async function indexed(words: string): Promise<Index> {
+	const dir = fs.mkdtempSync(`${os.tmpdir()}/sana-`);
+	const rows = words.trim().split("\n").map((l) => l.trim().split(" "));
+	fs.writeFileSync(`${dir}/words.tsv`, rows.map(([lemma, pos, type, extra = ""]) => [lemma, "", pos, type, extra].join("\t")).join("\n"));
+	await build([`${dir}/words.tsv`], dir);
+	const ix = indexOf(openDict(dir));
+	fs.rmSync(dir, { recursive: true });
+	return ix;
+}
+
+test("compounds are taken apart", async () => {
+	const ix = await indexed(`
+		talvi substantiivi 7
+		sota substantiivi 10*F
+		isotaa verbi 53
+		ruoka substantiivi 10*D
+		lista substantiivi 9
+		kalistaa verbi 53
+		kala substantiivi 9
+		paikka substantiivi 9*A
+		mieli substantiivi 26
+		ahdas adjektiivi 41*F
+		pako substantiivi 1*D
+		huone substantiivi 48
+		peli substantiivi 5
+		epeli substantiivi 6
+		kirje substantiivi 48
+		talvisota substantiivi 50
+		ruokalista substantiivi 50
+		kalapaikat substantiivi 50
+		pakohuonepeli substantiivi 50
+		ahdasmielinen adjektiivi 50
+		ahdasmielisyys substantiivi 50
+		kaksivuotias adjektiivi 50
+		kalakirje substantiivi 48 wikt`);
+	for (const [word, form, tn] of [
+		["talvi|sota", "talvisodan", 10],
+		["ruoka|lista", "ruokalistan", 9],
+		["kala|paikat", "kalapaikoissa", 9],
+		["pakohuone|peli", "pakohuonepelin", 5],
+		["ahdas|mielinen", "ahdasmielisiä", 38],
+		["|ahdasmielisyys", "ahdasmielisyyttä", 40],
+		["|kaksivuotias", "kaksivuotiaita", 41],
+		["kala|kirje", "kalakirjettä", 48],
+	] as const) {
+		const [id] = ix.byLemma(word.replace("|", ""));
+		const { cut, specs } = ix.rec(id);
+		assert.deepEqual([cut, specs[0].tn], [word.indexOf("|"), tn], word);
+		assert(ix.lookup(form).includes(id), form);
+	}
+});
+
+test("the potential mood", async () => {
+	const ix = await indexed(`
+		saattaa verbi 56*C
+		taitaa verbi 54*F
+		olla verbi 67
+		tulla verbi 67
+		nukkua verbi 52*A
+		unohtaa verbi 53*F
+		rikkoa verbi 52*A
+		ehkä adverbi 99
+		kai adverbi 99
+		kenties adverbi 99
+		todennäköisesti adverbi 99
+		varmaankin adverbi 99
+		luultavasti adverbi 99
+		totta adverbi 99
+		helposti adverbi 99
+		sairas adjektiivi 41
+		vieras substantiivi 41
+		kala substantiivi 9`);
+	for (const [text, want] of [
+		["Vieras ehkä tulee.", "Vieras tullee."],
+		["Ehkä vieras on sairas.", "Vieras lienee sairas."],
+		["Vieraat saattoivat unohtaa kalan.", "Vieraat lienevät unohtaneet kalan."],
+		["Kala saatettiin unohtaa.", "Kala lienee unohdettu."],
+		["Saatan nukkua.", "Nukkunen."],
+		["Vieras saattaa olla sairas.", "Vieras lienee sairas."],
+		["Vieras ei ehkä tule.", "Vieras ei tulle."],
+		["Vieras ei luultavasti tullut.", "Vieras ei liene tullut."],
+		["Kalan saattaa rikkoa helposti.", undefined],
+		["Älä ehkä tule.", undefined],
+		["Totta kai vieras tulee.", undefined],
+		["Vieras tulee.", undefined],
+	] as const) {
+		assert.equal(potential(ix, text)?.[0], want, text);
+	}
+	for (let way = 0n; way < 40n; way++) {
+		const text = doubt(ix, "Vieras unohti kalan.", way)!;
+		assert.equal(potential(ix, text)?.[0], "Vieras lienee unohtanut kalan.", text);
+	}
+});
+
+test("dates of sources", () => {
+	assert.equal(dateOf("Eduskunnan täysistunto 24.10.2025 (PTK 102/2025 vp)"), 20251024);
+	assert.equal(dateOf("Aleksis Kivi: Seitsemän veljestä (1870)"), 18700000);
+	assert.equal(dateOf("Ps. 25:3"), 0);
+});
+
+test("rhymes", () => {
+	for (const [a, b, syllables] of [
+		["ta·lo", "va·lo", 2],
+		["yö", "työ", 1],
+		["o·pet·ta·ja", "lo·pet·ta·ja", 4],
+		["ta·lo", "ki·vi·ta·lo", 0],
+		["ta·lo", "ta·lo", 0],
+		["ta·lo", "tal·lo", 0],
+		["ka·la", "kä·lä", 0],
+	] as const) {
+		const r = new Rhymes();
+		const [x, y] = [a, b].map((w) => w.split("·")).map((parts) => ({ parts, head: parts.length }));
+		r.add(b, y, false);
+		assert.deepEqual(r.of(x), syllables ? [{ syllables, words: [b] }] : [], `${a} ${b}`);
+	}
+});
+
+test("what words are made of", () => {
+	for (const [w, vowels, ...want] of [
+		["talo", 0, 1, 1, false],
+		["kylä", 1, 1, 1, false],
+		["tie", 2, 2, 1, false],
+		["hääyöaie", 3, 7, 1, false],
+		["saippuakauppias", 0, 2, 2, true],
+		["ångström", 1, 1, 5, false],
+	] as const) {
+		assert.deepEqual([harmony(w), ...ROWS.map((r) => longest(w, r)), isPalindrome(w)], [vowels, ...want], w);
+	}
+});
+
+test("the words of each letter", () => {
+	const all = ["aamu", "auto", "äiti", "öljy"].map((word) => ({ word, pos: 1, syllables: 2 }));
+	const want = [
+		["a", "aamu\t2\t1\nauto\t2\t1\n"],
+		["ä", "äiti\t2\t1\n"],
+		["ö", "öljy\t2\t1\n"],
+	];
+	assert.deepEqual(lists(all), want);
+});
+
+const ex = (text: string, source = "", url = "") => ({ lemma: "kala", text, original: "", source, url, sense: "" });
+
+test("years of quotes", () => {
+	const year = (source: string, url = "") => yearOf(new Map([["7", 1921]]), { source, url });
+	assert.equal(year("Raamattu 1776: Jobin kirja 1:1"), 1776);
+	assert.equal(year("Aleksis Kivi: Seitsemän veljestä (1870), Eero", "https://www.gutenberg.org/ebooks/11940"), 1870);
+	assert.equal(year("Eduskunnan täysistunto 19.12.2016 (PTK 137/2016 vp)"), 2016);
+	assert.equal(year("Finlex, säädös 625/2012"), 2012);
+	assert.equal(year("Juhani Aho: Lastuja", "https://www.gutenberg.org/ebooks/7"), 1921);
+	assert.equal(year("Juhani Aho: Lastuja", "https://www.gutenberg.org/ebooks/8"), undefined);
+	assert.notEqual(year("Wikipedia: Titanic (1997)"), 1997);
+});
+
+test("old spellings", () => {
+	assert.equal(found("Ioca warahin, se caicki ylesnouse", "varhain"), "Ioca **warahin**, se caicki ylesnouse");
+	assert.equal(found("Ota liwerstikkua ja juuria", "kenkä"), "Ota liwerstikkua ja juuria");
+	const x = { text: "**Valistus** on sielun silmä.", original: "Walistus on sielun silmä." };
+	assert.equal(marked(x), "**Walistus** on sielun silmä.");
+});
+
+test("the timeline of a word", () => {
+	const all = [ex("a **kala**", "Raamattu 1776: x"), ex("b **kala**", "Elias Lönnrot: y (1842)"), ex("c **kala**", "Tatoeba: z")];
+	assert.deepEqual(steps(new Map(), "kala", [], [], all), []);
+	const span = (t: string) => [{ k: "", t }];
+	const derived = [{ word: "kalastaa", first: span("1800"), note: [] }];
+	const article = { head: "kala", depth: -1, first: span("Florinus 1702"), derived, chain: [], since: "" };
+	const origin = { via: "", gloss: "", article } as unknown as Origin;
+	const when = steps(new Map(), "kala", [origin], [], all).map((s) => s.when);
+	assert.deepEqual(when, ["1702", "1776", "1800", "1842", "nyt"]);
+});
+
+test("quotes are of the word itself", () => {
+	const block = (pos: string, text: string) => wikt({ pos, senses: [{ kind: "def", text }] });
+	const all = others([block("subst", "hetki"), block("adv", "melko")]);
+	assert(all.has(key("melko")) && !all.has(key("hetki")) && !all.has(""));
+	assert(isCut(ex("joulu-, **tammi**- ja helmikuussa")));
+	assert(!isCut(ex("iso-**tammi** – ja muut")));
+});
+
+test("modes take turns", () => {
+	const all = turns();
+	assert.equal(all.length, CYCLES * new Set(all).size);
+	assert(all.every((mode, i) => mode !== all[i - 1]));
+});
+
+test("shuffling keeps all", () => {
+	const v = ["a", "a", "b", "c"];
+	assert.deepEqual(shuffled(v, 7n).sort(), v);
+});
+
+test("names in sentences", () => {
+	for (const [lemma, text, want] of [
+		["kuusi", "Sen kirjoitti Matti Kuusi.", true],
+		["kuusi", "Kuusi humisi.", false],
+		["kuusi", 'Hän sanoi: "Kuusi humisi."', false],
+		["kuusi", "Siellä humisi kuusi.", false],
+		["Suomi", "Se on Suomi.", false],
+	] as const) {
+		assert.equal(isName(lemma, lemma.toLowerCase(), text), want, text);
+	}
+});
+
+test("the word is marked in its example", () => {
+	assert.equal(highlight("Iso -kissa- nukkui.", "kissa"), "Iso -**kissa**- nukkui.");
+});
+
+test("verbs take what they often have", () => {
+	const CASE = 1 << 3;
+	const use = noUse();
+	use.n = 100;
+	for (const [bit, n] of [
+		[PARTIAL, 5],
+		[ALONE, 95],
+		[SUBJECT, 90],
+		[CASE, 70],
+	]) {
+		use.has[Math.log2(bit)] = n;
+	}
+	const takes = takesOf(use);
+	assert(suits(takes, ALONE | SUBJECT | CASE));
+	assert(!suits(takes, PARTIAL | SUBJECT | CASE));
+	// It nearly always has the case that is missing here.
+	assert(!suits(takes, ALONE | SUBJECT));
+});
+
+test("names have every class", () => {
+	const listed = new Map(sections());
+	assert(NAMES.every((c) => listed.get(c)!.length > KNOWN_NAMES));
+	assert(groups().every((g) => g.length > 1));
+});

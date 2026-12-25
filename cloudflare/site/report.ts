@@ -1,3 +1,4 @@
+import { fields, reply } from "./api.ts";
 import type { Env } from "./env.ts";
 import { budget } from "./plans.ts";
 
@@ -7,15 +8,11 @@ const BODY_MAX = 16_384;
 const PER_DAY = 100;
 const ODD = /\p{C}/u;
 
-function reply(body: unknown, status = 200) {
-	return Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-}
-
-const isWord = (s: unknown) => typeof s === "string" && s.trim() !== "" && s.length <= WORD_MAX && !ODD.test(s);
+const isWord = (s: unknown): s is string => typeof s === "string" && s.trim() !== "" && s.length <= WORD_MAX && !ODD.test(s);
 
 // clean checks what a browser sent, or gives null.
-function clean(body: any) {
-	const { word, form = "", text } = body ?? {};
+function clean(body: unknown) {
+	const { word, form = "", text } = fields(body);
 	if (!isWord(word) || (form !== "" && !isWord(form)) || typeof text !== "string" || text.length > TEXT_MAX) return null;
 	const said = text.replace(/\r\n?/g, "\n").replace(/[^\P{C}\n\t]/gu, "").trim();
 	return said ? { word, form, text: said } : null;

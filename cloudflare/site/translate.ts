@@ -1,8 +1,9 @@
 import { DEEPSEEK, GEMMA, type Job, type Task } from "./ai.ts";
+import type { Said } from "./api.ts";
 
 // A free translation is up to MAX characters. On Plus it can be up to
 // PLUS_MAX, into more languages. Its cost is one for each PER characters
-// begun (translateMax and translatePlusMax in view.go).
+// begun. MAX and PLUS_MAX are in sana/pages too.
 const MAX = 3000;
 const PLUS_MAX = 12_000;
 const PER = 3000;
@@ -16,7 +17,6 @@ function rules(to: string) {
 
 const TWO_PARTS = `Reply in two parts: first a line starting "Meaning:" saying in plain Finnish what the writer means, in a few words; then "Translation:" followed by the translation.`;
 
-type Said = { text: string; meaning?: string };
 type Translation = Job & { to: string; meaning: boolean };
 
 // split reads an answer in two parts, the meaning and the translation. An
@@ -33,11 +33,12 @@ function split(s: string): Said | "" | false {
 export const translation: Task<Translation> = {
 	read(body, me) {
 		const text = typeof body.text === "string" ? body.text.trim() : "";
-		if (!text || !Object.hasOwn(LANGS, body.to)) return { error: "bad request" };
-		if (!me?.paid && !FREE.includes(body.to)) return { error: "plus", status: 403 };
+		const { to } = body;
+		if (!text || typeof to !== "string" || !Object.hasOwn(LANGS, to)) return { error: "bad request" };
+		if (!me?.paid && !FREE.includes(to)) return { error: "plus", status: 403 };
 		const length = [...text].length;
 		if (length > (me?.paid ? PLUS_MAX : MAX)) return { error: "too long", status: 413 };
-		return { text, to: body.to, meaning: Boolean(me?.paid), cost: Math.ceil(length / PER) };
+		return { text, to, meaning: Boolean(me?.paid), cost: Math.ceil(length / PER) };
 	},
 	models: [
 		{

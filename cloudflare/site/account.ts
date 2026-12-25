@@ -1,8 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import shell from "../../dist/shell.json";
+import type { Kind, Lists } from "./api.ts";
 import type { Env } from "./env.ts";
 import type { Marks } from "./words.ts";
-import { accounts, allowance, FORGET, GRACE, type Kind, KINDS, LIVE, MOST, share, uses } from "./plans.ts";
+import { accounts, allowance, FORGET, GRACE, KINDS, LIVE, MOST, share, uses } from "./plans.ts";
 import { cancel, checkout, portal } from "./billing.ts";
 
 const MINUTE = 60_000;
@@ -61,9 +62,6 @@ type Row = {
 
 type Mark = { kind: Kind; word: string; at: number; gone: 0 | 1 };
 
-/** Lists are a user's words that a browser has not seen. */
-type Lists = Record<Kind, Record<string, [at: number, gone: 0 | 1]>> & { who: string; cleared: Record<Kind, number>; seq: number };
-
 // Accounts keeps users, pending logins and sessions. Every secret it is given
 // is already hashed, so the table holds no code or token that works as is.
 export class Accounts extends DurableObject<Env> {
@@ -85,8 +83,8 @@ export class Accounts extends DurableObject<Env> {
 		for (const column of ["customer TEXT", "subscription TEXT", "status TEXT", "paid_end INTEGER", "seq INTEGER NOT NULL DEFAULT 0"]) {
 			try {
 				this.sql.exec(`ALTER TABLE users ADD COLUMN ${column}`);
-			} catch (error: any) {
-				if (!/duplicate column/i.test(error.message)) throw error;
+			} catch (error) {
+				if (!/duplicate column/i.test(String(error))) throw error;
 			}
 		}
 	}
@@ -171,7 +169,7 @@ export class Accounts extends DurableObject<Env> {
 	}
 
 	// own merges the words a browser marked into a user's lists, as merge does
-	// in sana/web/js/mine.js: the later mark of a word wins, and a
+	// in sana/web/ts/mine.ts: the later mark of a word wins, and a
 	// removal wins a tie. Each mark that changes gets the user's next seq, so
 	// the browser gets back the marks newer than the seq it saw last.
 	own(user: string, sent: Marks) {

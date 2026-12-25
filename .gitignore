@@ -9,6 +9,5 @@ __pycache__/
 .claude
 /data/*.tmp
 /dist
-target/
 .wrangler
 node_modules
