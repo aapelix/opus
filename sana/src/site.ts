@@ -26,6 +26,7 @@ import { hash, lines, norm, order, sum } from "./text.ts";
 import { cut, words } from "./words.ts";
 
 const PACKS = 16_384;
+const DAY = 86_400_000;
 const PER_SITEMAP = 50_000;
 /** PART is the most the engine loads of a file at once. */
 const PART = 1 << 20;
@@ -369,7 +370,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const counts = await count(ix, ex);
 	const said = await words(ix, senses, ex);
 	const drawn = await random(dict, ix, ex, counts.counts);
-	const games = await days(dict, await pools(dict, ix, senses, ex, today, counts));
+	const games = await days(dict, await pools(dict, ix, senses, ex, today, counts), Math.floor(Date.now() / DAY));
 	const numbers = await stats(today, ex);
 	const rhymes = await Rhymes.build(dict, ex);
 	const [[browsed, browsedHot]] = await browsing;

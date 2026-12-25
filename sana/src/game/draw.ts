@@ -3,7 +3,7 @@
 import { Digest } from "../files.ts";
 import { order, runes, startsUpper, tokens, lowerAll } from "../text.ts";
 
-/** CYCLES is how many times each mode comes before the days start over. */
+/** CYCLES is how many times each mode comes in a pass. */
 export const CYCLES = 66;
 
 const u64 = (n: bigint) => BigInt.asUintN(64, n);
@@ -18,10 +18,15 @@ export function mix(n: bigint | number): bigint {
 
 /** Day is what a day's game is drawn by. */
 export interface Day {
+	/** day is its number, in days since 1970. */
+	day: number;
 	seed: bigint;
 	mode: number;
-	/** cycle is how many times the mode has come before. */
+	/** pass is how many times all the days have gone by, and cycle how many times the mode has come in this one. */
+	pass: number;
 	cycle: number;
+	/** used has the day on which each thing last came in the mode. */
+	used: Map<string, number>;
 }
 
 const digests = new Map<string, bigint>();
@@ -50,14 +55,31 @@ export function draw<T>(items: Iterable<T>, seed: bigint, key: (x: T) => string)
 }
 
 /**
- * deal is draw, but each item has a cycle when it comes first, so that it does
- * not come again soon. When the data changes a little, most days keep their game.
+ * fresh is draw, but it notes what is taken. After the first pass, what has
+ * not come yet is first, and then what came the longest ago.
  */
-export function deal<T>(items: Iterable<T>, day: Day, key: (x: T) => string): T[] {
+export function* fresh<T>(items: Iterable<T>, seed: bigint, { day, pass, used }: Day, key: (x: T) => string): Generator<T> {
+	const all = draw(items, seed, key);
+	const last = (x: T) => used.get(key(x)) ?? 0;
+	if (pass) all.sort((a, b) => last(a) - last(b));
+	for (const x of all) {
+		used.set(key(x), day);
+		yield x;
+	}
+}
+
+/**
+ * deal is fresh, but in the first pass each item has a cycle when it comes
+ * first, so that it does not come again soon. When the data changes a little,
+ * most days keep their game.
+ */
+export function* deal<T>(items: Iterable<T>, day: Day, key: (x: T) => string): Generator<T> {
+	if (day.pass) return yield* fresh(items, day.seed, day, key);
 	const mode = mix(day.mode + 1);
 	const [now, later]: [T[], T[]] = [[], []];
 	for (const x of items) (Number(hash(mode, key(x)) % BigInt(CYCLES)) === day.cycle ? now : later).push(x);
-	return [...draw(now, day.seed, key), ...draw(later, day.seed, key)];
+	yield* fresh(now, day.seed, day, key);
+	yield* fresh(later, day.seed, day, key);
 }
 
 export function shuffled(v: readonly string[], seed: bigint): string[] {

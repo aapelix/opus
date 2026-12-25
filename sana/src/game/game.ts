@@ -1,5 +1,8 @@
 /** What a day's game holds. */
 
+/** FIRST is 22 December 2026, the day of the first game, in days since 1970. */
+export const FIRST = 20_809;
+
 /** Game is what the page needs for one day. */
 export interface Game {
 	/** way is how it is played: "rounds", "guess" or "hive". */

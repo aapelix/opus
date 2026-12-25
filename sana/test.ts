@@ -6,7 +6,7 @@ import { suits } from "../engine/src/random.ts";
 import { dateOf } from "./src/browse.ts";
 import { indexOf, openDict, type Index } from "./src/engine.ts";
 import type { Origin } from "./src/etym.ts";
-import { CYCLES, shuffled } from "./src/game/draw.ts";
+import { CYCLES, deal, shuffled } from "./src/game/draw.ts";
 import { turns } from "./src/game/index.ts";
 import { doubt, potential } from "./src/game/potential.ts";
 import { highlight, isName } from "./src/harvest/index.ts";
@@ -203,6 +203,18 @@ test("modes take turns", () => {
 	const all = turns();
 	assert.equal(all.length, CYCLES * new Set(all).size);
 	assert(all.every((mode, i) => mode !== all[i - 1]));
+});
+
+test("after the first pass a game takes what has not come the longest", () => {
+	const items = Array.from({ length: 10 }, (_, i) => `${i}`);
+	const used = new Map([["3", 1]]);
+	const came = Array.from({ length: 20 }, (_, i) => {
+		const [x] = deal(items, { day: i + 2, seed: BigInt(i), mode: 0, pass: 1, cycle: 0, used }, (x) => x);
+		return x;
+	});
+	assert.equal(came[9], "3");
+	assert.equal(new Set(came.slice(0, 10)).size, 10);
+	assert.deepEqual(came.slice(10), came.slice(0, 10));
 });
 
 test("shuffling keeps all", () => {

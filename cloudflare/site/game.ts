@@ -1,4 +1,5 @@
 import shell from "../../dist/shell.json";
+import { FIRST } from "../../sana/src/game/game.ts";
 import { type User, user } from "./account.ts";
 import { type Moves, type Streak, type Today, fields, reply } from "./api.ts";
 import type { Env } from "./env.ts";
@@ -8,8 +9,6 @@ const DAY = 86_400_000;
 const BODY_MAX = 1 << 16;
 const MOVES_MAX = 500;
 const MOVE_MAX = 200;
-// FIRST is 22 December 2026, the day of the first game.
-const FIRST = 20_809;
 const ODD = /[\p{C}]/u;
 const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Helsinki" });
 

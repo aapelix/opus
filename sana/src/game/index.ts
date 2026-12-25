@@ -5,8 +5,8 @@ import { each } from "../each.ts";
 import { ADJ, ADV, F, indexOf, type Index, SUBST, VERB, type Dict } from "../engine.ts";
 import { bytes, lowerFirst, matchCase, norm, order, range, runes, take, tokens, unique } from "../text.ts";
 import { cut } from "../words.ts";
-import { CYCLES, deal, draw, isGrim, mix, shuffled, sortBy, type Day } from "./draw.ts";
-import type { Sent as Game, SentRound as Round } from "./game.ts";
+import { CYCLES, deal, draw, fresh, isGrim, mix, shuffled, sortBy, type Day } from "./draw.ts";
+import { FIRST, type Sent as Game, type SentRound as Round } from "./game.ts";
 import { PARTS, Pools, letterSet, type Compound, type Quote, type Saying, type Word } from "./pools.ts";
 
 const OPEN = SUBST | ADJ | VERB | ADV;
@@ -80,7 +80,8 @@ const textOf = (x: { text: string }) => x.text;
 function guess(p: Pools, _: Index, day: Day): Partial<Game> {
 	const n = 4 + Number(mix(day.seed) % 5n);
 	const fit = p.common((w) => runes(w.lemma) === n && w.pos & OPEN);
-	return { way: "guess", word: deal(fit, day, lemmaOf)[0].lemma };
+	const [{ lemma }] = deal(fit, day, lemmaOf);
+	return { way: "guess", word: lemma };
 }
 
 function hive(p: Pools, _: Index, day: Day): Partial<Game> {
@@ -130,17 +131,12 @@ const nameOf = (q: Quote) => NAMES[q.kind] ?? book(q.source);
 
 function sources(p: Pools, _: Index, day: Day): Partial<Game> {
 	const KINDS = [BOOK, PARLIAMENT, LAW, WIKIPEDIA, PROVERB];
-	const of = (kind: number, seed: bigint) =>
-		draw(
-			p.lists.quotes.filter((q) => q.kind === kind),
-			seed,
-			textOf,
-		)[0];
+	const of = (kind: number) => p.lists.quotes.filter((q) => q.kind === kind);
 	const round = (i: number) => {
 		const seed = mix(day.seed + BigInt(i));
 		const [kind, ...rest] = sortBy(KINDS, (k) => mix(seed + BigInt(k)));
-		const q = of(kind, seed);
-		const others = rest.slice(0, 3).map((k) => nameOf(of(k, seed + 1n)));
+		const [q] = fresh(of(kind), seed, day, textOf);
+		const others = rest.slice(0, 3).map((k) => nameOf(draw(of(k), seed + 1n, textOf)[0]));
 		return { source: q.source, url: q.url, ...choice(q.text, nameOf(q), others, seed) };
 	};
 	return played(range(0, 5).map(round));
@@ -248,7 +244,10 @@ function partsWith(p: Pools, ix: Index, { part, first }: Compound, others: strin
 }
 
 function shared(p: Pools, ix: Index, day: Day): Partial<Game> {
+	let before = "";
 	const round = (c: Compound) => {
+		if (c.part === before) return;
+		before = c.part;
 		const others: string[] = [];
 		for (const r of shuffled(c.rest, day.seed)) {
 			if (others.length < PARTS && !others.some((x) => take(x, 3) === take(r, 3))) others.push(r);
@@ -258,10 +257,9 @@ function shared(p: Pools, ix: Index, day: Day): Partial<Game> {
 		const answers = unique([c.part, ...partsWith(p, ix, c, others)]);
 		return { ask: others.map((r) => (c.first ? `…${r}` : `${r}…`)).join(", "), answers, lemma: c.part };
 	};
-	const all = deal(p.lists.compounds, day, (c) => c.part);
 	return played(
 		rounds(
-			all.filter((c, i) => c.part !== all[i - 1]?.part),
+			deal(p.lists.compounds, day, (c) => c.part),
 			4,
 			round,
 		),
@@ -375,18 +373,36 @@ export function turns(): number[] {
 	return out;
 }
 
-/** play makes the game of a day. */
-export function play({ dict, lists }: { dict: Dict; lists: Pools["lists"] }) {
+const DAYS = CYCLES * MODES.length;
+
+/**
+ * play makes the games of a mode from the first day up to an end, as each goes
+ * by what has come before, and gives the last one for each place.
+ */
+export function play({ dict, lists, end }: { dict: Dict; lists: Pools["lists"]; end: number }) {
 	const [ix, pools, modes] = [indexOf(dict), new Pools(lists), turns()];
-	return (i: number): string => {
-		const mode = modes[i];
+	return (mode: number): Map<number, string> => {
 		const [title, help, make] = MODES[mode];
-		const game = make(pools, ix, { seed: mix(i + 1), mode, cycle: Math.floor(i / MODES.length) });
-		return JSON.stringify(filled(GAME, { title, help, ...game }));
+		const used = new Map<string, number>();
+		const out = new Map<number, string>();
+		for (let day = FIRST; day < end; day++) {
+			const i = day % DAYS;
+			if (modes[i] !== mode) continue;
+			const pass = Math.floor((day - FIRST) / DAYS);
+			const game = make(pools, ix, { day, seed: mix(pass * DAYS + i + 1), mode, pass, cycle: Math.floor(i / MODES.length), used });
+			out.set(i, JSON.stringify(filled(GAME, { title, help, ...game })));
+		}
+		return out;
 	};
 }
 
-/** days makes the games. The worker counts the days and takes them in turn. */
-export function days(dict: Dict, { lists }: Pools): Promise<string[]> {
-	return each(import.meta.url, play, { dict, lists }, CYCLES * MODES.length);
+/**
+ * days makes the games from a day on, one for each place that the worker takes
+ * in turn. A place whose day has gone gets the game of its next one, so the
+ * games never start over if the site is exported at least once in a pass.
+ */
+export async function days(dict: Dict, { lists }: Pools, from: number): Promise<string[]> {
+	const all = await each(import.meta.url, play, { dict, lists, end: from + DAYS }, MODES.length);
+	const games = new Map(all.flatMap((m) => [...m]));
+	return range(0, DAYS).map((i) => games.get(i)!);
 }
