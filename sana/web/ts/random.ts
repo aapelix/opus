@@ -1,6 +1,6 @@
 /** Arpoja: words or a sentence that the engine draws at random. What is asked for is in the address too. */
 
-import { el, isAbort, look, make } from "./dom.ts";
+import { el, look, make } from "./dom.ts";
 
 interface Word {
 	word: string;
@@ -19,7 +19,9 @@ const [out, status] = [el("out"), el("status")];
 /** old has the sentences before the last one, on the page that draws them. */
 const old = document.getElementById("old");
 const OLD = 20;
-let request: AbortController | undefined;
+let turns = 0;
+/** next is drawn ahead, so that it shows at once when it is asked for. */
+let next: { q: string; drawn: Promise<(Word & Part)[]> } | undefined;
 
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
 
@@ -49,21 +51,30 @@ function asked(): URLSearchParams {
 	return q;
 }
 
+async function get(q: string): Promise<(Word & Part)[]> {
+	const seed = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
+	const res = await fetch(`${form.dataset.from}?${q}&siemen=${seed}`);
+	if (!res.ok) throw new Error(`HTTP ${res.status}`);
+	return res.json();
+}
+
 async function draw(): Promise<void> {
-	request?.abort();
-	request = new AbortController();
-	const q = asked();
-	history.replaceState(null, "", q.size ? `?${q}` : location.pathname);
-	q.set("siemen", `${Math.floor(Math.random() * Number.MAX_SAFE_INTEGER)}`);
+	const turn = ++turns;
+	const q = `${asked()}`;
+	history.replaceState(null, "", q ? `?${q}` : location.pathname);
 	status.textContent = "";
+	const drawn = next?.q === q ? next.drawn : get(q);
+	next = undefined;
 	try {
-		const res = await fetch(`${form.dataset.from}?${q}`, { signal: request.signal });
-		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const got = await res.json();
+		const got = await drawn;
+		if (turn !== turns) return;
 		if (old) putSentence(old, got);
 		else putWords(got);
+		next = { q, drawn: get(q) };
+		// If this fails, the user is told when they want it.
+		next.drawn.catch(() => {});
 	} catch (error) {
-		if (isAbort(error)) return;
+		if (turn !== turns) return;
 		status.textContent = "Arvonta ei onnistunut. Yritä uudestaan.";
 		console.error("Could not draw.", error);
 	}

@@ -9,8 +9,10 @@ const list = $("#suggest");
 const panel = $(".panel", form);
 const marker = $(".marker", form);
 let active = -1;
-let timer: ReturnType<typeof setTimeout>;
 let request: AbortController | undefined;
+let pause: ReturnType<typeof setTimeout>;
+/** PAUSE is how long a user stops for when the word is perhaps ready. */
+const PAUSE = 200;
 let atFirst = () => {};
 
 const rows = () => [...list.children] as HTMLElement[];
@@ -72,9 +74,15 @@ async function suggest(q: string): Promise<void> {
 	}
 }
 
+/** ahead gets the page that Enter would open, so that the browser has it by then. */
+function ahead(q: string): void {
+	const { signal } = (request ??= new AbortController());
+	fetch(`${form.action}?${new URLSearchParams({ q })}`, { signal, priority: "low" }).catch(() => {});
+}
+
 /** stop drops what was asked for. */
 function stop(): string {
-	clearTimeout(timer);
+	clearTimeout(pause);
 	request?.abort();
 	select(-1);
 	return field.value.trim();
@@ -82,8 +90,9 @@ function stop(): string {
 
 field.oninput = () => {
 	const q = stop();
-	if (q) timer = setTimeout(suggest, 60, q);
-	else atFirst();
+	if (!q) return atFirst();
+	suggest(q);
+	pause = setTimeout(ahead, PAUSE, field.value);
 };
 field.onfocus = () => {
 	if (field.value.trim()) open(list.childElementCount > 0);
