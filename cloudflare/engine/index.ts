@@ -6,6 +6,19 @@ import data from "../../dist/data.json";
 
 const AWAKE = 60_000;
 
+// warm asks some of everything about a new sentence. Code that no one has used
+// for a while is slow at first, and this way no reader is the first.
+async function warm(app: App) {
+	const drawn: { text: string }[] = await (await handle(app, "GET", `/api/lause?siemen=${Date.now()}`)).json();
+	const text = drawn.map((part) => part.text).join("");
+	const typos = text.replace(/(\p{L}{3})\p{L}/gu, "$1");
+	const [word, typo] = [text, typos].map((s) => encodeURIComponent(s.split(" ").sort((a, b) => b.length - a.length)[0]));
+	for (const q of [word, typo]) for (const path of ["/s", "/api/suggest", "/esimerkit"]) await handle(app, "GET", `${path}?q=${q}`);
+	const body = JSON.stringify({ text, sentence: text, word: decodeURIComponent(word) });
+	for (const path of ["marks", "funny", "alternatives"]) await handle(app, "POST", `/api/${path}`, body);
+	await handle(app, "POST", "/api/spell", JSON.stringify({ text: typos }));
+}
+
 interface Env {
 	ENGINE: DurableObjectNamespace<Engine>;
 	ASSETS: Fetcher;
@@ -37,8 +50,9 @@ export class Engine extends DurableObject<Env> {
 	async alarm() {
 		let wait = 5_000;
 		try {
-			await this.start();
+			const app = await this.start();
 			wait = (await this.store.fill()) ? AWAKE : 0;
+			if (wait) await warm(app);
 		} catch (error) {
 			console.error(error);
 		}
