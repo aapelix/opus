@@ -2,7 +2,6 @@
 
 import { Data } from "./data.ts";
 import { Index, possessiveStems, splits } from "./dict.ts";
-import { known } from "./explain.ts";
 import { afterFirst, before, hasUpper, matchCase, norm, order, runes, startsUpper, strip, trim, upperFirst, words, type Span } from "./text.ts";
 import { Words } from "./words.ts";
 
@@ -129,7 +128,7 @@ class Checker {
 
 	private isListed(w: string): boolean {
 		const { ix } = this;
-		return COMMON.has(w) || NO.test(w) || ix.isListed(w) || ix.analyse(w).length > 0 || ix.isCompound(w) || known(ix, w).length > 0;
+		return COMMON.has(w) || NO.test(w) || ix.isListed(w) || ix.analyse(w).length > 0 || ix.isCompound(w) || ix.known(w).length > 0;
 	}
 
 	/** weight says how common w is: of a compound, how common its last part is. */

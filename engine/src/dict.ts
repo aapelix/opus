@@ -1,7 +1,7 @@
 /** The word index: what a word is a form of, and what it is made of. */
 
 import { Data, utf8 } from "./data.ts";
-import { known } from "./explain.ts";
+import { entriesOf } from "./explain.ts";
 import { Fst } from "./fst.ts";
 import {
 	ABBR, ADJ, CONJ, F, NEG, NUM, POSTP, PREP, PRON, SUBST, VERB, formOf, fullForms, isParticiple, isVowel, spell,
@@ -64,6 +64,7 @@ export class Index {
 	private inflected: Kept<number, Forms>;
 	private analysed: Kept<string, Analysis[]>;
 	private looked: Kept<string, number[]>;
+	private made: Kept<string, number[]>;
 
 	/** It remembers about so many answers of each kind. */
 	constructor([entries, postings, forms, lemmas]: Files, most = 1 << 10) {
@@ -76,6 +77,7 @@ export class Index {
 		this.inflected = new Kept(most);
 		this.analysed = new Kept(2 * most);
 		this.looked = new Kept(4 * most);
+		this.made = new Kept(most);
 	}
 
 	rec(id: number): Rec {
@@ -118,7 +120,7 @@ export class Index {
 	}
 
 	private pushKnown(form: string, out: Hit[]): void {
-		for (const id of known(this, form)) {
+		for (const id of this.known(form)) {
 			const { lemma } = this.rec(id);
 			if (!out.some((h) => h.lemma === lemma)) out.push({ id, lemma, form });
 		}
@@ -210,6 +212,11 @@ export class Index {
 			}
 		}
 		return unique(ids);
+	}
+
+	/** known gives the entries w is some form of, listed or not. */
+	known(w: string): number[] {
+		return this.made.get(norm(w), (key) => entriesOf(this, key));
 	}
 
 	/** isListed is true of all forms in the index, also those of no entry. */
@@ -354,7 +361,7 @@ export class Index {
 		const front = trimEnd(a);
 		if (most < 2 || runes(front) < minFront || runes(head) < minHead) return [];
 		let ids = isBase ? this.byLemma(head) : this.lookup(head);
-		if (!ids.length && !isBase) ids = known(this, head);
+		if (!ids.length && !isBase) ids = this.known(head);
 		const lemma = this.pick(ids, (r) => r.pos === 0 || (r.pos & pos) !== 0);
 		if (lemma === undefined) return [];
 		const parts = this.modifiers(front, most - 1);

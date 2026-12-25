@@ -15,20 +15,20 @@ const FAR = 9;
 const encoder = new TextEncoder();
 
 /** Node is one state. Its ways on are stored last first. */
-interface Node {
-	n: number;
-	isLast: boolean;
-	out: number;
+class Node {
+	n = 0;
+	isLast = false;
+	out = 0;
 	/** key is that of the only way, which leads to only with onlyOut, or -1. */
-	key: number;
-	only: number;
-	onlyOut: number;
-	keys: number;
-	to: number;
-	toSize: number;
-	outs: number;
-	outSize: number;
-	bottom: number;
+	key = -1;
+	only = 0;
+	onlyOut = 0;
+	keys = 0;
+	to = 0;
+	toSize = 0;
+	outs = 0;
+	outSize = 0;
+	bottom = 0;
 }
 
 /** Place is where a word leads, and the sum of what is on the way. */
@@ -44,6 +44,7 @@ export class Fst {
 	/** next and out are where the last step led. */
 	protected next = 0;
 	protected out = 0;
+	private spare = new Node();
 
 	constructor(b: Uint8Array) {
 		this.b = b;
@@ -58,8 +59,11 @@ export class Fst {
 		return v;
 	}
 
-	protected node(at: number): Node {
-		const n: Node = { n: 0, isLast: at === 0, out: 0, key: -1, only: 0, onlyOut: 0, keys: 0, to: 0, toSize: 0, outs: 0, outSize: 0, bottom: 0 };
+	/** node reads the node at an address, into one that is no longer needed if it is given. */
+	protected node(at: number, n = new Node()): Node {
+		n.n = n.out = 0;
+		n.key = -1;
+		n.isLast = at === 0;
 		if (at <= NONE) return n;
 		const { b } = this;
 		const head = b[at];
@@ -69,6 +73,7 @@ export class Fst {
 			n.key = head & 0x3f ? COMMON[(head & 0x3f) - 1] : b[--p];
 			if (head & 0x40) {
 				n.only = p - 1;
+				n.onlyOut = 0;
 				return n;
 			}
 			const sizes = b[--p];
@@ -105,7 +110,8 @@ export class Fst {
 	/** follow takes way i of n, in the order they are stored. */
 	protected follow(n: Node, i: number): void {
 		if (n.key >= 0) {
-			[this.next, this.out] = [n.only, n.onlyOut];
+			this.next = n.only;
+			this.out = n.onlyOut;
 			return;
 		}
 		const back = this.uint(n.to + i * n.toSize, n.toSize);
@@ -123,7 +129,8 @@ export class Fst {
 			if ((common ? COMMON[common - 1] : b[at - 1]) !== key) return false;
 			let p = common ? at : at - 1;
 			if (head & 0x40) {
-				[this.next, this.out] = [p - 1, 0];
+				this.next = p - 1;
+				this.out = 0;
 				return true;
 			}
 			const sizes = b[--p];
@@ -134,7 +141,7 @@ export class Fst {
 			this.out = this.uint(p, sizes & 15);
 			return true;
 		}
-		const n = this.node(at);
+		const n = this.node(at, this.spare);
 		if (n.n > this.indexed) {
 			const i = b[n.keys + n.n + key];
 			if (i >= n.n) return false;
@@ -207,27 +214,57 @@ export class Fst {
 	/** near calls f with each word at most d edits, 1 or 2, from w, and how many edits that is. */
 	near(w: string, d: number, f: (word: string, value: number, edits: number) => void): void {
 		const word = Array.from(w, (c) => c.codePointAt(0)!);
-		const firsts = word.map((c) => encoder.encode(String.fromCodePoint(c))[0]);
+		const letters = Array.from(w, (c) => encoder.encode(c));
+		const firsts = letters.map((b) => b[0]);
+		const n = word.length;
+		const wide = 2 * d;
 		const key: number[] = [];
+		/** nodes has a node for each place in the key, to read into. */
+		const nodes: Node[] = [];
 		// rows has the edits between each start of the key, of i letters, and the
 		// starts of the word whose length is i-d to i+d.
-		const rows = new Uint8Array(ROW * (word.length + d + 2)).fill(FAR);
+		const rows = new Uint8Array(ROW * (n + d + 2)).fill(FAR);
 		for (let j = 0; j <= d; j++) rows[d + j] = j;
 
 		const visit = (at: number, i: number, sum: number) => {
 			const row = ROW * i;
-			const end = word.length + d - i;
-			if (end >= 0 && end <= 2 * d && rows[row + end] <= d) {
+			let least = FAR;
+			let ways = 0;
+			let way = 0;
+			for (let k = 0; k <= wide; k++) {
+				const edits = rows[row + k];
+				if (edits < least) least = edits;
+				if (edits === d) {
+					ways++;
+					way = k;
+				}
+			}
+			if (least === d && ways === 1) return finish(at, i + way - d, sum);
+			const end = n + d - i;
+			if (end >= 0 && end <= wide && rows[row + end] <= d) {
 				const value = this.value({ at, sum });
 				if (value !== undefined) f(text(key), value, rows[row + end]);
 			}
-			for (let k = 0; k <= 2 * d; k++) if (rows[row + k] < d) return every(at, i, sum);
+			if (least < d) return every(at, i, sum);
 			// With no edits left, only a letter of the word can come next.
-			for (let k = 0; k <= 2 * d; k++) {
+			for (let k = 0; k <= wide; k++) {
 				const b = rows[row + k] === d ? firsts[i + k - d] : undefined;
 				if (b === undefined || (k > 0 && isTried(i, row, k, b)) || !this.step(at, b)) continue;
 				start(b, this.next, i, sum + this.out);
 			}
+		};
+
+		/** finish goes on by the rest of the word, from letter j, as nothing else can match. */
+		const finish = (at: number, j: number, sum: number) => {
+			for (let k = j; k < n; k++) {
+				for (const b of letters[k]) {
+					if (!this.step(at, b)) return;
+					at = this.next;
+					sum += this.out;
+				}
+			}
+			const value = this.value({ at, sum });
+			if (value !== undefined) f(text(key) + String.fromCodePoint(...word.slice(j)), value, d);
 		};
 
 		/** isTried is true if one of the letters before letter k starts with the same byte. */
@@ -237,10 +274,26 @@ export class Fst {
 		};
 
 		const every = (at: number, i: number, sum: number) => {
-			const n = this.node(at);
-			for (let k = 0; k < n.n; k++) {
-				this.follow(n, k);
-				start(this.key(n, k), this.next, i, sum + this.out);
+			const node = this.node(at, (nodes[key.length] ??= new Node()));
+			const isOther = (b: number) => {
+				for (let j = Math.max(0, i - d); j <= i + d && j < n; j++) if (firsts[j] === b) return false;
+				return b < 0x80;
+			};
+			for (let k = 0; k < node.n; k++) {
+				const b = this.key(node, k);
+				if (isOther(b)) continue;
+				this.follow(node, k);
+				start(b, this.next, i, sum + this.out);
+			}
+			// Letters that the word does not have here all lead to the same edits.
+			if (edit(-1, i) > d) return;
+			for (let k = 0; k < node.n; k++) {
+				const b = this.key(node, k);
+				if (!isOther(b)) continue;
+				this.follow(node, k);
+				key.push(b);
+				visit(this.next, i + 1, sum + this.out);
+				key.pop();
 			}
 		};
 
@@ -257,10 +310,10 @@ export class Fst {
 		/** rest reads the last bytes of a letter. */
 		const rest = (more: number, c: number, at: number, i: number, sum: number) => {
 			if (more === 0) return letter(c, at, i, sum);
-			const n = this.node(at);
-			for (let k = 0; k < n.n; k++) {
-				const b = this.key(n, k);
-				this.follow(n, k);
+			const node = this.node(at, (nodes[key.length] ??= new Node()));
+			for (let k = 0; k < node.n; k++) {
+				const b = this.key(node, k);
+				this.follow(node, k);
 				key.push(b);
 				rest(more - 1, (c << 6) | (b & 0x3f), this.next, i, sum + this.out);
 				key.pop();
@@ -268,22 +321,31 @@ export class Fst {
 		};
 
 		const letter = (c: number, to: number, i: number, sum: number) => {
+			if (edit(c, i) <= d) visit(to, i + 1, sum);
+		};
+
+		/** edit fills the row after letter i of a key, and gives the fewest edits in it. */
+		const edit = (c: number, i: number): number => {
 			const old = ROW * i;
 			const now = old + ROW;
 			let best = FAR;
 			let left = FAR;
-			for (let k = 0; k <= 2 * d; k++) {
+			for (let k = 0; k <= wide; k++) {
 				const j = i + 1 + k - d;
 				let v = FAR;
-				if (j >= 0 && j <= word.length) {
-					if (k < 2 * d) v = rows[old + k + 1] + 1;
-					if (j > 0) v = Math.min(v, rows[old + k] + (word[j - 1] === c ? 0 : 1), left + 1);
-					v = Math.min(v, FAR);
+				if (j >= 0 && j <= n) {
+					if (k < wide) v = rows[old + k + 1] + 1;
+					if (j > 0) {
+						const same = rows[old + k] + (word[j - 1] === c ? 0 : 1);
+						if (same < v) v = same;
+						if (left < v) v = left + 1;
+					}
+					if (v > FAR) v = FAR;
 				}
 				rows[now + k] = left = v;
 				if (v < best) best = v;
 			}
-			if (best <= d) visit(to, i + 1, sum);
+			return best;
 		};
 
 		visit(this.root, 0, 0);

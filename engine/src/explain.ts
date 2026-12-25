@@ -409,8 +409,8 @@ function readings(ix: Index, word: string, isKept: (r: Rec) => boolean = () => t
 	);
 }
 
-/** known gives the entries w is some form of, those with the fewest pieces first, and old ones only if no other is. */
-export function known(ix: Index, w: string): number[] {
+/** entriesOf gives the entries w is some form of, those with the fewest pieces first, and old ones only if no other is. */
+export function entriesOf(ix: Index, w: string): number[] {
 	const ways = readings(ix, w).sort((a, b) => a.pieces.length - b.pieces.length);
 	const found = unique(ways.map((r) => r.id));
 	const recent = found.filter((id) => ix.rec(id).source <= WIKT);
