@@ -113,10 +113,10 @@ async function scripts(): Promise<Asset[]> {
 async function assets(): Promise<Asset[]> {
 	const web = `${HERE}/web`;
 	const out = ["img", "font"].flatMap((dir) => fs.readdirSync(`${web}/${dir}`).map((f) => asset(f, fs.readFileSync(`${web}/${dir}/${f}`))));
-	const font = out.find((a) => a.name.endsWith(".woff2"))!;
+	const fonts = out.filter((a) => a.name.endsWith(".woff2"));
 	for (const [name, parts] of Object.entries(STYLES)) {
-		const body = parts.split(" ").map((part) => fs.readFileSync(`${web}/css/${part}.css`, "utf8"));
-		out.push(asset(`${name}.css`, Buffer.from(body.join("").replaceAll(font.name, font.path))));
+		const body = parts.split(" ").map((part) => fs.readFileSync(`${web}/css/${part}.css`, "utf8")).join("");
+		out.push(asset(`${name}.css`, Buffer.from(fonts.reduce((css, f) => css.replace(f.name, f.path), body))));
 	}
 	return [...out, ...(await scripts())];
 }
