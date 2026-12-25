@@ -3,7 +3,8 @@
 import os from "node:os";
 import { Worker } from "node:worker_threads";
 
-const CORES = os.availableParallelism();
+/** CORES is how many threads work at once: each may need over 1 GB, so little memory means fewer. */
+const CORES = Math.max(1, Math.min(os.availableParallelism(), Math.floor(os.totalmem() / 2.5e9)));
 
 export interface Work {
 	module: string;
