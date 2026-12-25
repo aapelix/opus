@@ -21,6 +21,8 @@ const TELLING = 12;
 const FEW = 2000;
 /** STEP is how much of an order is read at once. */
 const STEP = BLOCK / 4;
+/** AT_ONCE is how many searches run at the same time, so that many readers don't fill the memory. */
+const AT_ONCE = 4;
 
 export type Sort = "source" | "alphabet" | "shortest" | "longest" | "newest" | "oldest";
 /** ORDERS are which order in the file each is, and which table of the places of items in it. */
@@ -43,7 +45,7 @@ export interface Page {
 }
 
 /** Items is a set of items, each a bit. */
-class Items {
+export class Items {
 	readonly bits: Uint32Array;
 
 	constructor(n: number) {
@@ -52,6 +54,31 @@ class Items {
 
 	add(i: number): void {
 		this.bits[i >>> 5] |= 1 << i;
+	}
+
+	/**
+	 * addAll adds listed items, each as how much it is past the last. A list
+	 * that would not be shorter than the bits of all items is stored as them.
+	 */
+	addAll(b: Uint8Array): void {
+		if (b.length === this.bits.byteLength) {
+			const view = new DataView(b.buffer, b.byteOffset, b.length);
+			for (let i = 0; i < this.bits.length; i++) this.bits[i] |= view.getUint32(4 * i, true);
+			return;
+		}
+		let item = 0;
+		for (let at = 0; at < b.length; ) {
+			let n = 0;
+			let shift = 0;
+			let x;
+			do {
+				x = b[at++];
+				n |= (x & 0x7f) << shift;
+				shift += 7;
+			} while (x >= 0x80);
+			item += n;
+			this.add(item);
+		}
 	}
 
 	/** fill adds all from one place to another. */
@@ -143,6 +170,31 @@ function mark(text: string, terms: Term[]): string {
 	return text.replace(/[\p{Alphabetic}-]+/gu, (w) => (tokens(w).some((t) => terms.some((q) => matches(q, t))) ? `**${w}**` : w));
 }
 
+/** starred is what the items of all words with a start are listed as, if the words are many. */
+export const starred = (start: string) => `${start}*`;
+
+/** Turns lets some run at the same time, while the rest wait. */
+export class Turns {
+	private left: number;
+	private waiting: (() => void)[] = [];
+
+	constructor(atOnce: number) {
+		this.left = atOnce;
+	}
+
+	async run<T>(f: () => Promise<T>): Promise<T> {
+		if (this.left) this.left--;
+		else await new Promise<void>((go) => this.waiting.push(go));
+		try {
+			return await f();
+		} finally {
+			const next = this.waiting.shift();
+			if (next) next();
+			else this.left++;
+		}
+	}
+}
+
 /** pairHash tells pairs of words apart, most of the time. */
 export function pairHash(x: string, y: string): number {
 	const h = hash(`${x} ${y}`);
@@ -169,6 +221,7 @@ export class Browse {
 	private kinds: [number, number][];
 	/** known has the first words of buckets that were read before. */
 	private known: Record<number, string> = {};
+	private turns = new Turns(AT_ONCE);
 
 	constructor(b: Blob, ex: Examples) {
 		const h = (i: number) => b.hot.u32(4 + 4 * i);
@@ -223,6 +276,10 @@ export class Browse {
 	}
 
 	private async starting(p: string): Promise<Items> {
+		const all = starred(p);
+		const i = Math.max(0, this.bucketOf(all));
+		const listed = await this.posts(i, i, (w) => w === all);
+		if (listed.length) return this.set(listed);
 		const first = Math.max(0, this.bucketOf(p));
 		let last = first;
 		while (last + 1 < this.buckets && this.top(last + 1).startsWith(p)) last++;
@@ -252,7 +309,7 @@ export class Browse {
 			const from = run[0][0];
 			const last = run[run.length - 1];
 			const b = await this.b.bytes(this.postings + from, last[0] + last[1] - from);
-			for (const [at, n] of run) addAll(set, b, at - from, at + n - from);
+			for (const [at, n] of run) set.addAll(b.subarray(at - from, at + n - from));
 		};
 		await Promise.all(runs.map(read));
 		return set;
@@ -302,7 +359,11 @@ export class Browse {
 	}
 
 	/** page finds take items of the kinds wanted, or of all kinds, after skipping some. */
-	async page(ix: Index, q: string, wanted: number[], by: Sort, skip: number, take: number): Promise<Page> {
+	page(ix: Index, q: string, wanted: number[], by: Sort, skip: number, take: number): Promise<Page> {
+		return this.turns.run(() => this.search(ix, q, wanted, by, skip, take));
+	}
+
+	private async search(ix: Index, q: string, wanted: number[], by: Sort, skip: number, take: number): Promise<Page> {
 		const terms = termsOf(ix, q);
 		const set = terms.length ? await all(terms.map((t) => this.find(t))) : trim(q) ? new Items(this.n) : undefined;
 		const counts = this.kinds.map(([from, to]) => (set ? set.count(from, to) : to - from));
@@ -394,23 +455,6 @@ function only(set: Items | undefined, spans: [number, number][], n: number): Ite
 	for (const [from, to] of spans) out.fill(from, to);
 	if (set) out.keep(set);
 	return out;
-}
-
-/** addAll adds the items listed from one place to another, each as how much it is past the last. */
-function addAll(set: Items, b: Uint8Array, from: number, to: number): void {
-	let item = 0;
-	while (from < to) {
-		let n = 0;
-		let shift = 0;
-		let x;
-		do {
-			x = b[from++];
-			n |= (x & 0x7f) << shift;
-			shift += 7;
-		} while (x >= 0x80);
-		item += n;
-		set.add(item);
-	}
 }
 
 /** all gives what is in every set. */

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import { test } from "node:test";
 import { suits } from "../engine/src/random.ts";
-import { dateOf } from "./src/browse.ts";
+import { Items } from "../engine/src/browse.ts";
+import { dateOf, packed, starts } from "./src/browse.ts";
 import { indexOf, openDict, type Index } from "./src/engine.ts";
 import type { Origin } from "./src/etym.ts";
 import { CYCLES, deal, shuffled } from "./src/game/draw.ts";
@@ -261,4 +262,24 @@ test("names have every class", () => {
 	const listed = new Map(sections());
 	assert(NAMES.every((c) => listed.get(c)!.length > KNOWN_NAMES));
 	assert(groups().every((g) => g.length > 1));
+});
+
+test("words that start alike are listed together", () => {
+	const words = ["k", "ka", "kala", "kana", "ki", "ä", "äiti"].map((w, i): [string, Uint32Array[]] => [w, [Uint32Array.of(i, 40 + i)]]);
+	const found = [...starts(words, 100, 2)].map(([w, items]) => [w, ...items.flatMap((v) => [...v])]);
+	assert.deepEqual(found, [
+		["k*", 0, 1, 2, 3, 4, 40, 41, 42, 43, 44],
+		["ka*", 1, 2, 3, 41, 42, 43],
+	]);
+});
+
+test("long lists are packed as bits", () => {
+	for (const [step, isShorter] of [[1, false], [3, false], [9, true], [500, true]] as const) {
+		const items = Uint32Array.from({ length: Math.ceil(1000 / step) }, (_, i) => i * step);
+		const b = packed([items.subarray(0, 1), items.subarray(1)], 1000);
+		assert.equal(b.length < 128, isShorter);
+		const set = new Items(1000);
+		set.addAll(b);
+		assert.deepEqual(set.list(), [...items]);
+	}
 });

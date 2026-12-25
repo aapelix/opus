@@ -33,7 +33,11 @@ interface Answer {
 const read = (name: string) => readFileSync(new URL(name, DIST));
 const readJson = (name: string) => JSON.parse(read(name).toString());
 
-const app = await App.open(readJson("data.json"), async (name) => Bun.file(new URL(`engine/${name}`, DIST)).arrayBuffer());
+let reads = 0;
+const app = await App.open(readJson("data.json"), async (name) => {
+	reads++;
+	return Bun.file(new URL(`engine/${name}`, DIST)).arrayBuffer();
+});
 
 async function ask(method: string, path: string, body?: string): Promise<Answer> {
 	const res = await handle(app, method, path, body);
@@ -120,6 +124,14 @@ test("phrases match whole words", async () => {
 	const phrase = lines.find((l) => /^\p{L}+ \p{L}+ /u.test(l))!.split(" ").slice(0, 2).join(" ");
 	const found = (await get(`/esimerkit?q=${encodeURIComponent(`"${phrase}"`)}`)).replace(/<.*?>/g, "");
 	assert.ok(found.includes(phrase));
+});
+
+test("wide searches read little", async () => {
+	for (const q of ["k*", "k* s* t* p* v* m* h* a*"]) {
+		const before = reads;
+		assert.match(await get(`/esimerkit?q=${encodeURIComponent(q)}`), /tulosta/);
+		assert.ok(reads - before < 100, `${q}: ${reads - before}`);
+	}
 });
 
 test("words are found by their forms", async () => {
