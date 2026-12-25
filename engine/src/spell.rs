@@ -63,14 +63,6 @@ impl Speller {
 	}
 }
 
-/// pack joins the files that a Speller needs, after their sizes. Of words.bin
-/// it needs only the start.
-pub fn pack(entries: &[u8], postings: &[u8], forms: &[u8], words: &'static [u8]) -> Vec<u8> {
-	let files = [entries, postings, forms, &words[..Words::start(Data(words))]];
-	let sizes = files.iter().flat_map(|f| (f.len() as u32).to_le_bytes());
-	sizes.chain(files.iter().flat_map(|f| f.iter().copied())).collect()
-}
-
 /// answer gives the issues of a text in JSON.
 pub fn answer(ix: &Index, words: &Words, text: &str) -> String {
 	let mut s = String::new();

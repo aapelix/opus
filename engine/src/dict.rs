@@ -40,11 +40,9 @@ pub const WIKT: u8 = 1;
 pub struct Rec {
 	pub lemma: &'static str,
 	pub pos: u16,
-	pub homonym: u8,
 	pub cut: usize,
 	pub specs: [Spec; 3],
 	pub front: Spec,
-	pub labels: u8,
 	pub source: u8,
 }
 
@@ -117,11 +115,9 @@ impl Index {
 		Some(Rec {
 			lemma,
 			pos: u16::from_le_bytes([b[0], b[1]]),
-			homonym: b[2],
 			cut: b[3] as usize,
 			specs: [spec(4), spec(7), spec(10)],
 			front: spec(13),
-			labels: b[16],
 			source: b[17],
 		})
 	}

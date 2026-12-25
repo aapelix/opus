@@ -76,7 +76,7 @@ impl Words {
 	}
 
 	/// start is where the weights and names end in words.bin. They come first.
-	pub fn start(d: Data) -> usize {
+	fn start(d: Data) -> usize {
 		d.u32(4 * TOP)
 	}
 

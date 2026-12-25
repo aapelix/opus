@@ -15,8 +15,6 @@ pub const MANNER: usize = 4;
 pub const NAME: usize = 5;
 pub const GROUP: usize = 6;
 
-/// TAKES is how many things a verb can have or be, each told by a bit.
-pub const TAKES: usize = 19;
 /// COMPLEMENTS are the bits of what some verbs always have. Those that a verb
 /// must have are told again, moved by MUST.
 pub const COMPLEMENTS: usize = 0xfff << 3;
