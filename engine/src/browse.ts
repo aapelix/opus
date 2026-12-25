@@ -17,11 +17,13 @@ const LONGEST = 200;
 const DOUBTED = 100;
 /** TELLING is how many of the first words of a phrase are looked for. */
 const TELLING = 12;
+/** FEW is how many items are sorted by their places, as it takes long to come across them in order. */
+const FEW = 2000;
 /** STEP is how much of an order is read at once. */
 const STEP = BLOCK / 4;
 
 export type Sort = "source" | "alphabet" | "shortest" | "longest" | "newest" | "oldest";
-/** ORDERS are where in the file each order is. */
+/** ORDERS are which order in the file each is, and which table of the places of items in it. */
 const ORDERS = { alphabet: 0, shortest: 1, longest: 1, newest: 2, oldest: 3 };
 
 export interface Found {
@@ -52,6 +54,16 @@ class Items {
 		this.bits[i >>> 5] |= 1 << i;
 	}
 
+	/** fill adds all from one place to another. */
+	fill(from: number, to: number): void {
+		for (let i = from >>> 5; 32 * i < to; i++) {
+			let w = -1;
+			if (32 * i < from) w &= -1 << from;
+			if (32 * (i + 1) > to) w &= (1 << to) - 1;
+			this.bits[i] |= w;
+		}
+	}
+
 	has(i: number): boolean {
 		return ((this.bits[i >>> 5] >>> i) & 1) === 1;
 	}
@@ -74,10 +86,26 @@ class Items {
 	}
 
 	list(): number[] {
+		return this.some(0, 32 * this.bits.length, 0, Infinity);
+	}
+
+	/** some lists at most take items from one place to another, after skipping some. */
+	some(from: number, to: number, skip: number, take: number): number[] {
 		const out: number[] = [];
-		this.bits.forEach((w, i) => {
-			for (; w; w &= w - 1) out.push(32 * i + 31 - Math.clz32(w & -w));
-		});
+		for (let i = from >>> 5; 32 * i < to && out.length < take; i++) {
+			let w = this.bits[i];
+			if (32 * i < from) w &= -1 << from;
+			if (32 * (i + 1) > to) w &= (1 << to) - 1;
+			if (skip) {
+				const n = ones(w);
+				if (n <= skip) {
+					skip -= n;
+					continue;
+				}
+				for (; skip; skip--) w &= w - 1;
+			}
+			for (; w && out.length < take; w &= w - 1) out.push(32 * i + 31 - Math.clz32(w & -w));
+		}
 		return out;
 	}
 }
@@ -133,6 +161,7 @@ export class Browse {
 	private own: number;
 	private postings: number;
 	private orders: number[];
+	private places: number[];
 	private pairs: number;
 	private bucketAt: number;
 	private tops: number;
@@ -156,6 +185,7 @@ export class Browse {
 		this.tops = h(12);
 		this.pairAt = h(13);
 		this.kinds = Array.from({ length: KINDS }, (_, k) => [h(14 + k), h(15 + k)]);
+		this.places = [h(15 + KINDS), h(16 + KINDS), h(17 + KINDS), h(18 + KINDS)];
 	}
 
 	private async item(i: number): Promise<Found> {
@@ -279,39 +309,91 @@ export class Browse {
 		const kinds = wanted.length ? wanted : range(0, KINDS);
 		const total = kinds.reduce((n, k) => n + counts[k], 0);
 		const spans = kinds.map((k) => this.kinds[k]);
-		const isGood = (i: number) => (!set || set.has(i)) && spans.some(([from, to]) => from <= i && i < to);
-		const found = await this.walk(by, skip, Math.min(take, total - skip), isGood);
+		const found = await this.sorted(by, set, spans, total, skip, Math.max(0, Math.min(take, total - skip)));
 		const items = await Promise.all(found.map((i) => this.item(i)));
 		for (const f of items) f.text = mark(f.text.replaceAll("**", ""), terms);
 		return { items, total, counts };
+	}
+
+	/** sorted lists take items of the spans in order, after skipping some. There are total in all. */
+	private async sorted(by: Sort, set: Items | undefined, spans: [number, number][], total: number, skip: number, take: number): Promise<number[]> {
+		if (!take) return [];
+		if (by === "source") return listed(set, spans, skip, take);
+		const at = this.orders[ORDERS[by]];
+		const isBack = by === "longest";
+		if (total === this.n) {
+			const found = Array.from(await this.b.u32s(at + 4 * (isBack ? this.n - skip - take : skip), take));
+			return isBack ? found.reverse() : found;
+		}
+		if (total > FEW) return this.walk(at, isBack, set, spans, skip, take);
+		const all = listed(set, spans, 0, total);
+		const places = await this.picks(this.places[ORDERS[by]], all);
+		const found = all.map((_, i) => i).sort((a, b) => (isBack ? places[b] - places[a] : places[a] - places[b]));
+		return found.slice(skip, skip + take).map((i) => all[i]);
+	}
+
+	/** picks reads some numbers of a table, which are listed in order. */
+	private async picks(table: number, at: number[]): Promise<Float64Array> {
+		const out = new Float64Array(at.length);
+		const reads: Promise<void>[] = [];
+		for (let i = 0; i < at.length; ) {
+			const from = i;
+			const first = at[i];
+			while (i < at.length && at[i] < first + STEP) i++;
+			const to = i;
+			const read = async () => {
+				const v = await this.b.u32s(table + 4 * first, at[to - 1] - first + 1);
+				for (let k = from; k < to; k++) out[k] = v[at[k] - first];
+			};
+			reads.push(read());
+		}
+		await Promise.all(reads);
+		return out;
 	}
 
 	/**
 	 * walk goes through the items in order until it has found enough. It reads
 	 * twice as much each time, so that long walks have few waits.
 	 */
-	private async walk(by: Sort, skip: number, take: number, isGood: (i: number) => boolean): Promise<number[]> {
+	private async walk(at: number, isBack: boolean, set: Items | undefined, spans: [number, number][], skip: number, take: number): Promise<number[]> {
 		const out: number[] = [];
-		if (take <= 0) return out;
-		const isDone = (i: number) => isGood(i) && --skip < 0 && out.push(i) === take;
-		if (by === "source") {
-			for (let i = 0; i < this.n; i++) if (isDone(i)) break;
-			return out;
-		}
-		const at = this.orders[ORDERS[by]];
+		const good = only(set, spans, this.n);
 		const read = (k: number) => {
 			const [from, to] = [k * STEP, Math.min(this.n, (k + 1) * STEP)];
-			return this.b.u32s(at + 4 * (by === "longest" ? this.n - to : from), to - from);
+			return this.b.u32s(at + 4 * (isBack ? this.n - to : from), to - from);
 		};
 		const steps = Math.ceil(this.n / STEP);
 		for (let k = 0; k < steps; k = 2 * k + 1) {
 			for (const part of await Promise.all(range(k, Math.min(steps, 2 * k + 1)).map(read))) {
 				const n = part.length;
-				for (let i = 0; i < n; i++) if (isDone(part[by === "longest" ? n - 1 - i : i])) return out;
+				for (let i = 0; i < n; i++) {
+					const item = part[isBack ? n - 1 - i : i];
+					if (good.has(item) && --skip < 0 && out.push(item) === take) return out;
+				}
 			}
 		}
 		return out;
 	}
+}
+
+/** listed lists items by their numbers: of a set, or all in the spans. */
+function listed(set: Items | undefined, spans: [number, number][], skip: number, take: number): number[] {
+	const out: number[] = [];
+	for (const [from, to] of spans) {
+		const n = set ? set.count(from, to) : to - from;
+		const left = take - out.length;
+		if (skip < n && left > 0) out.push(...(set ? set.some(from, to, skip, left) : range(from + skip, Math.min(to, from + skip + left))));
+		skip = Math.max(0, skip - n);
+	}
+	return out;
+}
+
+/** only gives the items of a set, or of all n, that are in the spans. */
+function only(set: Items | undefined, spans: [number, number][], n: number): Items {
+	const out = new Items(n);
+	for (const [from, to] of spans) out.fill(from, to);
+	if (set) out.keep(set);
+	return out;
 }
 
 /** addAll adds the items listed from one place to another, each as how much it is past the last. */

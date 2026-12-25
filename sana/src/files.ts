@@ -148,6 +148,11 @@ export class Writer {
 		for (const n of v) this.num(n);
 	}
 
+	/** align goes on to a place where numbers can be read in place. */
+	align(): void {
+		while (this.at % 4) this.num(0);
+	}
+
 	/** reserve makes room for n numbers that put fills in later. */
 	reserve(n: number): number {
 		const at = this.at;

@@ -184,24 +184,33 @@ export async function browse(ix: Index, senses: Senses, ex: Examples): Promise<[
 
 	const w = new Writer();
 	const buckets = Math.ceil(words.length / PER_BUCKET);
-	const head = w.reserve(15 + KINDS + 1);
+	const head = w.reserve(16 + KINDS + 4);
 	const [bucketsAt, topsAt, pairAt] = [w.reserve(buckets + 1), w.reserve(buckets), w.reserve((1 << PAIR_BITS) + 1)];
 	for (let i = 0; i < buckets; i++) {
 		w.mark(topsAt + 4 * i);
 		w.str(words[i * PER_BUCKET][0]);
 	}
+	w.align();
 	const hot = w.at;
 	kinds.forEach((v, kind) => v.forEach((at) => w.u32(kind * 2 ** 28 + at)));
-	const orders = [
+	const sorts = [
 		texts.map((_, i) => i).sort((a, b) => order(texts[a], texts[b])),
 		ordered(lengths),
 		ordered(dates.map((d) => NEVER - d)),
 		// What has no date goes last here too.
 		ordered(dates.map((d) => d || NEVER)),
-	].map((v) => {
+	];
+	const table = (v: ArrayLike<number>) => {
+		w.align();
 		const at = w.at;
-		for (const i of v) w.u32(i);
+		for (let i = 0; i < v.length; i++) w.u32(v[i]);
 		return at;
+	};
+	const orders = sorts.map(table);
+	const places = sorts.map((v) => {
+		const out = new Uint32Array(n);
+		v.forEach((item, i) => (out[item] = i));
+		return table(out);
 	});
 	const ownAt = w.reserve(owns.length + 1);
 	owns.forEach((o, i) => {
@@ -238,6 +247,7 @@ export async function browse(ix: Index, senses: Senses, ex: Examples): Promise<[
 	for (; next <= 1 << PAIR_BITS; next++) w.put(pairAt + 4 * next, pairs.length);
 	const fields = [hot, n, buckets, pairs.length, hot, ownAt, postings, ...orders, pairsAt, bucketsAt, topsAt, pairAt, 0];
 	for (const v of kinds) fields.push(fields[fields.length - 1] + v.length);
+	fields.push(...places);
 	fields.forEach((v, i) => w.put(head + 4 * i, v));
 	return [w.done(), hot];
 }

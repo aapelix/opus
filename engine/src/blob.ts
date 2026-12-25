@@ -3,7 +3,7 @@
 import { Data, Reader, utf8 } from "./data.ts";
 
 export const BLOCK = 1 << 16;
-const KEPT = 64;
+const KEPT = 192;
 /** SHORT is how much is read of a string at first. */
 const SHORT = 64;
 
