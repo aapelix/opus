@@ -1,6 +1,6 @@
 // Putki: the days on which the user has played Pähkinä, kept in this browser
 // and, when they are signed in, in their account too. A day is a number as in
-// cloudflare/site/game.js.
+// cloudflare/site/game.ts.
 {
 	const KEY = "sana-putki";
 	const DAY = 86_400_000;

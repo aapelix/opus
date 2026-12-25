@@ -1,10 +1,12 @@
-import { accounts } from "./plans.js";
+import type { User } from "./account.ts";
+import type { Env } from "./env.ts";
+import { accounts } from "./plans.ts";
 
 const API = "https://api.stripe.com/v1/";
 const TOLERANCE = 300;
 const encoder = new TextEncoder();
 
-async function stripe(env, method, path, params) {
+async function stripe(env: Env, method: string, path: string, params?: Record<string, string>): Promise<any> {
 	const response = await fetch(API + path, {
 		method,
 		headers: {
@@ -14,15 +16,15 @@ async function stripe(env, method, path, params) {
 		},
 		body: params ? new URLSearchParams(params) : undefined
 	});
-	const told = await response.json();
+	const told: any = await response.json();
 	if (!response.ok) throw Object.assign(new Error(`stripe ${method} ${path}: ${told.error?.message}`), { code: told.error?.code });
 	return told;
 }
 
 // checkout starts a Plus subscription in Stripe Checkout, with Stripe as the
 // merchant of record, and gives the page to send the user to.
-export async function checkout(env, me, yearly, origin) {
-	const params = {
+export async function checkout(env: Env, me: User, yearly: boolean, origin: string): Promise<string> {
+	const params: Record<string, string> = {
 		mode: "subscription",
 		"line_items[0][price]": yearly ? env.STRIPE_PRICE_YEAR : env.STRIPE_PRICE_MONTH,
 		"line_items[0][quantity]": "1",
@@ -39,22 +41,22 @@ export async function checkout(env, me, yearly, origin) {
 }
 
 // portal is Stripe's page for changing the card, reading receipts or cancelling.
-export async function portal(env, me, origin) {
-	return (await stripe(env, "POST", "billing_portal/sessions", { customer: me.customer, return_url: `${origin}/tili` })).url;
+export async function portal(env: Env, me: User, origin: string): Promise<string> {
+	return (await stripe(env, "POST", "billing_portal/sessions", { customer: me.customer!, return_url: `${origin}/tili` })).url;
 }
 
 // cancel ends a subscription now, for an account being deleted.
-export async function cancel(env, subscription) {
+export async function cancel(env: Env, subscription: string) {
 	try {
 		await stripe(env, "DELETE", `subscriptions/${encodeURIComponent(subscription)}`);
-	} catch (error) {
+	} catch (error: any) {
 		if (error.code !== "resource_missing") throw error;
 	}
 }
 
 // signed checks the Stripe-Signature header: an HMAC of the timestamp and the
 // body, made with the endpoint's secret, no older than TOLERANCE seconds.
-async function signed(secret, header, body) {
+async function signed(secret: string, header: string | null, body: string) {
 	if (!secret || !header) return false;
 	const fields = header.split(",").map((f) => f.split("="));
 	const t = fields.find(([k]) => k === "t")?.[1];
@@ -62,7 +64,7 @@ async function signed(secret, header, body) {
 	const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
 	for (const [k, v] of fields) {
 		if (k !== "v1" || !/^[0-9a-f]{64}$/.test(v)) continue;
-		const mac = Uint8Array.from(v.match(/../g), (h) => parseInt(h, 16));
+		const mac = Uint8Array.from(v.match(/../g)!, (h) => parseInt(h, 16));
 		if (await crypto.subtle.verify("HMAC", key, mac, encoder.encode(`${t}.${body}`))) return true;
 	}
 	return false;
@@ -71,7 +73,7 @@ async function signed(secret, header, body) {
 // webhook takes Stripe's word that a subscription changed. It reads the
 // subscription back from Stripe rather than trusting the event's copy, so
 // events that come twice or out of order still leave the latest state.
-export async function webhook(request, env) {
+export async function webhook(request: Request, env: Env) {
 	if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
 	const body = await request.text();
 	if (!(await signed(env.STRIPE_WEBHOOK_SECRET, request.headers.get("Stripe-Signature"), body))) return new Response("bad signature", { status: 400 });

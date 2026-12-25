@@ -1,7 +1,7 @@
 {
 	"$schema": "https://unpkg.com/wrangler/config-schema.json",
 	"name": "aaropus",
-	"main": "index.js",
+	"main": "index.ts",
 	"workers_dev": false,
 	"routes": [{ "pattern": "s.aapelix.dev", "custom_domain": true }],
 	"compatibility_date": "2026-12-01",

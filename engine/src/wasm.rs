@@ -1,4 +1,4 @@
-//! What cloudflare/engine/wasm.js calls.
+//! What cloudflare/engine/wasm.ts calls.
 
 use std::cell::{OnceCell, RefCell};
 

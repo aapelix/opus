@@ -6,13 +6,13 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
-import { Wasm } from "../cloudflare/engine/wasm.js";
-import { toForm, toMeaning } from "../cloudflare/site/link.js";
-import { report } from "../cloudflare/site/report.js";
+import { Wasm } from "../cloudflare/engine/wasm.ts";
+import { toForm, toMeaning } from "../cloudflare/site/link.ts";
+import { report } from "../cloudflare/site/report.ts";
 
 const DIST = new URL("../dist/", import.meta.url);
 const ANSWERS = new URL("answers.txt", import.meta.url);
-const ROUNDS = 40; // as in cloudflare/engine/index.js
+const ROUNDS = 40; // as in cloudflare/engine/index.ts
 const HEADERS = ["content-type", "cache-control", "cloudflare-cdn-cache-control", "location", "x-content-type-options"];
 
 const read = (name) => readFileSync(new URL(name, DIST));
