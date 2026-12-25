@@ -1,0 +1,8 @@
+{
+	"extends": "../../tsconfig.json",
+	"compilerOptions": {
+		"lib": ["esnext", "dom", "dom.iterable", "dom.asynciterable"],
+		"types": []
+	},
+	"include": ["ts/*.ts", "../../engine/txt.d.ts"]
+}
