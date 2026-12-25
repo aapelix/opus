@@ -31,7 +31,7 @@ pub fn pos_names(pos: u16) -> String {
 	names.join(", ")
 }
 
-/// Pages are cut where the query and the content go; see sana/src/site.rs.
+/// Pages are cut where the query and the content go; see sana/src/site.ts.
 pub struct Pages {
 	search: [&'static str; 4],
 	empty: &'static str,

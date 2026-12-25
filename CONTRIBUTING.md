@@ -30,8 +30,8 @@ docs: add style guide
 - Delete dead code; don't comment it out.
 - No new dependency unless it clearly earns its place.
 - Rust: `cargo fmt`, run `make check` and `make test` before pushing.
-- JS and TS: tabs, double quotes, semicolons, ES modules. The workers are TS,
-  which needs Node 22.18 or newer to test.
+- JS and TS: tabs, double quotes, semicolons, ES modules. The workers and the
+  build tool `sana` are TS, which needs Node 22.18 or newer to run.
 - `make run` starts the site. `make live` tests it. If the engine should answer
   otherwise now, run `make answers`.
 

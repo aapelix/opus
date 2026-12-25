@@ -1,20 +1,26 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
 SENTENCES := scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences_raamattu.jsonl scripts/harvest/all.clean.jsonl
-SANA := cargo run --quiet --release --locked -p sana --
+SANA := node --max-old-space-size=8192 sana/src/main.ts
 WASM := wasm32-unknown-unknown
 WRANGLER := npx wrangler@4.173.1
 ENGINE := -c cloudflare/engine/wrangler.jsonc
 SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: dist engine deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
+.PHONY: dist engine sana deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
 
-dist: engine
+dist: engine sana
 	$(SANA) export data dist
 
 engine:
 	cargo rustc --locked --lib -p engine --profile wasm --crate-type cdylib --target $(WASM)
 	mkdir -p dist
 	cp target/$(WASM)/wasm/engine.wasm dist/
+
+# sana builds what the build tool runs of the engine.
+sana:
+	cargo build --quiet --release --locked --lib -p sana --target $(WASM)
+	mkdir -p dist
+	cp target/$(WASM)/release/sana.wasm dist/
 
 deploy: dist
 	$(WRANGLER) deploy $(ENGINE)
@@ -29,11 +35,11 @@ check:
 	cargo clippy --locked --all-targets -- -D warnings
 	cargo clippy --locked --lib -p engine --target $(WASM) -- -D warnings
 	for f in $$(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$$f" || exit 1; done
-	npm ci --prefix cloudflare --silent
-	cloudflare/node_modules/.bin/tsc -p cloudflare
+	for d in cloudflare sana; do npm ci --prefix $$d --silent && $$d/node_modules/.bin/tsc -p $$d || exit 1; done
 
-test:
+test: sana
 	cargo test --locked
+	node --test sana/test.ts
 
 # live tests the built engine and site with the real data.
 live: dist
@@ -43,24 +49,24 @@ live: dist
 answers: dist
 	SAVE=1 node --test engine/test.mjs
 
-lexicon:
+lexicon: sana
 	$(SANA) build $(SOURCES) data
 
 # inflect builds the forms anew after a change to the inflection, without the
 # word lists.
-inflect:
+inflect: sana
 	$(SANA) inflect data
 
-senses:
+senses: sana
 	$(SANA) build-senses scripts/fiwikt.jsonl sources/old_senses.jsonl data
 
-harvest:
+harvest: sana
 	$(SANA) harvest data $(SENTENCES) data/examples.jsonl
 
-sayings:
+sayings: sana
 	$(SANA) add-sayings sources/sayings.jsonl data
 
-etym:
+etym: sana
 	python3 scripts/ses.py sources/ses/SES sources/ses/web/abbr.html sources/etym.jsonl
 	$(SANA) build-etym sources/etym.jsonl data
 

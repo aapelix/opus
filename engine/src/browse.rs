@@ -34,7 +34,7 @@ pub struct Page {
 }
 
 /// Browse finds examples and sayings by their words. browse.bin is laid out in
-/// sana/src/browse.rs. The words that start each bucket are in memory.
+/// sana/src/browse.ts. The words that start each bucket are in memory.
 pub struct Browse {
 	b: Blob,
 	n: usize,

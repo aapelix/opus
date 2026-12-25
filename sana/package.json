@@ -1,0 +1,8 @@
+{
+	"private": true,
+	"type": "module",
+	"devDependencies": {
+		"@types/node": "24.10.4",
+		"typescript": "7.1.2"
+	}
+}
