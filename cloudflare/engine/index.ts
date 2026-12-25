@@ -1,14 +1,22 @@
 import { DurableObject } from "cloudflare:workers";
-import { Store } from "../store.js";
-import { Wasm } from "./wasm.js";
+import { Store } from "../store.ts";
+import { Wasm } from "./wasm.ts";
 import wasm from "../../dist/engine.wasm";
 import data from "../../dist/data.json";
 
 const ROUNDS = 40;
 const AWAKE = 60_000;
 
-export class Engine extends DurableObject {
-	constructor(ctx, env) {
+interface Env {
+	ENGINE: DurableObjectNamespace<Engine>;
+	ASSETS: Fetcher;
+}
+
+export class Engine extends DurableObject<Env> {
+	store: Store;
+	ready?: Promise<Wasm>;
+
+	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
 		this.store = new Store(ctx.storage, env.ASSETS, "", data.files);
 		setInterval(() => {}, AWAKE);
@@ -41,7 +49,7 @@ export class Engine extends DurableObject {
 		await this.ctx.storage.setAlarm(Date.now() + wait);
 	}
 
-	async fetch(request) {
+	async fetch(request: Request) {
 		const engine = await this.start();
 		const { pathname, search } = new URL(request.url);
 		const body = request.body ? await request.text() : "";
@@ -53,7 +61,7 @@ export class Engine extends DurableObject {
 		throw new Error("too many rounds");
 	}
 
-	run(engine, ...ask) {
+	run(engine: Wasm, ...ask: Parameters<Wasm["handle"]>) {
 		try {
 			return engine.handle(...ask);
 		} catch (error) {
@@ -65,7 +73,7 @@ export class Engine extends DurableObject {
 }
 
 export default {
-	fetch(request, env) {
+	fetch(request: Request, env: Env) {
 		return env.ENGINE.get(env.ENGINE.idFromName("main"), { locationHint: "eeur" }).fetch(request);
 	}
 };

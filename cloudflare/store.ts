@@ -2,8 +2,19 @@ const AT_ONCE = 6;
 const PER_ALARM = 300;
 
 export class Store {
-	constructor(storage, assets, root, version) {
-		Object.assign(this, { storage, assets, root, version });
+	storage: DurableObjectStorage;
+	assets: Fetcher;
+	root: string;
+	version: string;
+	sql: SqlStorage;
+	current: boolean;
+	syncing?: Promise<void>;
+
+	constructor(storage: DurableObjectStorage, assets: Fetcher, root: string, version: string) {
+		this.storage = storage;
+		this.assets = assets;
+		this.root = root;
+		this.version = version;
 		this.sql = storage.sql;
 		this.sql.exec("CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, hash TEXT NOT NULL, body BLOB)");
 		this.sql.exec("CREATE INDEX IF NOT EXISTS todo ON files (name) WHERE body IS NULL");
@@ -11,7 +22,7 @@ export class Store {
 		this.current = this.sql.exec("SELECT version FROM synced").toArray()[0]?.version === version;
 	}
 
-	async fetch(name) {
+	async fetch(name: string) {
 		const response = await this.assets.fetch(`https://assets/${this.root}${name}`);
 		if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
 		return response;
@@ -37,29 +48,30 @@ export class Store {
 		this.current = true;
 	}
 
-	peek(name) {
-		return this.current ? this.sql.exec("SELECT body FROM files WHERE name = ?", name).toArray()[0]?.body : undefined;
+	peek(name: string): ArrayBuffer | undefined {
+		if (!this.current) return;
+		return this.sql.exec<{ body: ArrayBuffer | null }>("SELECT body FROM files WHERE name = ?", name).toArray()[0]?.body ?? undefined;
 	}
 
-	async load(name) {
+	async load(name: string) {
 		const body = await (await this.fetch(name)).arrayBuffer();
 		this.sql.exec("UPDATE files SET body = ? WHERE name = ?", body, name);
 		return body;
 	}
 
-	async get(name) {
+	async get(name: string) {
 		if (!this.current) await this.sync();
 		return this.peek(name) ?? this.load(name);
 	}
 
 	async fill() {
 		if (!this.current) await this.sync();
-		const names = this.sql.exec("SELECT name FROM files WHERE body IS NULL LIMIT ?", PER_ALARM).toArray();
+		const names = this.sql.exec<{ name: string }>("SELECT name FROM files WHERE body IS NULL LIMIT ?", PER_ALARM).toArray();
 		await this.each(names, ({ name }) => this.load(name));
 		return this.sql.exec("SELECT 1 FROM files WHERE body IS NULL LIMIT 1").toArray().length === 0;
 	}
 
-	async each(items, f) {
+	async each<T>(items: T[], f: (item: T) => unknown) {
 		const left = items.values();
 		await Promise.all(
 			Array.from({ length: AT_ONCE }, async () => {

@@ -1,5 +1,5 @@
 //! The live engine of aaropus: it answers the queries that the site's pages,
-//! which are made ahead, can't. cloudflare/engine/index.js runs it.
+//! which are made ahead, can't. cloudflare/engine/index.ts runs it.
 
 #[cfg(target_arch = "wasm32")]
 mod alloc;
@@ -48,7 +48,7 @@ pub struct App {
 /// rest is read in blocks.
 pub const FILES: [&str; 10] =
 	["entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.bin", "pages.bin", "examples.hot", "browse.hot", "random.bin"];
-/// The files read in blocks, as in cloudflare/engine/wasm.js.
+/// The files read in blocks, as in cloudflare/engine/wasm.ts.
 pub const PAGED: [&str; 2] = ["examples.bin", "browse.bin"];
 
 impl App {
