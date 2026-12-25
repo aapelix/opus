@@ -29,6 +29,8 @@ check:
 	cargo clippy --locked --all-targets -- -D warnings
 	cargo clippy --locked --lib -p engine --target $(WASM) -- -D warnings
 	for f in $$(git ls-files '*.js' '*.mjs'); do node --input-type=module --check < "$$f" || exit 1; done
+	npm ci --prefix cloudflare --silent
+	cloudflare/node_modules/.bin/tsc -p cloudflare
 
 test:
 	cargo test --locked
