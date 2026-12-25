@@ -1,5 +1,6 @@
 todo:
 
+- display current commit hash or some else identifier in the web build
 - crossword pähkinä
 - better readme
 - plus: casual / formal switch
