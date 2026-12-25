@@ -19,7 +19,7 @@ const EDGE = { "Cloudflare-CDN-Cache-Control": "public, max-age=86400, stale-whi
 const MINUTES = { "Cache-Control": "public, max-age=300", ...EDGE };
 const HOUR = { "Cache-Control": "public, max-age=3600", ...EDGE };
 
-const LONGEST_BODY = 1 << 20;
+export const LONGEST_BODY = 1 << 20;
 const LONGEST_TEXT = 10_000;
 /** The parts of a body that are texts, and those that are numbers. */
 const TEXTS = ["text", "sentence", "word"] as const;

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { handle } from "../../engine/src/answer.ts";
+import { handle, LONGEST_BODY } from "../../engine/src/answer.ts";
 import { App } from "../../engine/src/app.ts";
 import { Store } from "../store.ts";
 import data from "../../dist/data.json";
@@ -17,6 +17,18 @@ async function warm(app: App) {
 	const body = JSON.stringify({ text, sentence: text, word: decodeURIComponent(word) });
 	for (const path of ["marks", "funny", "alternatives"]) await handle(app, "POST", `/api/${path}`, body);
 	await handle(app, "POST", "/api/spell", JSON.stringify({ text: typos }));
+}
+
+// textOf reads a body, but no further than to where it is too long, so that
+// it can't fill the memory.
+async function textOf(body: ReadableStream<Uint8Array>) {
+	const decoder = new TextDecoder();
+	let text = "";
+	for await (const part of body) {
+		text += decoder.decode(part, { stream: true });
+		if (text.length > LONGEST_BODY) return text;
+	}
+	return text + decoder.decode();
 }
 
 interface Env {
@@ -62,7 +74,7 @@ export class Engine extends DurableObject<Env> {
 	async fetch(request: Request) {
 		const app = await this.start();
 		const { pathname, search } = new URL(request.url);
-		return handle(app, request.method, pathname + search, request.body ? await request.text() : "");
+		return handle(app, request.method, pathname + search, request.body ? await textOf(request.body) : "");
 	}
 }
 
