@@ -1,5 +1,5 @@
 import { createInterface } from "node:readline";
-import { Index, openDict } from "./engine.ts";
+import { indexOf, openDict, type Index } from "./engine.ts";
 import * as etym from "./etym.ts";
 import { harmony } from "./harvest/harmony.ts";
 import { harvest } from "./harvest/index.ts";
@@ -11,7 +11,7 @@ import { exportSite } from "./site.ts";
 
 /** answer prints what f says of each line it is given. */
 async function answer(data: string, f: (ix: Index, line: string) => string): Promise<void> {
-	const ix = new Index(openDict(data));
+	const ix = indexOf(openDict(data));
 	for await (const line of createInterface({ input: process.stdin })) console.log(f(ix, line));
 }
 
@@ -29,7 +29,7 @@ const COMMANDS: Record<string, [string, Command]> = {
 	harmony: ["<data> <sentences.jsonl...>", (data, ...files) => harmony(data, files)],
 	readings: ["<data> <sentences.jsonl...>", (data, ...files) => readings(data, files)],
 	modernise: ["<data>", (data) => answer(data, (ix, l) => `${l}\n  -> ${modernise(ix, l, false)}`)],
-	lookup: ["<data>", (data) => answer(data, (ix, l) => `${l}\t${ix.exact(l).map((id) => ix.rec(id).lemma)}`)],
+	lookup: ["<data>", (data) => answer(data, (ix, l) => `${l}\t${ix.exact(l).map((h) => h.lemma)}`)],
 };
 
 /** fits is true if a command takes so many arguments. */

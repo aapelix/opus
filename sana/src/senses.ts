@@ -1,6 +1,7 @@
 /** What Wiktionary and the old dictionaries say of each entry: senses.bin. */
 
-import { Writer, fnv, read, write, type Shared } from "./files.ts";
+import { Writer, read, write, type Shared } from "./files.ts";
+import { hash } from "./text.ts";
 
 export interface Example {
 	text: string;
@@ -118,7 +119,7 @@ export function save(all: Wikt[][], dir: string): void {
 
 /** key names a definition in the examples. */
 export function key(text: string): string {
-	return fnv(text).toString(16).padStart(8, "0");
+	return hash(text).toString(16).padStart(8, "0");
 }
 
 export function first(ws: Wikt[]): Sense | undefined {

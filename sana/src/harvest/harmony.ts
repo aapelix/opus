@@ -1,6 +1,6 @@
 /** Learns which words take other vowels than their letters suggest. */
 
-import { Index, openDict } from "../engine.ts";
+import { formsWith, harmony as takesBack, indexOf, isBack, openDict, type Index } from "../engine.ts";
 import { lines, read } from "../files.ts";
 import { add, bytes, hasUpper, norm, pieces, range, runes, sorted } from "../text.ts";
 
@@ -30,7 +30,7 @@ type Learned = [boolean, number, number];
 
 /** harmony prints the words that texts use with the other vowels, and those that end in one. */
 export function harmony(dir: string, files: string[]): void {
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	const counts = countWords(files);
 	const count = (s: string) => counts.get(norm(s)) ?? 0;
 	const learned = new Map<string, Learned>();
@@ -38,17 +38,17 @@ export function harmony(dir: string, files: string[]): void {
 	const unseen: string[] = [];
 	for (const [id, { lemma, cut, specs }] of ix.all()) {
 		const head = lemma.slice(cut);
-		const isCompound = cut > 0 && ix.isBack(lemma) !== ix.harmony(head);
+		const isCompound = cut > 0 && isBack(lemma) !== takesBack(head);
 		const front = isCompound ? lemma.slice(0, cut) : "";
-		const guess = isCompound ? ix.harmony(head) : ix.isBack(head);
+		const guess = isCompound ? takesBack(head) : isBack(head);
 		const key = front + head;
 		if (hasUpper(head) || done.has(key)) continue;
 		done.add(key);
 		if (!guess && /[äö]/.test(head)) continue;
 		let [so, other, forms] = [0, 0, 0];
 		for (const s of specs.filter((s) => s.tn >= 1 && s.tn < 99)) {
-			const [a, b] = [guess, !guess].map((back) => ix.formsWith(front, head, s, back).texts);
-			for (const i of range(Math.min(a.length, b.length))) {
+			const [a, b] = [guess, !guess].map((back) => formsWith(front, head, s, back).texts);
+			for (const i of range(0, Math.min(a.length, b.length))) {
 				if (!isSameButVowels(a[i], b[i]) || ix.lookup(b[i]).some((o) => o !== id)) continue;
 				const n = count(b[i]);
 				so += count(a[i]);
@@ -72,7 +72,7 @@ export function harmony(dir: string, files: string[]): void {
 
 /** tailOf gives the last word of a compound, if its vowels tell nothing. */
 function tailOf(ix: Index, w: string): string | undefined {
-	const at = range(w.length).find((i) => {
+	const at = range(0, w.length).find((i) => {
 		const [front, tail] = [w.slice(0, i), w.slice(i)];
 		return bytes(front) >= 3 && runes(tail) >= 4 && !/[aouäöy]/.test(tail) && ix.byLemma(tail).length && ix.lookup(front).length;
 	});

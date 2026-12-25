@@ -1,6 +1,6 @@
 /** Finds what a word in an old book is today. */
 
-import { ADJ, isVerb, type Index } from "../engine.ts";
+import { ADJ, isVerb, possessiveStems, type Index } from "../engine.ts";
 import { bytes, last, runes, startsUpper, upperFirst } from "../text.ts";
 
 const CLITICS = "kaan kään kin han hän pas päs pa pä ko kö".split(" ");
@@ -80,7 +80,7 @@ function firstOf(words: Iterable<string>, of: (w: string) => number[]): number[]
 /** direct also takes possessive suffixes off. */
 export function direct(ix: Index, w: string): number[] {
 	const own = ix.lookup(w);
-	return own.length ? own : firstOf(ix.stems(w), (s) => ix.lookup(s));
+	return own.length ? own : firstOf(possessiveStems(w), (s) => ix.lookup(s));
 }
 
 /** resolve also takes clitics off. */

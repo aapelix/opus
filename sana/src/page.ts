@@ -1,10 +1,12 @@
 /** Writes the page of a word. */
 
-import { KOTUS, WIKT, type Dict, Index, type Rec, type Spec } from "./engine.ts";
+import { compound as compoundParts } from "../../engine/src/pages.ts";
+import { Defs } from "../../engine/src/words.ts";
+import { KOTUS, WIKT, type Dict, indexOf, type Index, type Rec, type Spec } from "./engine.ts";
 import { Etym, type Article, type Cognate, type Origin, type Text } from "./etym.ts";
 import { Examples, type Ex, type Rows } from "./examples.ts";
 import type { Shared } from "./files.ts";
-import { bold, esc, link, path, posNames, source, word } from "./out.ts";
+import { bold, esc, link, path, posNames, source, word } from "../../engine/src/out.ts";
 import { Rhymes, type Group } from "./rhymes.ts";
 import { Senses, first, key, type Idiom, type Sense, type Wikt } from "./senses.ts";
 import { byWord, type Pair, type Swedish } from "./swedish.ts";
@@ -316,16 +318,16 @@ export class Book {
 	private etym: Etym;
 	private swedish: Map<string, Swedish[]>;
 	private books = books();
-	private parts: (id: number) => string;
+	private defs: Defs;
 
 	constructor(x: Sources) {
-		this.ix = new Index(x.dict);
+		this.ix = indexOf(x.dict);
 		this.senses = new Senses(x.senses);
 		this.ex = new Examples(x.ex);
 		this.rhymes = Rhymes.from(x.rhymes);
 		this.etym = new Etym(x.etym);
 		this.swedish = byWord(x.swedish);
-		this.parts = this.ix.partsPage(x.defs);
+		this.defs = new Defs(new Uint8Array(x.defs));
 	}
 
 	/** page is none for a prefix, which can't be looked up. key is the word as norm gives it. */
@@ -345,7 +347,7 @@ export class Book {
 
 		let main = `<article class="word">${header(lemma, syllables?.parts ?? [], life.length > 0)}`;
 		const hasParts = compound !== undefined && !ws.length;
-		if (hasParts) main += this.parts(compound);
+		if (hasParts) main += compoundParts(ix, this.defs, ix.parts(compound));
 		const shown = new Set<string>();
 		entries.forEach(({ r, ws }, i) => {
 			main += `<section>${heading(r)}`;
@@ -353,7 +355,7 @@ export class Book {
 			main += all(ws, (w) => wikt(w, own, shown));
 			const rest = i === entries.length - 1 ? own.filter((x) => !shown.has(x.sense)) : [];
 			if (rest.length) main += `<h3>Muita esimerkkejä</h3>${examples(rest)}`;
-			const tables = panels(ix, r);
+			const tables = panels(r);
 			main += `<h3>Taivutus</h3>${tables.length ? tabs(i, tables) : "<p>Taivutustaulukkoa ei ole vielä.</p>"}</section>`;
 		});
 		const articles = this.swedish.get(key);

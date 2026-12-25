@@ -34,7 +34,7 @@ const pages: Record<string, string> = {
 	"/tilastot": "tilastot"
 };
 
-// tasks are the AI tools. They all share one daily allowance; see ai.js.
+// tasks are the AI tools. They all share one daily allowance; see sana/web/ts/ai.ts.
 const tasks: Record<string, ai.Task> = { "/api/translate": translation };
 
 export class Library extends DurableObject<Env> {

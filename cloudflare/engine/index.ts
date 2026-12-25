@@ -1,10 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
+import { handle } from "../../engine/src/answer.ts";
+import { App } from "../../engine/src/app.ts";
 import { Store } from "../store.ts";
-import { Wasm } from "./wasm.ts";
-import wasm from "../../dist/engine.wasm";
 import data from "../../dist/data.json";
 
-const ROUNDS = 40;
 const AWAKE = 60_000;
 
 interface Env {
@@ -14,7 +13,7 @@ interface Env {
 
 export class Engine extends DurableObject<Env> {
 	store: Store;
-	ready?: Promise<Wasm>;
+	ready?: Promise<App>;
 
 	constructor(ctx: DurableObjectState, env: Env) {
 		super(ctx, env);
@@ -32,10 +31,7 @@ export class Engine extends DurableObject<Env> {
 
 	async boot() {
 		if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + AWAKE);
-		const engine = new Wasm(wasm, data, (name) => this.store.peek(name));
-		await this.store.each(engine.parts(), async ({ name, at }) => engine.put(at, await this.store.get(name)));
-		engine.start();
-		return engine;
+		return App.open(data, (name) => this.store.get(name));
 	}
 
 	async alarm() {
@@ -50,25 +46,9 @@ export class Engine extends DurableObject<Env> {
 	}
 
 	async fetch(request: Request) {
-		const engine = await this.start();
+		const app = await this.start();
 		const { pathname, search } = new URL(request.url);
-		const body = request.body ? await request.text() : "";
-		for (let i = 0; i < ROUNDS; i++) {
-			const answer = this.run(engine, request.method, pathname + search, body);
-			if (!answer.missing) return new Response(answer.body, answer);
-			await this.store.each(answer.missing, (name) => this.store.get(name));
-		}
-		throw new Error("too many rounds");
-	}
-
-	run(engine: Wasm, ...ask: Parameters<Wasm["handle"]>) {
-		try {
-			return engine.handle(...ask);
-		} catch (error) {
-			console.error(error);
-			this.ctx.abort("engine crashed");
-			throw error;
-		}
+		return handle(app, request.method, pathname + search, request.body ? await request.text() : "");
 	}
 }
 

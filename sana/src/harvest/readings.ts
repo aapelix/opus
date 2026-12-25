@@ -1,6 +1,6 @@
 /** Shows from which dictionary the words of texts are read. */
 
-import { Index, KOTUS, openDict } from "../engine.ts";
+import { KOTUS, indexOf, openDict } from "../engine.ts";
 import { parsed, read } from "../files.ts";
 import { add, order, sum, tokens } from "../text.ts";
 
@@ -14,7 +14,7 @@ function top(v: Counted[], n: number): Counted[] {
 const share = (n: number, of: number) => ((100 * n) / of).toFixed(2);
 
 export function readings(dir: string, files: string[]): void {
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	const counts = new Map<string, number>();
 	for (const file of files) for (const { text } of parsed<{ text: string }>(read(file))) for (const t of tokens(text)) add(counts, t);
 

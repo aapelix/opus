@@ -2,7 +2,7 @@
 
 import { BOOK, LAW, PARLIAMENT, PROVERB, TATOEBA, WIKIPEDIA, kindOf, plain } from "../browse.ts";
 import { each, spans, type Span } from "../each.ts";
-import { Index, KOTUS, type Dict } from "../engine.ts";
+import { indexOf, type Index, KOTUS, type Dict } from "../engine.ts";
 import { Examples, type Ex, type Rows } from "../examples.ts";
 import { Digest, digest, share, type Shared } from "../files.ts";
 import type { Senses, Wikt } from "../senses.ts";
@@ -270,7 +270,7 @@ export function pick({ ex, parts, common }: { ex: Rows; parts: Span[]; common: S
 
 /** say puts some of the quotes in the potential mood. */
 export function say({ dict, counts, some }: { dict: Dict; counts: Uint32Array; some: Quote[][] }) {
-	const ix = new Index(dict);
+	const ix = indexOf(dict);
 	const isEveryday = (w: string) => ix.lookup(w).some((id) => counts[id] >= COMMON);
 	return (i: number) =>
 		some[i].flatMap(({ text, kind, source, url }): Doubt[] => {

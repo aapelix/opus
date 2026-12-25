@@ -1,6 +1,7 @@
 /** The etymologies, from the etymological dictionaries of Kotus: etym.bin. */
 
-import { Reader, Writer, parsed, read, write, type Shared } from "./files.ts";
+import { Reader } from "../../engine/src/data.ts";
+import { Writer, parsed, read, write, type Shared } from "./files.ts";
 import { group, norm, order, partition, sorted } from "./text.ts";
 
 /** Text is a piece of a text, and k its kind. */

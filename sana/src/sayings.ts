@@ -1,7 +1,7 @@
 /** Attaches what Wiktionary says to the entries, and sayings to their words. */
 
 import fs from "node:fs";
-import { ABBR, ADJ, ADV, CONJ, INTERJ, Index, NEG, NUM, POSTP, PREP, PRON, SUBST, VERB, openDict } from "./engine.ts";
+import { ABBR, ADJ, ADV, CONJ, INTERJ, NEG, NUM, POSTP, PREP, PRON, SUBST, VERB, indexOf, openDict, type Index } from "./engine.ts";
 import { Examples, fromOldBooks } from "./examples.ts";
 import { parsed, read } from "./files.ts";
 import { Senses, idiom, save, wikt, type Idiom, type Wikt } from "./senses.ts";
@@ -90,7 +90,7 @@ function lemmasOf(ix: Index, phrase: string): string[] {
 
 /** build writes senses.bin from the lines of Wiktionary and old dictionaries. */
 export function build(files: string[], dir: string): void {
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	const byType = new Map<string, number[]>();
 	const byLemma = new Map<string, number[]>();
 	for (const [id, { lemma, specs }] of ix.all()) {
@@ -146,7 +146,7 @@ export function build(files: string[], dir: string): void {
 
 /** add puts the sayings of another source in senses.bin, in place of those added before. */
 export function add(file: string, dir: string): void {
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	const slots = Array.from(Senses.open(dir).all(), ([, ws]) => ws.map(wikt));
 	const known = new Map<string, Idiom[]>();
 	const spelled: [string[], string][] = [];

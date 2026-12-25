@@ -1,19 +1,22 @@
 /**
- * Lays out random.bin for engine::random: the words, names and sentences to
+ * Lays out random.bin: the words, names and sentences to
  * draw from. A sentence is one of the examples whose words are left out, and
  * any word that fits in the same form can take their places.
  */
 
+import {
+	ACT, ADJECTIVE, CLASSES, CLITICS, COMPLEMENTS, GROUP, LISTS, MANNER, MUST, NAME, NOUN, OF_ENTRIES, P, SUFFIXES, TEXT, known, rare, suits,
+} from "../../../engine/src/random.ts";
 import { PARLIAMENT, TATOEBA, WIKIPEDIA, kindOf, plain } from "../browse.ts";
 import { each, spans, type Span } from "../each.ts";
-import { ADJ, ADV, CASES, F, INTERJ, Index, KOTUS, NUM, PRON, SUBST, VERB, caseOf, formOf, spec, type Dict } from "../engine.ts";
+import { ADJ, ADV, CASES, F, INTERJ, KOTUS, NUM, PRON, SUBST, VERB, caseOf, formOf, indexOf, plainForms, spec, type Dict, type Index } from "../engine.ts";
 import { Examples, type Rows } from "../examples.ts";
 import { Digest, Writer, text, written } from "../files.ts";
 import { isGrim, isWhole, mix } from "../game/draw.ts";
 import { KNOWN } from "../game/pools.ts";
 import { sections } from "../names.ts";
 import { group, lines, lowerFirst, norm, range, runes, startsUpper, sum, unique, upperFirst, words } from "../text.ts";
-import { ALONE, COMMAND, Lexis, PARTIAL, PASSIVE, PERSON, SUBJECT, TOTAL, clauses, isKept, type Known, type Token } from "./parse.ts";
+import { ALONE, COMMAND, Lexis, PARTIAL, PASSIVE, PERSON, SUBJECT, TOTAL, clauses, isKept, type Clause, type Known, type Token } from "./parse.ts";
 
 /** OTHER_NAMES are names in the examples that are not Finnish. */
 const OTHER_NAMES = ["tom", "mary", "john", "bob", "bill", "jack", "ann", "jim"];
@@ -26,49 +29,17 @@ const USES = 30;
 /** SENTENCES is the most there are of each length. */
 const SENTENCES = 12_000;
 
-/** What follows is as in engine/src/random.rs: the kinds of parts a sentence has. */
-const TEXT = 0;
-const NOUN = 1;
-const ADJECTIVE = 2;
-const ACT = 3;
-const MANNER = 4;
-const NAME = 5;
-const GROUP = 6;
 /** TAKES is how many things a verb can have or be, each told by a bit. */
 const TAKES = 19;
-/** COMPLEMENTS are the bits of what some verbs always have. Those that a verb must have are told again, moved by MUST. */
-const COMPLEMENTS = 0xfff << 3;
-const MUST = 16;
-/** SUFFIXES and CLITICS are named in the parts by their places here. */
-const SUFFIXES = ["", "ni", "si", "nsa", "mme", "nne"];
-const CLITICS = ["", "kin", "kaan", "ko", "han", "pa"];
-/** The classes of entries, and then those of names. */
+/** ENTRIES are the first of CLASSES. The rest are those of names. */
 const ENTRIES = [SUBST, ADJ, VERB, ADV, PRON, NUM, INTERJ];
-export const NAMES = ["mies", "nainen", "sukunimi", "kunta"];
-/** LENGTHS are how many words a short, a middling and a long sentence have. */
-const LENGTHS = [
+export const NAMES = CLASSES.slice(OF_ENTRIES);
+/** SIZES are how many words a short, a middling and a long sentence have. */
+const SIZES = [
 	[3, 5],
 	[6, 8],
 	[9, 16],
 ];
-/** The places of the lists, after those that each class has for its known words and for the rare ones. */
-const AFTER = 2 * (ENTRIES.length + NAMES.length);
-const NOUNS = AFTER;
-const ADJECTIVES = AFTER + 1;
-const VERBS = AFTER + 2;
-/** Takes tell what each verb can have with it. */
-const VERB_TAKES = AFTER + 3;
-const MANNERS = AFTER + 4;
-/** Names hold their forms from NOM_SG to ABE_SG. */
-const FORMS_OF_NAMES = AFTER + 5;
-const GROUPS = AFTER + 6;
-const OF_LENGTH = AFTER + 7;
-
-/** suits is true if a verb that takes something can be where it has needs. */
-export function suits(takes: number, needs: number): boolean {
-	return !(needs & ~takes) && !((takes >> MUST) & COMPLEMENTS & ~needs);
-}
-
 export function groups(): string[][] {
 	return lines(text("groups"))
 		.filter((l) => !l.startsWith("#"))
@@ -90,11 +61,11 @@ function typeOf(name: string): [number, string] | undefined {
 }
 
 /** formsOf gives the forms of a name from NOM_SG to ABE_SG, if they can be told. */
-function formsOf(ix: Index, name: string): string[] | undefined {
+function formsOf(name: string): string[] | undefined {
 	const type = typeOf(name);
 	if (!type) return;
-	const all = ix.plainForms(name, spec(...type));
-	const out = range(CASES).map((i) => all.first(F.NOM_SG + i));
+	const all = plainForms(name, spec(...type));
+	const out = range(0, CASES).map((i) => all.first(F.NOM_SG + i));
 	return out.every((s) => s !== undefined) ? out.map(upperFirst) : undefined;
 }
 
@@ -106,7 +77,7 @@ export interface Use {
 
 export const noUse = (): Use => ({ n: 0, has: Array(TAKES).fill(0) });
 
-const BITS = range(TAKES).map((i) => 1 << i);
+const BITS = range(0, TAKES).map((i) => 1 << i);
 
 /**
  * takesOf tells what a verb can have with it: what it often does. What it
@@ -203,6 +174,8 @@ interface Made {
 	words: number;
 	body: Uint8Array;
 	key: bigint;
+	/** acts are its verbs, and what each has. */
+	acts: [lemma: string, takes: number][];
 }
 
 function kindOfSlot(t: Token, next?: Token): number {
@@ -214,17 +187,10 @@ function kindOfSlot(t: Token, next?: Token): number {
 	return t.kind === "adverb" && isManner(t.key) && next?.kind !== "adjective" ? MANNER : TEXT;
 }
 
-/** make turns a sentence into one to fill, if every verb in it is used as it often is. */
-function make(lexis: Lexis, takes: Map<string, number>, text: string): Made | undefined {
-	const t = lexis.tokens(text);
-	const all = t && clauses(t);
-	if (!all) return;
+/** make turns a sentence of these words and clauses into one to fill, if it can be. */
+function make(t: Token[], all: Clause[], text: string): Made | undefined {
 	if (all.some((c) => c.isUnsuited || (c.isUnsure && c.acts.length))) return;
 	const acts = new Map(all.flatMap((c) => c.acts).map((a) => [a.at, a]));
-	for (const a of acts.values()) {
-		const known = takes.get(t[a.at].lemma);
-		if (known === undefined || !suits(known, a.takes)) return;
-	}
 	const w = new Writer();
 	let literal = "";
 	let [parts, open, slots] = [0, 0, 0];
@@ -261,7 +227,7 @@ function make(lexis: Lexis, takes: Map<string, number>, text: string): Made | un
 		b.num(parts);
 		b.bytes(w.done());
 	});
-	return { words: t.length, body: Uint8Array.from(body), key: new Digest().add(body).value };
+	return { words: t.length, body: Uint8Array.from(body), key: new Digest().add(body).value, acts: Array.from(acts.values(), (a) => [t[a.at].lemma, a.takes]) };
 }
 
 /** Lists writes each list in its place. */
@@ -269,7 +235,7 @@ class Lists {
 	readonly w = new Writer();
 
 	constructor() {
-		this.w.reserve(OF_LENGTH + LENGTHS.length);
+		this.w.reserve(LISTS);
 	}
 
 	numbers(place: number, v: number[]): void {
@@ -305,50 +271,48 @@ interface Source {
 	known: Known;
 }
 
-/** learn counts how each verb is used in some of the examples. */
+/** learn counts how each verb is used in some of the examples, and makes sentences to fill of them. */
 export function learn({ dict, ex, parts, known }: Source) {
-	const [lexis, all] = [new Lexis(new Index(dict), known), new Examples(ex)];
-	return (i: number): Map<string, Use> => {
+	const [lexis, all] = [new Lexis(indexOf(dict), known), new Examples(ex)];
+	return (i: number): [Map<string, Use>, Made[]] => {
 		const uses = new Map<string, Use>();
+		const out: Made[] = [];
 		for (const x of all.all(...parts[i])) {
-			const t = lexis.tokens(plain(x.text));
-			if (!t) continue;
-			for (const a of (clauses(t) ?? []).flatMap((c) => (c.isUnsure || c.isUnsuited ? [] : c.acts))) {
+			const text = plain(x.text);
+			const t = lexis.tokens(text);
+			const found = t && clauses(t);
+			if (!found) continue;
+			for (const a of found.flatMap((c) => (c.isUnsure || c.isUnsuited ? [] : c.acts))) {
 				const { lemma } = t[a.at];
 				let u = uses.get(lemma);
 				if (!u) uses.set(lemma, (u = noUse()));
 				u.n++;
 				for (let b = 0; b < TAKES; b++) if ((a.takes >> b) & 1) u.has[b]++;
 			}
+			if (![WIKIPEDIA, TATOEBA, PARLIAMENT].includes(kindOf(x)) || !isWhole(text, 12, 140)) continue;
+			const made = make(t, found, text);
+			if (made) out.push(made);
 		}
-		return uses;
+		return [uses, out];
 	};
 }
 
-/** fill makes sentences to fill of some of the examples. */
-export function fill({ dict, ex, parts, known, takes }: Source & { takes: Map<string, number> }) {
-	const [lexis, all] = [new Lexis(new Index(dict), known), new Examples(ex)];
-	return (i: number): Made[] =>
-		[...all.all(...parts[i])].flatMap((x) => {
-			if (![WIKIPEDIA, TATOEBA, PARLIAMENT].includes(kindOf(x))) return [];
-			const text = plain(x.text);
-			return (isWhole(text, 12, 140) && make(lexis, takes, text)) || [];
-		});
-}
-
-async function usesOf(source: Source): Promise<Map<string, Use>> {
+function joined(all: Map<string, Use>[]): Map<string, Use> {
 	const uses = new Map<string, Use>();
-	for (const [lemma, u] of (await each(import.meta.url, learn, source, source.parts.length)).flatMap((m) => [...m])) {
+	for (const [lemma, u] of all.flatMap((m) => [...m])) {
 		const all = uses.get(lemma) ?? noUse();
 		uses.set(lemma, { n: all.n + u.n, has: all.has.map((n, i) => n + u.has[i]) });
 	}
 	return uses;
 }
 
-/** sentences makes those to fill, in a mixed order and none twice. */
-async function sentences(source: Source, takes: Map<string, number>): Promise<Made[]> {
-	const made = (await each(import.meta.url, fill, { ...source, takes }, source.parts.length)).flat();
-	const by = new Map(made.map((m) => [mix(m.key), m]));
+/** usual gives the sentences where every verb is used as it often is, in a mixed order and none twice. */
+function usual(made: Made[], takes: Map<string, number>): Made[] {
+	const isUsual = ([lemma, has]: [string, number]) => {
+		const often = takes.get(lemma);
+		return often !== undefined && suits(often, has);
+	};
+	const by = new Map(made.filter((m) => m.acts.every(isUsual)).map((m) => [mix(m.key), m]));
 	return [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map((x) => x[1]);
 }
 
@@ -356,14 +320,14 @@ async function sentences(source: Source, takes: Map<string, number>): Promise<Ma
 function classes(out: Lists, entries: Entry[], names: Map<string, string[]>): void {
 	ENTRIES.forEach((pos, c) => {
 		const of = (isKnown: boolean) => entries.filter((e) => e.pos & pos && e.n >= KNOWN === isKnown).map((e) => e.id);
-		out.numbers(2 * c, of(true));
-		out.numbers(2 * c + 1, of(false));
+		out.numbers(known(c), of(true));
+		out.numbers(rare(c), of(false));
 	});
 	NAMES.forEach((name, i) => {
 		const all = names.get(name)!;
-		const known = name === "kunta" ? all.length : KNOWN_NAMES;
-		out.strings(2 * (ENTRIES.length + i), all.slice(0, known));
-		out.strings(2 * (ENTRIES.length + i) + 1, all.slice(known));
+		const most = name === "kunta" ? all.length : KNOWN_NAMES;
+		out.strings(known(OF_ENTRIES + i), all.slice(0, most));
+		out.strings(rare(OF_ENTRIES + i), all.slice(most));
 	});
 }
 
@@ -389,14 +353,14 @@ export async function random(dict: Dict, ix: Index, ex: Examples, counts: Uint32
 	classes(out, entries, listed);
 
 	const first = ["mies", "nainen"].flatMap((c) => listed.get(c)!.slice(0, KNOWN_NAMES)).filter((n) => !n.includes("-"));
-	const names = first.flatMap((n) => [formsOf(ix, norm(n)) ?? []]).filter((v) => v.length);
+	const names = first.flatMap((n) => [formsOf(norm(n)) ?? []]).filter((v) => v.length);
 	const some = groups();
 	out.items(
-		FORMS_OF_NAMES,
+		P.NAMES,
 		names.map((f) => written((w) => w.strs(f))),
 	);
 	out.items(
-		GROUPS,
+		P.GROUPS,
 		some.map((g) => written((w) => w.nums(idsOf(ix, g)))),
 	);
 
@@ -407,14 +371,14 @@ export async function random(dict: Dict, ix: Index, ex: Examples, counts: Uint32
 	}
 	const known: Known = {
 		counts,
-		names: cased([...names, ...OTHER_NAMES.flatMap((n) => [formsOf(ix, n) ?? []])]),
+		names: cased([...names, ...OTHER_NAMES.flatMap((n) => [formsOf(n) ?? []])]),
 		groups: new Map(some.flatMap((g, i) => g.map((w) => [w, i]))),
 		proper: new Set([...seen].filter(([, [small, big]]) => big > small).map((x) => x[0])),
 	};
 	// "Italia" is a language too, but mostly a country.
 	const isNamed = (id: number) => {
 		const all = ix.allForms(id);
-		const forms = range(CASES).map((i) => seen.get(all.first(F.NOM_SG + i) ?? "") ?? [0, 0]);
+		const forms = range(0, CASES).map((i) => seen.get(all.first(F.NOM_SG + i) ?? "") ?? [0, 0]);
 		return sum(forms.map((n) => n[1])) * 2 > sum(forms.map((n) => n[0]));
 	};
 	const isFree = ({ id, lemma }: Entry) =>
@@ -424,29 +388,29 @@ export async function random(dict: Dict, ix: Index, ex: Examples, counts: Uint32
 		common(pos)
 			.filter(isFree)
 			.map((e) => e.id);
-	out.numbers(NOUNS, free(SUBST));
-	out.numbers(ADJECTIVES, free(ADJ));
+	out.numbers(P.NOUNS, free(SUBST));
+	out.numbers(P.ADJECTIVES, free(ADJ));
 	out.strings(
-		MANNERS,
+		P.MANNERS,
 		common(ADV)
 			.map((e) => e.lemma)
 			.filter(isManner),
 	);
 
-	const source = { dict, ex: ex.bare, parts, known };
-	const uses = await usesOf(source);
+	const learnt = await each(import.meta.url, learn, { dict, ex: ex.bare, parts, known }, parts.length);
+	const uses = joined(learnt.map((x) => x[0]));
 	const verbs = common(VERB).filter((e) => (uses.get(e.lemma)?.n ?? 0) >= USES);
 	const takes = new Map(verbs.map((e) => [e.lemma, takesOf(uses.get(e.lemma)!)]));
 	out.numbers(
-		VERBS,
+		P.VERBS,
 		verbs.map((e) => e.id),
 	);
-	out.numbers(VERB_TAKES, [...takes.values()]);
-	const made = await sentences(source, takes);
-	LENGTHS.forEach(([least, most], i) => {
+	out.numbers(P.TAKES, [...takes.values()]);
+	const made = usual(learnt.flatMap((x) => x[1]), takes);
+	SIZES.forEach(([least, most], i) => {
 		const fit = made.filter((m) => m.words >= least && m.words <= most).slice(0, SENTENCES);
 		out.items(
-			OF_LENGTH + i,
+			P.SENTENCES + i,
 			fit.map((m) => m.body),
 		);
 	});

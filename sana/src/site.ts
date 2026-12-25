@@ -1,36 +1,33 @@
 /** Exports what the workers read: the site's pages and files, and the engine's data. */
 
 import fs from "node:fs";
-import { dirname } from "node:path";
-import { crc32, gzipSync } from "node:zlib";
-import { Wasm, type Data } from "../../cloudflare/engine/wasm.ts";
+import { basename, dirname } from "node:path";
+import { crc32 } from "node:zlib";
+import { handle } from "../../engine/src/answer.ts";
+import { App, PAGED, type Manifest } from "../../engine/src/app.ts";
+import { BLOCK } from "../../engine/src/blob.ts";
 import { browse } from "./browse.ts";
 import { each } from "./each.ts";
-import { DICT, Index, KOTUS, openDict } from "./engine.ts";
+import { DICT, indexOf, type Index, KOTUS, openDict } from "./engine.ts";
 import { Etym } from "./etym.ts";
 import { Examples } from "./examples.ts";
-import { Digest, HERE, fnv, read, share, written, type Shared } from "./files.ts";
+import { Digest, HERE, read, share, written, type Shared } from "./files.ts";
 import { days } from "./game/index.ts";
 import { count, pools } from "./game/pools.ts";
 import { slots } from "./numbers.ts";
-import { esc, spaced, word } from "./out.ts";
+import { esc, spaced, word } from "../../engine/src/out.ts";
 import { Book, type Sources } from "./page.ts";
 import { random } from "./random/index.ts";
 import { Rhymes } from "./rhymes.ts";
 import { Senses, firsts } from "./senses.ts";
 import { lists, modern, stats, type Modern } from "./stats.ts";
-import { lines, norm, order, sum } from "./text.ts";
+import { hash, lines, norm, order, sum } from "./text.ts";
 import { cut, words } from "./words.ts";
 
 const PACKS = 16_384;
 const PER_SITEMAP = 50_000;
 /** PART is the most the engine loads of a file at once. */
 const PART = 1 << 20;
-/** BLOCK is how much it loads of the files that it reads in blocks, as in engine/src/blob.rs. */
-const BLOCK = 1 << 16;
-/** FILES are those that the engine keeps in memory, and PAGED the rest, as in engine/src/lib.rs. */
-const FILES = [...DICT, "first.bin", "words.bin", "pages.bin", "examples.hot", "browse.hot", "random.bin"];
-const PAGED = ["examples.bin", "browse.bin"];
 /** HOST is where the site is, for what must have a whole address. */
 const HOST = "https://s.aapelix.dev";
 const HEADERS = `/a/*
@@ -39,34 +36,24 @@ const HEADERS = `/a/*
   Cache-Control: public, max-age=86400
 `;
 
-/** BUNDLES are the styles and scripts, each joined from files in web/. */
-const BUNDLES: Record<string, string> = {
-	"site.css": "site",
-	"site.js": "base toggle streak mine track",
-	"home.js": "toggle streak track",
-	"account.css": "account",
-	"browse.css": "browse",
-	"funny.css": "write funny",
-	"funny.js": "write funny",
-	"manual.css": "write manual",
-	"manual.js": "write manual",
-	"translate.css": "write translate",
-	"translate.js": "write ai translate",
-	"spell.css": "write manual spell",
-	"spell.js": "write spell",
-	"speller.js": "speller",
-	"game.css": "game",
-	"game.js": "game",
-	"omat.css": "omat",
-	"omat.js": "omat",
-	"random.css": "write words random",
-	"random.js": "random",
-	"word.js": "word link",
-	"words.css": "words",
-	"words.js": "words",
-	"stats.css": "write stats",
-	"stats.js": "write stats",
+/** STYLES are each joined from files in web/css/. */
+const STYLES: Record<string, string> = {
+	site: "site",
+	account: "account",
+	browse: "browse",
+	funny: "write funny",
+	manual: "write manual",
+	translate: "write translate",
+	spell: "write manual spell",
+	game: "game",
+	omat: "omat",
+	random: "write words random",
+	words: "words",
+	stats: "write stats",
 };
+
+/** SCRIPTS are each bundled from the file of the same name in web/ts/. */
+const SCRIPTS = "theme site home funny manual translate spell speller game omat random word words stats".split(" ");
 
 /** Saved is a file that was written: its name, digest and size. */
 type Saved = [string, string, number];
@@ -115,16 +102,22 @@ function asset(name: string, body: Uint8Array): Asset {
 	return { name, path: `/a/${crc32(body).toString(16).padStart(8, "0")}/${name}`, body };
 }
 
-function assets(): Asset[] {
+/** scripts bundles the scripts of the pages. */
+async function scripts(): Promise<Asset[]> {
+	const entrypoints = SCRIPTS.map((name) => `${HERE}/web/ts/${name}.ts`);
+	const { outputs } = await Bun.build({ entrypoints, target: "browser", minify: true });
+	return Promise.all(outputs.map(async (o) => asset(basename(o.path), new Uint8Array(await o.arrayBuffer()))));
+}
+
+async function assets(): Promise<Asset[]> {
 	const web = `${HERE}/web`;
 	const out = ["img", "font"].flatMap((dir) => fs.readdirSync(`${web}/${dir}`).map((f) => asset(f, fs.readFileSync(`${web}/${dir}/${f}`))));
 	const font = out.find((a) => a.name.endsWith(".woff2"))!;
-	for (const [name, parts] of Object.entries(BUNDLES)) {
-		const kind = name.slice(name.lastIndexOf(".") + 1);
-		const body = parts.split(" ").map((part) => fs.readFileSync(`${web}/${kind}/${part}.${kind}`, "utf8"));
-		out.push(asset(name, Buffer.from(body.join("").replaceAll(font.name, font.path))));
+	for (const [name, parts] of Object.entries(STYLES)) {
+		const body = parts.split(" ").map((part) => fs.readFileSync(`${web}/css/${part}.css`, "utf8"));
+		out.push(asset(`${name}.css`, Buffer.from(body.join("").replaceAll(font.name, font.path))));
 	}
-	return out;
+	return [...out, ...(await scripts())];
 }
 
 const template = (name: string) => fs.readFileSync(`${HERE}/pages/${name}.html`, "utf8");
@@ -159,13 +152,15 @@ interface Meta {
 
 /** Pages writes whole pages from the templates in pages/. */
 class Pages {
-	readonly assets = assets();
+	readonly assets: Asset[];
 	private base: string;
 	private bar: string;
 	private foot: string;
 
-	constructor() {
-		const theme = fs.readFileSync(`${HERE}/web/js/theme.js`, "utf8");
+	constructor(all: Asset[]) {
+		const isTheme = (a: Asset) => a.name === "theme.js";
+		const theme = new TextDecoder().decode(all.find(isTheme)!.body);
+		this.assets = all.filter((a) => !isTheme(a));
 		this.base = this.linked(fill(joined(template("base")), { theme }));
 		this.bar = this.linked(joined(template("bar")));
 		this.foot = joined(template("foot"));
@@ -226,7 +221,7 @@ class Pages {
 		return this.whole({ ...m, isHome: name === "etusivu" }, fill(this.linked(joined(body)), slots));
 	}
 
-	/** engine lays out pages.bin, for engine::pages to read. */
+	/** engine lays out pages.bin. */
 	engine(): Buffer {
 		const GAP = "\0";
 		const search: Meta = { title: "Haku – aaropus", robots: "noindex", hasFocus: true };
@@ -270,7 +265,7 @@ function wordShell(p: Pages): Shell {
 	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js" }, main));
 }
 
-const gzip = (b: Uint8Array | string) => gzipSync(b, { level: 9 });
+const gzip = (b: Uint8Array<ArrayBuffer> | string) => Buffer.from(Bun.gzipSync(b, { library: "libdeflate" }).buffer);
 
 /** pack writes what differs in the page of each word, in packs of words whose keys have the same shard. */
 export function pack({ sources, dir, shards }: { sources: Sources; dir: string; shards: string[][] }) {
@@ -294,7 +289,7 @@ export function pack({ sources, dir, shards }: { sources: Sources; dir: string; 
 async function packs(site: Out, ix: Index, sources: Sources): Promise<void> {
 	const shards: string[][] = Array.from({ length: PACKS }, () => []);
 	const keys = new Set(Array.from(ix.all(), ([, r]) => norm(r.lemma)));
-	for (const key of keys) shards[fnv(key) % PACKS].push(key);
+	for (const key of keys) shards[hash(key) % PACKS].push(key);
 	site.saved.push(...(await each(import.meta.url, pack, { sources, dir: site.dir, shards }, PACKS)));
 	console.log(`${keys.size} words`);
 }
@@ -341,17 +336,12 @@ function engine(out: Out, files: Record<string, Uint8Array>): void {
 }
 
 /** answered asks the engine for a page. */
-function answered(dist: string, data: Data, path: string): Uint8Array {
-	const file = (name: string) => Uint8Array.from(fs.readFileSync(`${dist}/engine/${name}`)).buffer;
-	const wasm = new Wasm(new WebAssembly.Module(fs.readFileSync(`${dist}/engine.wasm`)), data, file);
-	for (const { name, at } of wasm.parts()) wasm.put(at, file(name));
-	wasm.start();
-	const answer = wasm.handle("GET", path);
-	if (answer.missing) throw new Error("a block is missing");
-	return answer.body;
+async function answered(dist: string, data: Manifest, path: string): Promise<string> {
+	const app = await App.open(data, (name) => new Uint8Array(fs.readFileSync(`${dist}/engine/${name}`)).buffer);
+	return (await handle(app, "GET", path)).text();
 }
 
-/** speller packs what the proofreader runs on in the browser, as engine/src/spell.rs reads it. */
+/** speller packs what the proofreader runs on in the browser. */
 function speller([entries, postings, forms]: Uint8Array[], words: Buffer): Buffer {
 	// It needs no more than the first parts of words.bin.
 	const files = [entries, postings, forms, words.subarray(0, words.readUInt32LE(4 * 2))];
@@ -361,7 +351,7 @@ function speller([entries, postings, forms]: Uint8Array[], words: Buffer): Buffe
 /** browseAlone lays out browse.bin in a thread of its own, as most of the work can't be shared. */
 export function browseAlone({ dict, senses, ex }: Pick<Sources, "dict" | "senses" | "ex">) {
 	return async (): Promise<[Shared, number]> => {
-		const [b, hot] = await browse(new Index(dict), new Senses(senses), new Examples(ex));
+		const [b, hot] = await browse(indexOf(dict), new Senses(senses), new Examples(ex));
 		return [share(b), hot];
 	};
 }
@@ -373,10 +363,10 @@ const PLAIN = [
 
 export async function exportSite(data: string, dist: string): Promise<void> {
 	const dict = openDict(data);
-	const ix = new Index(dict);
+	const ix = indexOf(dict);
 	const senses = Senses.open(data);
 	const ex = Examples.read(read(`${data}/examples.jsonl`));
-	const pages = new Pages();
+	const pages = new Pages(await assets());
 	const defs = firsts(senses);
 	const [examples, examplesHot] = ex.write();
 	const browsing = each(import.meta.url, browseAlone, { dict, senses: senses.file, ex: ex.rows }, 1);
@@ -401,13 +391,12 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	};
 	const spell = speller(Object.values(files), said);
 	pages.add("spell.bin", spell);
-	pages.add("engine.wasm", fs.readFileSync(`${dist}/engine.wasm`));
 
 	for (const old of ["engine", "site/_"]) fs.rmSync(`${dist}/${old}`, { recursive: true, force: true });
 	const engineOut = new Out(`${dist}/engine`);
 	engine(engineOut, files);
 	const sizes = Object.fromEntries(Object.entries(files).map(([name, b]) => [name, b.length]));
-	const known = { files: engineOut.manifest(""), hot: FILES, part: PART, sizes };
+	const known = { files: engineOut.manifest(""), part: PART, sizes };
 
 	const site = new Out(`${dist}/site`);
 	const page = (name: string, body: Uint8Array | string) => site.write(`_/page/${name}`, body);
@@ -415,7 +404,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	for (const name of PLAIN) page(name, pages.page(name, all));
 	page("tilastot", pages.page("tilastot", slots(numbers)));
 	page("sanat", wordPage(site, pages, today));
-	page("esimerkit", answered(dist, { ...known, version: "" }, "/esimerkit"));
+	page("esimerkit", await answered(dist, { ...known, version: "" }, "/esimerkit"));
 	sitemaps(site, ix, senses);
 	for (const a of pages.assets) site.write(a.path.slice(1), a.body);
 	site.write("logo.png", pages.assets.find((a) => a.name === "logo.png")!.body);
@@ -428,7 +417,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 
 	const shells = { account: account(pages), missing: pages.page("puuttuu"), word: wordShell(pages) };
 	const served = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };
-	// The addresses change with the files, engine.wasm too.
+	// The addresses change with the files.
 	const paths = pages.assets.map((a) => a.path);
 	const version = new Digest().add(Buffer.from(JSON.stringify([known, served, paths]))).hex;
 	fs.writeFileSync(`${dist}/data.json`, JSON.stringify({ ...known, version }));

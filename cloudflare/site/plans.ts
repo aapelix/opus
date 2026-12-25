@@ -1,7 +1,7 @@
 import type { User } from "./account.ts";
 import type { Env } from "./env.ts";
 
-// The daily AI allowance, shared by every AI tool (see ai.js) and counted in
+// The daily AI allowance, shared by every AI tool (see sana/web/ts/ai.ts) and counted in
 // neurons, what Workers AI bills by. A signed-in user has FREE or PLUS
 // neurons a day; the account page and the terms say PLUS is three times FREE.
 // Used up every day, PLUS costs about 1.20 € a month with VAT, which is about
@@ -18,7 +18,7 @@ export const PLUS = 3000;
 export const LIVE = ["active", "trialing", "past_due"];
 export const GRACE = 3 * 86_400_000;
 
-// The lists a user keeps of words, as sana/web/js/mine.js keeps them
+// The lists a user keeps of words, as sana/web/ts/mine.ts keeps them
 // in the browser: how many words each keeps, and how long a removal is
 // remembered.
 export type Kind = "saved" | "history";

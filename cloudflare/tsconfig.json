@@ -1,18 +1,9 @@
 {
+	"extends": "../tsconfig.json",
 	"compilerOptions": {
-		"target": "esnext",
-		"module": "esnext",
-		"moduleResolution": "bundler",
 		"lib": ["esnext"],
 		"types": ["@cloudflare/workers-types"],
-		"strict": true,
-		"noEmit": true,
-		"noUnusedLocals": true,
-		"noUnusedParameters": true,
-		"allowImportingTsExtensions": true,
-		"verbatimModuleSyntax": true,
-		"erasableSyntaxOnly": true,
 		"resolveJsonModule": false
 	},
-	"include": ["**/*.ts"]
+	"include": ["**/*.ts", "../engine/txt.d.ts"]
 }

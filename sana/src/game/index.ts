@@ -1,43 +1,15 @@
-/** Makes Pähkinä: a small game for each day. sana/web/js/game.js plays them. */
+/** Makes Pähkinä: a small game for each day. sana/web/ts/game.ts plays them. */
 
 import { BOOK, LAW, PARLIAMENT, PROVERB, WIKIPEDIA, plain } from "../browse.ts";
 import { each } from "../each.ts";
-import { ADJ, ADV, F, Index, SUBST, VERB, type Dict } from "../engine.ts";
+import { ADJ, ADV, F, indexOf, type Index, SUBST, VERB, type Dict } from "../engine.ts";
 import { bytes, lowerFirst, matchCase, norm, order, range, runes, take, tokens, unique } from "../text.ts";
 import { cut } from "../words.ts";
 import { CYCLES, deal, draw, isGrim, mix, shuffled, sortBy, type Day } from "./draw.ts";
+import type { Game, Round } from "./game.ts";
 import { PARTS, Pools, letterSet, type Compound, type Quote, type Saying, type Word } from "./pools.ts";
 
 const OPEN = SUBST | ADJ | VERB | ADV;
-
-/** Game is what the page needs for one day. */
-interface Game {
-	/** way is how it is played: "rounds", "guess" or "hive". */
-	way: string;
-	title: string;
-	help: string;
-	rounds: Round[];
-	/** word is what to guess, or the letters of a hive, the middle one first. */
-	word: string;
-	/** words are those of a hive that most know, and rare the others. */
-	words: string[];
-	rare: string[];
-}
-
-/** Round asks for one thing: to pick one of the options, to put the tiles in order, or else to write. */
-interface Round {
-	ask: string;
-	note: string;
-	options: string[];
-	tiles: string[];
-	/** answers are all right, and the first is the one to show. */
-	answers: string[];
-	/** source and url tell where a text is from, once the round is over. */
-	source: string;
-	url: string;
-	/** lemma is a word to look up once the round is over. */
-	lemma: string;
-}
 
 const GAME = ["way", "title", "help", "rounds", "word", "words", "rare"] as const;
 const ROUND = ["ask", "note", "options", "tiles", "answers", "source", "url", "lemma"] as const;
@@ -166,7 +138,7 @@ function sources(p: Pools, _: Index, day: Day): Partial<Game> {
 		const others = rest.slice(0, 3).map((k) => nameOf(of(k, seed + 1n)));
 		return { source: q.source, url: q.url, ...choice(q.text, nameOf(q), others, seed) };
 	};
-	return played(range(5).map(round));
+	return played(range(0, 5).map(round));
 }
 
 function potentials(p: Pools, _: Index, day: Day): Partial<Game> {
@@ -390,8 +362,8 @@ function gaps(p: Pools, ix: Index, day: Day): Partial<Game> {
 /** turns gives the mode of each day. Each cycle has every mode once, and none comes twice in a row. */
 export function turns(): number[] {
 	const out: number[] = [];
-	for (const c of range(CYCLES)) {
-		const modes = sortBy(range(MODES.length), (m) => mix(mix(c + 1) + BigInt(m)));
+	for (const c of range(0, CYCLES)) {
+		const modes = sortBy(range(0, MODES.length), (m) => mix(mix(c + 1) + BigInt(m)));
 		if (out[out.length - 1] === modes[0]) [modes[0], modes[1]] = [modes[1], modes[0]];
 		out.push(...modes);
 	}
@@ -400,7 +372,7 @@ export function turns(): number[] {
 
 /** play makes the game of a day. */
 export function play({ dict, lists }: { dict: Dict; lists: Pools["lists"] }) {
-	const [ix, pools, modes] = [new Index(dict), new Pools(lists), turns()];
+	const [ix, pools, modes] = [indexOf(dict), new Pools(lists), turns()];
 	return (i: number): string => {
 		const mode = modes[i];
 		const [title, help, make] = MODES[mode];

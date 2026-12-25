@@ -86,55 +86,7 @@ export function digest(s: string): number {
 	return (hi >>> 0) * 2 ** 21 + (lo >>> 11);
 }
 
-/** fnv is FNV-1a in 32 bits. */
-export function fnv(s: string): number {
-	const b = utf8(s);
-	let h = 0x811c9dc5;
-	for (let i = 0; i < b.length; i++) h = Math.imul(h ^ b[i], 0x01000193);
-	return h >>> 0;
-}
-
-/** Reader reads what Writer writes. */
-export class Reader {
-	b: Buffer;
-	at: number;
-
-	constructor(b: Buffer, at = 0) {
-		this.b = b;
-		this.at = at;
-	}
-
-	num(): number {
-		let n = 0;
-		for (let size = 1; ; size *= 128) {
-			const x = this.b[this.at++];
-			n += (x & 0x7f) * size;
-			if (x < 0x80) return n;
-		}
-	}
-
-	str(): string {
-		const n = this.num();
-		return this.b.toString("utf8", this.at, (this.at += n));
-	}
-
-	list<T>(f: () => T): T[] {
-		const n = this.num();
-		const out: T[] = [];
-		for (let i = 0; i < n; i++) out.push(f());
-		return out;
-	}
-
-	nums(): number[] {
-		return this.list(() => this.num());
-	}
-
-	strs(): string[] {
-		return this.list(() => this.str());
-	}
-}
-
-/** Writer lays out a file for engine::data to read. */
+/** Writer lays out a file for engine/src/data.ts to read. */
 export class Writer {
 	b = Buffer.alloc(1 << 8);
 	at = 0;

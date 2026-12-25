@@ -2,7 +2,7 @@
 
 import { BOOK, LAW, PARLIAMENT, PROVERB, TATOEBA, WIKIPEDIA, kindOf, plain } from "./browse.ts";
 import { each, spans, type Span } from "./each.ts";
-import { WIKT, type Index } from "./engine.ts";
+import { WIKT, syllables, type Index } from "./engine.ts";
 import { Examples, type Ex, type Rows } from "./examples.ts";
 import { digest } from "./files.ts";
 import { add, bytes, first, group, lowerAll, norm, order, pieces, runes, sorted } from "./text.ts";
@@ -253,7 +253,7 @@ export function modern(ix: Index): Modern[] {
 	}
 	return sorted(all).map(([key, pos]) => {
 		const word = key.slice(key.indexOf("\0") + 1);
-		return { word, pos, syllables: ix.syllables(word).length };
+		return { word, pos, syllables: syllables(word).length };
 	});
 }
 

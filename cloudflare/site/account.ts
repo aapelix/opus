@@ -171,7 +171,7 @@ export class Accounts extends DurableObject<Env> {
 	}
 
 	// own merges the words a browser marked into a user's lists, as merge does
-	// in sana/web/js/mine.js: the later mark of a word wins, and a
+	// in sana/web/ts/mine.ts: the later mark of a word wins, and a
 	// removal wins a tie. Each mark that changes gets the user's next seq, so
 	// the browser gets back the marks newer than the seq it saw last.
 	own(user: string, sent: Marks) {

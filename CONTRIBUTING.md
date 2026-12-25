@@ -29,9 +29,9 @@ docs: add style guide
 - A comment says why, or what a function does, starting with its name.
 - Delete dead code; don't comment it out.
 - No new dependency unless it clearly earns its place.
-- Rust: `cargo fmt`, run `make check` and `make test` before pushing.
-- JS and TS: tabs, double quotes, semicolons, ES modules. The workers and the
-  build tool `sana` are TS, which needs Node 22.18 or newer to run.
+- TypeScript everywhere, run and bundled by [Bun](https://bun.sh) 1.4 or newer:
+  tabs, double quotes, semicolons, ES modules.
+- Run `make check` and `make test` before pushing.
 - `make run` starts the site. `make live` tests it. If the engine should answer
   otherwise now, run `make answers`.
 

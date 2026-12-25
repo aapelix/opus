@@ -1,6 +1,6 @@
 /** Fills in the page of statistics. */
 
-import { esc, link, spaced } from "./out.ts";
+import { esc, link, spaced } from "../../engine/src/out.ts";
 import { isVowel, type Counts, type Stats } from "./stats.ts";
 import { sum } from "./text.ts";
 

@@ -1,7 +1,7 @@
 /** Finds the words that are written with a capital, for the proofreader. */
 
 import { each, spans, type Span } from "./each.ts";
-import { WIKT, isVerb, spec, type Index, type Rec, type Spec } from "./engine.ts";
+import { WIKT, isVerb, plainForms, spec, type Index, type Rec, type Spec } from "./engine.ts";
 import { Examples, type Rows } from "./examples.ts";
 import { digest, text } from "./files.ts";
 import { lines, norm, order, runes, spaced, startsUpper, words } from "./text.ts";
@@ -101,8 +101,7 @@ function formsOf(ix: Index, name: string): string[] {
 		[cut, how] = [i, typed];
 		break;
 	}
-	return ix
-		.plainForms(name.slice(cut), how)
+	return plainForms(name.slice(cut), how)
 		.all()
 		.map((x) => name.slice(0, cut) + x);
 }

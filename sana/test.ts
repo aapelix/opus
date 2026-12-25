@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import { test } from "node:test";
+import { suits } from "../engine/src/random.ts";
 import { dateOf } from "./src/browse.ts";
-import { Index, openDict } from "./src/engine.ts";
+import { indexOf, openDict, type Index } from "./src/engine.ts";
 import type { Origin } from "./src/etym.ts";
 import { CYCLES, shuffled } from "./src/game/draw.ts";
 import { turns } from "./src/game/index.ts";
@@ -11,26 +12,26 @@ import { doubt, potential } from "./src/game/potential.ts";
 import { highlight, isName } from "./src/harvest/index.ts";
 import { build } from "./src/lexicon.ts";
 import { sections } from "./src/names.ts";
-import { KNOWN_NAMES, NAMES, groups, noUse, suits, takesOf } from "./src/random/index.ts";
+import { KNOWN_NAMES, NAMES, groups, noUse, takesOf } from "./src/random/index.ts";
 import { ALONE, PARTIAL, SUBJECT } from "./src/random/parse.ts";
 import { Rhymes } from "./src/rhymes.ts";
 import { key, wikt } from "./src/senses.ts";
 import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
 import { found, isCut, marked, others, steps, yearOf } from "./src/timeline.ts";
 
-/** indexOf builds the index of some words, each with its class and type. */
-async function indexOf(words: string): Promise<Index> {
+/** indexed builds the index of some words, each with its class and type. */
+async function indexed(words: string): Promise<Index> {
 	const dir = fs.mkdtempSync(`${os.tmpdir()}/sana-`);
 	const rows = words.trim().split("\n").map((l) => l.trim().split(" "));
 	fs.writeFileSync(`${dir}/words.tsv`, rows.map(([lemma, pos, type, extra = ""]) => [lemma, "", pos, type, extra].join("\t")).join("\n"));
 	await build([`${dir}/words.tsv`], dir);
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	fs.rmSync(dir, { recursive: true });
 	return ix;
 }
 
 test("compounds are taken apart", async () => {
-	const ix = await indexOf(`
+	const ix = await indexed(`
 		talvi substantiivi 7
 		sota substantiivi 10*F
 		isotaa verbi 53
@@ -72,7 +73,7 @@ test("compounds are taken apart", async () => {
 });
 
 test("the potential mood", async () => {
-	const ix = await indexOf(`
+	const ix = await indexed(`
 		saattaa verbi 56*C
 		taitaa verbi 54*F
 		olla verbi 67

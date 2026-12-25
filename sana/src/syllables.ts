@@ -1,6 +1,6 @@
 /** Cuts the words of the dictionary into syllables. */
 
-import { ABBR, type Index } from "./engine.ts";
+import { ABBR, syllables as syllablesOf, type Index } from "./engine.ts";
 import { norm, runes, take, unique } from "./text.ts";
 
 /** Syllables are those of a word, and head is how many of them its last part has. */
@@ -48,6 +48,6 @@ export function of(ix: Index, id: number): Syllables | undefined {
 	const cuts = word === r.lemma ? seams(ix, word, id) : [];
 	for (const m of word.matchAll(/[- ]/g)) cuts.push(m.index + 1);
 	const all = inOrder([0, ...cuts, word.length]);
-	const parts = all.slice(1).map((to, i) => ix.syllables(word.slice(all[i], to)));
+	const parts = all.slice(1).map((to, i) => syllablesOf(word.slice(all[i], to)));
 	return { parts: parts.flat(), head: parts[parts.length - 1]?.length ?? 0 };
 }

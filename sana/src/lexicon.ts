@@ -4,12 +4,14 @@
  */
 
 import fs from "node:fs";
+import { Reader } from "../../engine/src/data.ts";
 import { each, spans, type Span } from "./each.ts";
 import {
-	ABBR, ADJ, ADV, CONJ, Engine, F, GRADE_MAY_STAY, INTERJ, Index, KOTUS, NEG, NUM, PLURAL_ONLY, POSTP, PREP, PRON, SUBST, VERB, openDict,
-	spec, type Entry as Inflected, type Spec,
+	ABBR, ADJ, ADV, CONJ, F, GRADE_MAY_STAY, INTERJ, KOTUS, NEG, NUM, PLURAL_ONLY, POSTP, PREP, PRON, SUBST, VERB, comparative, compare,
+	entryForms, fullForms, harmony, indexOf, isBack, negations, openDict, plainForms, spec, superlative, type Entry as Inflected, type Spec,
 } from "./engine.ts";
-import { Reader, Writer, digest, share, write, type Shared } from "./files.ts";
+import { build as transducer } from "./fst.ts";
+import { Writer, digest, share, write, type Shared } from "./files.ts";
 import { bytes, distinct, group, lines, norm, order, partition, pieces, runes, sorted, sum, trim } from "./text.ts";
 
 interface Entry {
@@ -174,7 +176,6 @@ function* cuts(w: string, least: number): Generator<[number, string, string]> {
 
 /** Words is what compounds are taken apart with. */
 class Words {
-	readonly engine = new Engine();
 	/** The words of Kotus with a type of their own, those of the others, and the plurals of the first, which "eduskuntavaalit" ends in. */
 	private kotus: Typed = new Map();
 	private extra: Typed = new Map();
@@ -193,7 +194,7 @@ class Words {
 			const { tn } = specs[0];
 			if (tn !== 0 && tn !== COMPOUND && tn !== AGREEING && tn < 99 && runes(lemma) > 1) {
 				group(source === KOTUS ? this.kotus : this.extra, lemma, e);
-				const plural = source === KOTUS && tn < 50 ? this.engine.plainForms(lemma, specs[0]).first(F.NOM_PL) : undefined;
+				const plural = source === KOTUS && tn < 50 ? plainForms(lemma, specs[0]).first(F.NOM_PL) : undefined;
 				if (plural !== undefined) group(this.plurals, plural, e);
 			}
 			if (source === KOTUS && e.pos !== VERB && e.pos !== INTERJ) this.first.add(norm(lemma).replace(/-+$/, ""));
@@ -280,9 +281,9 @@ class Words {
 	 */
 	end(e: Entry): Row | undefined {
 		const { tn } = e.specs[0];
-		if (e.source === KOTUS || tn < 1 || tn >= 50 || !this.engine.isBack(e.lemma)) return;
+		if (e.source === KOTUS || tn < 1 || tn >= 50 || !isBack(e.lemma)) return;
 		const found = this.strict(e);
-		return found && found.specs[0].tn === tn && !this.engine.harmony(e.lemma.slice(found.cut)) ? found : undefined;
+		return found && found.specs[0].tn === tn && !harmony(e.lemma.slice(found.cut)) ? found : undefined;
 	}
 }
 
@@ -304,7 +305,6 @@ type Resolved = Row & { isCompound?: boolean };
 /** inflector gives how entries inflect, and then their forms. */
 function inflector({ entries, known }: Source) {
 	const words = new Words(entries, known);
-	const { engine } = words;
 	const lemmas = new Set(entries.map((e) => norm(e.lemma)));
 	const isOwn = (f: string) => lemmas.has(norm(f));
 
@@ -319,13 +319,13 @@ function inflector({ entries, known }: Source) {
 	const formsOf = ({ lemma, pos }: Entry, r: Row): string[] => {
 		if (isPrefix(lemma)) return [];
 		const whole = { lemma, ...r };
-		const out = [lemma, ...(r.front.tn ? engine.entryForms(whole) : engine.fullForms(whole)).all()];
-		if (pos & NEG) out.push(...engine.negations(lemma));
-		const c = pos & ADJ || lemma === "usea" ? engine.comparison(whole) : undefined;
+		const out = [lemma, ...(r.front.tn ? entryForms(whole) : fullForms(whole)).all()];
+		if (pos & NEG) out.push(...negations(lemma));
+		const c = pos & ADJ || lemma === "usea" ? compare(entryForms(whole), whole) : undefined;
 		if (!c) return out;
 		const made = [
-			...c.better.filter((s) => !isOwn(s)).flatMap((s) => engine.comparative(s).texts),
-			...c.best.filter((s) => !isOwn(s)).flatMap((s) => engine.superlative(s).texts),
+			...c.better.filter((s) => !isOwn(s)).flatMap((s) => comparative(s).texts),
+			...c.best.filter((s) => !isOwn(s)).flatMap((s) => superlative(s).texts),
 			...[...c.adverb, ...c.more, ...c.most],
 		];
 		return [...out, ...made.filter((f) => !isOwn(f))];
@@ -372,7 +372,7 @@ export function ordered(lists: Shared[][]) {
 	return (i: number): [string[], number[][]] => {
 		const by = new Map<string, number[]>();
 		for (const part of lists) {
-			const r = new Reader(Buffer.from(part[i]));
+			const r = new Reader(new Uint8Array(part[i]));
 			while (r.at < r.b.length) group(by, r.str(), r.num());
 		}
 		const keys = sorted(by);
@@ -416,14 +416,14 @@ export async function build(files: string[], dir: string): Promise<void> {
 	fs.mkdirSync(dir, { recursive: true });
 	const lemmas = new Map<string, number>();
 	for (const [id, { lemma }] of entries.entries()) if (!isPrefix(lemma) && !lemmas.has(norm(lemma))) lemmas.set(norm(lemma), id);
-	write(`${dir}/lemmas.fst`, new Engine().transducer(sorted(lemmas)));
+	write(`${dir}/lemmas.fst`, transducer(sorted(lemmas)));
 	console.log(`${bad} odd fields, ${all.length - entries.length} extra words dropped as forms of Kotus words`);
 	await save(entries, known, dir);
 }
 
 /** inflect builds the index anew from its own entries, to go by changed tables. */
 export async function inflect(dir: string): Promise<void> {
-	const entries = Array.from(new Index(openDict(dir)).all(), ([, { lemma, pos, homonym, specs, labels, source, cut, front }]) => {
+	const entries = Array.from(indexOf(openDict(dir)).all(), ([, { lemma, pos, homonym, specs, labels, source, cut, front }]) => {
 		const own = cut > 0 ? alone(spec(front.tn ? AGREEING : COMPOUND)) : specs;
 		return mend({ lemma, pos, homonym, specs: own, labels, source });
 	});
@@ -435,7 +435,7 @@ async function save(entries: Entry[], known: Float64Array, dir: string): Promise
 	const postings = new Writer();
 	postings.bytes(Uint8Array.of(0));
 	let shared = 0;
-	write(`${dir}/forms.fst`, new Engine().transducer(places(forms, postings, () => shared++)));
+	write(`${dir}/forms.fst`, transducer(places(forms, postings, () => shared++)));
 	write(`${dir}/postings.bin`, postings.done());
 	write(`${dir}/entries.bin`, laidOut(entries, rows));
 	const [found, not] = [true, false].map((is) => rows.filter((r) => r.isCompound === is).length);

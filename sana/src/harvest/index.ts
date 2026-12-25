@@ -1,6 +1,6 @@
 /** Picks example sentences for each word, and the sense they use. */
 
-import { Index, isVerb, openDict } from "../engine.ts";
+import { indexOf, type Index, isVerb, openDict } from "../engine.ts";
 import { parsed, read, write } from "../files.ts";
 import { Senses, wikt, type Wikt } from "../senses.ts";
 import { group, isAlphanumeric, last, norm, order, runes, sorted, spaced, startsUpper, tokens, trim, words } from "../text.ts";
@@ -229,7 +229,7 @@ function pick(placed: Placed[], hasSenses: boolean): Placed[] {
 }
 
 export async function harvest(dir: string, inputs: string[], out: string): Promise<void> {
-	const ix = new Index(openDict(dir));
+	const ix = indexOf(openDict(dir));
 	const senses = Array.from(Senses.open(dir).all(), ([, ws]) => ws.map(wikt));
 	const [lemmas, grammar] = [new Lemmas(ix), new Grammar(ix)];
 	const { count, all, best } = readAll(ix, lemmas, grammar, inputs);

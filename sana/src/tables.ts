@@ -1,7 +1,9 @@
 /** The inflection tables of a word's page. */
 
-import { ADJ, CASES, F, NEG, SUBST, isVerb, type Comparison, type Engine, type Forms, type Rec } from "./engine.ts";
-import { strip, unique } from "./text.ts";
+import {
+	ADJ, CASES, F, NEG, SUBST, compare, entryForms, isAgreeing, isVerb, negations, withPossessive, type Comparison, type Forms, type Rec,
+} from "./engine.ts";
+import { range, strip, unique } from "./text.ts";
 
 type Cell = string[];
 type Row = [string, Cell[]];
@@ -109,9 +111,10 @@ function comparisonTable(lemma: string, c: Comparison): Table[] {
 	);
 }
 
-function possessiveTables(forms: Forms, possessives: Cell[][], both: boolean): Table[] {
+function possessiveTables(forms: Forms, both: boolean): Table[] {
 	const COLS = ["minun", "sinun", "hänen, heidän", "meidän", "teidän"];
-	const rows = possessives.map((cells, i): Row => [CASE_NAMES[i % CASES], cells]);
+	const owned = (tag: number, owner: string) => unique(forms.of(tag).flatMap((s) => withPossessive(forms, tag, s, owner) ?? []));
+	const rows = range(0, 2 * CASES).map((i): Row => [CASE_NAMES[i % CASES], OWNERS.map((o) => owned(F.NOM_SG + i, o))]);
 	rows.push(["komitatiivi", OWNERS.map((o) => comitative(forms, o, both))]);
 	return [...table("Yksikkö", COLS, rows.slice(0, CASES)), ...table("Monikko", COLS, rows.slice(CASES))];
 }
@@ -195,21 +198,21 @@ function verbTables(forms: Forms): Table[] {
 
 const alone = (tables: Table[]): Panel[] => tables.map((t) => ({ label: t.title, tables: [t] }));
 
-export function panels(engine: Engine, r: Rec): Panel[] {
+export function panels(r: Rec): Panel[] {
 	if (r.pos & NEG) {
-		const forms = engine.negations(r.lemma);
+		const forms = negations(r.lemma);
 		const rows = PERSONS.slice(0, forms.length).map((person, i): [string, Cell] => [person, [forms[i]]]);
 		return alone(one("Persoonamuodot", rows));
 	}
-	const forms = engine.entryForms(r);
+	const forms = entryForms(r);
 	if (forms.texts.length <= 1) return [];
 	if (isVerb(r)) return [...alone(verbTables(forms)), { label: "Kielteiset", tables: negativeTables(forms) }].filter((p) => p.tables.length);
-	const both = r.front.tn !== 0 || engine.isAgreeing(r.lemma);
-	const comparison = r.pos & ADJ ? engine.comparison(r) : undefined;
+	const both = r.front.tn !== 0 || isAgreeing(r.lemma);
+	const comparison = r.pos & ADJ ? compare(forms, r) : undefined;
 	const owned = !r.pos || r.pos & SUBST;
 	return [
 		{ label: "Sijamuodot", tables: nounTable(forms, both) },
 		{ label: "Vertailu", tables: comparison ? comparisonTable(r.lemma, comparison) : [] },
-		{ label: "Omistusmuodot", tables: owned ? possessiveTables(forms, engine.possessives(r), both) : [] },
+		{ label: "Omistusmuodot", tables: owned ? possessiveTables(forms, both) : [] },
 	].filter((p) => p.tables.length);
 }

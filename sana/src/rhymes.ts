@@ -1,8 +1,9 @@
 /** Finds the words that rhyme. */
 
 import { each, spans, type Span } from "./each.ts";
-import { Index, type Dict } from "./engine.ts";
+import { indexOf, type Dict } from "./engine.ts";
 import type { Examples } from "./examples.ts";
+import { share } from "./files.ts";
 import { of, type Syllables } from "./syllables.ts";
 import { group, norm } from "./text.ts";
 
@@ -33,6 +34,9 @@ function merged(a: number[] = [], b: number[] = []): number[] {
 	return a.length && b.length ? [...a, ...b].sort((x, y) => x - y) : a.length ? a : b;
 }
 
+/** shared puts numbers where every thread can read them. */
+const shared = (v: number[]) => new Int32Array(share(new Uint8Array(Int32Array.from(v).buffer)));
+
 const clean = (s: string) => norm(s).replace(/[-'’ ]/g, "");
 
 export class Rhymes {
@@ -61,7 +65,7 @@ export class Rhymes {
 	static async build(dict: Dict, ex: Examples): Promise<Rhymes> {
 		const seen = new Set<string>();
 		const ids: number[] = [];
-		const ix = new Index(dict);
+		const ix = indexOf(dict);
 		for (const [id, { lemma }] of ix.all()) {
 			if (/[-\u2010\u2011]$/.test(lemma) || lemma.includes(" ") || seen.has(norm(lemma))) continue;
 			seen.add(norm(lemma));
@@ -76,7 +80,8 @@ export class Rhymes {
 		const lemmas = out.lemmas.map(norm);
 		const parts = spans(lemmas.length);
 		out.tails = (await each(import.meta.url, tails, { dict, lemmas, parts }, parts.length)).flat();
-		return out;
+		const { syl, starts, heads, rare, rimes } = out;
+		return Object.assign(out, { syl: shared(syl), starts: shared(starts), heads: shared(heads), rare: shared(rare), rimes: shared(rimes) });
 	}
 
 	add(lemma: string, { parts, head }: Syllables, isRare: boolean): void {
@@ -149,9 +154,10 @@ export class Rhymes {
 		const take = (words: number[], fits: (n: number) => boolean) => {
 			for (const i of words) {
 				const n = rhyme(i);
+				if (!n || !fits(n)) continue;
 				const same = found.get(n) ?? [];
 				// A compound of another rhyme adds nothing.
-				if (!n || !fits(n) || same.length === MOST || this.tails[i].some((t) => rhyme(t) === n)) continue;
+				if (same.length === MOST || this.tails[i].some((t) => rhyme(t) === n)) continue;
 				found.set(n, same);
 				same.push(this.lemmas[i]);
 			}
@@ -176,7 +182,7 @@ export class Rhymes {
 }
 
 export function cut({ dict, some }: { dict: Dict; some: number[][] }) {
-	const ix = new Index(dict);
+	const ix = indexOf(dict);
 	return (i: number) =>
 		some[i].flatMap((id): [number, Syllables][] => {
 			const s = of(ix, id);
@@ -185,7 +191,7 @@ export function cut({ dict, some }: { dict: Dict; some: number[][] }) {
 }
 
 export function tails({ dict, lemmas, parts }: { dict: Dict; lemmas: string[]; parts: Span[] }) {
-	const ix = new Index(dict);
+	const ix = indexOf(dict);
 	const at = new Map(lemmas.map((l, i) => [l, i]));
 	return (i: number) =>
 		lemmas.slice(...parts[i]).map((l) => {

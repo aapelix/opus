@@ -1,8 +1,10 @@
-/** Lays out words.bin: the synonyms and sayings, the funny texts and the suggestions, for engine::words to read. */
+/** Lays out words.bin: the synonyms and sayings, the funny texts and the suggestions. */
 
+import { WAYS, best, type Way } from "../../engine/src/words.ts";
 import { ADJ, ADV, KOTUS, NEG, SUBST, VERB, caseOf, F, formOf, isParticiple, type Index } from "./engine.ts";
 import type { Examples } from "./examples.ts";
 import { Writer, text } from "./files.ts";
+import { build } from "./fst.ts";
 import { names } from "./names.ts";
 import type { Senses } from "./senses.ts";
 import { first, group, hasUpper, lines, norm, runes, sorted, spaced, sum, take, tokens, trim } from "./text.ts";
@@ -124,14 +126,11 @@ class Thesaurus {
 	}
 }
 
-/** The ways an idiom follows the form of the word it says, as in engine::words. */
-const Way = { Verb: 0, Noun: 1, Simile: 2, Double: 3, Fixed: 4 };
-
 interface Idiom {
 	phrase: string[];
 	then: string[];
 	like: string;
-	way: number;
+	way: Way;
 	rude: boolean;
 }
 
@@ -151,17 +150,17 @@ export function isSlot(ix: Index, w: string): boolean {
 	return SLOTS.includes(w) || SLOT.test(w) || ix.lookup(w).some((id) => SLOTS.includes(ix.rec(id).lemma));
 }
 
-function wayOf(ix: Index, p: string[], about: string, then: string[]): number | undefined {
+function wayOf(ix: Index, p: string[], about: string, then: string[]): Way | undefined {
 	const end = p[p.length - 1];
 	const [pos, start] = [ix.posOf(about), ix.posOf(p[0])];
 	const last = ix.posOf(end) || ix.posOf(ix.split(end)[1]);
 	const participle = () => ix.analyse(end).some((a) => a.tags.some((t) => isParticiple(formOf(t)) && caseOf(t) === F.NOM_SG));
-	if (pos & VERB) return start & VERB ? Way.Verb : undefined;
+	if (pos & VERB) return start & VERB ? "verb" : undefined;
 	if (then.length) return;
-	if (p[1] === "kuin") return p[0] === about ? Way.Simile : undefined;
-	if (pos & ADJ && (last & ADJ || participle())) return Way.Noun;
-	if (pos === SUBST) return last & SUBST && !(start & VERB) ? Way.Noun : undefined;
-	if (pos === ADV) return !(start & (VERB | NEG)) && p[0] !== "ei" ? Way.Fixed : undefined;
+	if (p[1] === "kuin") return p[0] === about ? "simile" : undefined;
+	if (pos & ADJ && (last & ADJ || participle())) return "noun";
+	if (pos === SUBST) return last & SUBST && !(start & VERB) ? "noun" : undefined;
+	if (pos === ADV) return !(start & (VERB | NEG)) && p[0] !== "ei" ? "fixed" : undefined;
 }
 
 /** idiom reads a phrase that says a word, and how it follows the word's form. */
@@ -205,7 +204,7 @@ class Lexicon {
 		if (line.startsWith("~ ")) {
 			const p = spaced(line.slice(2));
 			if (p.length !== 2 || p.some((w) => !(ix.posOf(w) & VERB))) return false;
-			group(this.idioms, p[0], { phrase: p, then: [], like: "", way: Way.Double, rude: false });
+			group(this.idioms, p[0], { phrase: p, then: [], like: "", way: "double", rude: false });
 			return true;
 		}
 		const pair = cut(line, " | ");
@@ -248,7 +247,7 @@ class Lexicon {
 		w.table(sorted(this.idioms), (v) => {
 			w.num(v.length);
 			for (const i of v) {
-				w.num(2 * i.way + Number(i.rude));
+				w.num(2 * WAYS.indexOf(i.way) + Number(i.rude));
 				w.strs(i.phrase);
 				w.strs(i.then);
 				w.str(i.like);
@@ -280,7 +279,8 @@ function weigh(ix: Index, senses: Senses, ex: Examples): Buffer {
 /** starts gives what many words start with. */
 function starts(ix: Index): string[] {
 	const MANY = 500;
-	const keys = ix.keys("");
+	const keys: string[] = [];
+	ix.complete("", (key) => keys.push(key));
 	const out = new Set<string>();
 	// So many words after this one, what is the same is the same in all between.
 	for (let i = MANY; i < keys.length; i++) {
@@ -304,9 +304,9 @@ export async function words(ix: Index, senses: Senses, ex: Examples): Promise<Bu
 	mark();
 	w.bytes(weights);
 	mark();
-	w.bytes(ix.transducer((await names(ix, ex)).map((name) => [name, 0])));
+	w.bytes(build((await names(ix, ex)).map((name) => [name, 0])));
 	mark();
-	const top = ix.top(weights);
+	const top = (start: string) => best(ix, start, (id) => weights.readUInt16LE(2 * id));
 	w.table(sorted(new Map(starts(ix).map((s) => [s, top(s)]))), (v) => w.nums(v));
 	new Thesaurus(ix, senses).write(w, mark);
 	const [shared, ...parts] = text("idioms").split("\n[");

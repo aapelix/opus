@@ -1,13 +1,14 @@
 /** Lays out browse.bin: the examples and sayings by their words. */
 
+import { KINDS, OWN, PAIR_BITS, pairHash } from "../../engine/src/browse.ts";
 import { each, spans, type Span } from "./each.ts";
 import type { Index } from "./engine.ts";
 import { Examples, fromOldBooks, type Ex, type Rows } from "./examples.ts";
-import { Writer, digest, fnv } from "./files.ts";
+import { Writer, digest } from "./files.ts";
 import type { Senses } from "./senses.ts";
 import { distinct, group, lower, norm, order, pieces, runes, sorted, take, tokens } from "./text.ts";
 
-/** Kinds of items, as in engine::browse. */
+/** Kinds of items. */
 const IDIOM = 0;
 export const PROVERB = 1;
 export const BOOK = 2;
@@ -16,10 +17,7 @@ export const PARLIAMENT = 4;
 export const LAW = 5;
 export const WIKIPEDIA = 6;
 export const TATOEBA = 7;
-const KINDS = 8;
 
-const OWN = 1 << 27;
-const PAIR_BITS = 16;
 /** ITEMS is more than there are items, so that a number can hold one and what it is sorted by. */
 const ITEMS = 2 ** 21;
 
@@ -111,11 +109,6 @@ async function collect(ix: Index, senses: Senses, ex: Examples): Promise<Items> 
 		if (!(kind === PROVERB && said.has(words(plain(ex.at(i).text)))) && isFresh(digest)) kinds[kind].push(i);
 	});
 	return { kinds, owns };
-}
-
-function pairHash(x: string, y: string): number {
-	const h = fnv(`${x} ${y}`);
-	return (h ^ (h >>> 15)) >>> 0;
 }
 
 /** Part is what some of the items hold. */

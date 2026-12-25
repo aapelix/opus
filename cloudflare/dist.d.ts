@@ -1,12 +1,7 @@
-// What sana export and the engine's build write to dist/.
-
-declare module "*/dist/engine.wasm" {
-	const module: WebAssembly.Module;
-	export default module;
-}
+// What sana export writes to dist/.
 
 declare module "*/dist/data.json" {
-	const data: import("./engine/wasm.ts").Data;
+	const data: import("../engine/src/app.ts").Manifest;
 	export default data;
 }
 
