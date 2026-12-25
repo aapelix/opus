@@ -1,14 +1,7 @@
+import type { Mark } from "../../../engine/src/thesaurus.ts";
 import { el, isAbort, within } from "./dom.ts";
 import { mirrored, type Marked } from "./mirror.ts";
 import { area, copy, keep, post, replace, status } from "./write.ts";
-
-/** Mark is a part of the text that something else can be said for. */
-interface Mark {
-	start: number;
-	end: number;
-	synonyms: boolean;
-	idioms: boolean;
-}
 
 interface Hit {
 	start: number;
@@ -40,7 +33,7 @@ function say(message: string): void {
 async function suggest(text: string): Promise<void> {
 	markRequest = new AbortController();
 	try {
-		marks = await post<Mark[]>("/api/marks", { text, seed: 0 }, markRequest.signal);
+		marks = await post("/api/marks", { text, seed: 0 }, markRequest.signal);
 		status.textContent = marks.length ? "" : "Ei ehdotuksia.";
 		draw();
 	} catch (error) {
@@ -82,7 +75,7 @@ async function pick(): Promise<void> {
 	draw();
 	wordRequest = new AbortController();
 	try {
-		const body = await post<string>("/api/alternatives", { sentence: sentenceOf(area.value, hit), word: hit.word }, wordRequest.signal);
+		const body = await post("/api/alternatives", { sentence: sentenceOf(area.value, hit), word: hit.word }, wordRequest.signal);
 		if (current === hit) found.innerHTML = body;
 	} catch (error) {
 		if (isAbort(error)) return;

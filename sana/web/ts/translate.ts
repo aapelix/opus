@@ -1,4 +1,4 @@
-import { ai, countAI, counted, refused, tili, type Told } from "./ai.ts";
+import { ai, countAI, counted, refused, tili } from "./ai.ts";
 import { $$, button, el, isAbort, make, recall, store } from "./dom.ts";
 import { Refusal, area, copy, keep, post, status } from "./write.ts";
 
@@ -131,7 +131,7 @@ async function translate(): Promise<void> {
 	status.textContent = "Käännetään…";
 	const lang = to;
 	try {
-		const told = await post<Told & { text: string; meaning?: string }>("/api/translate", { text, to: lang }, request.signal);
+		const told = await post("/api/translate", { text, to: lang }, request.signal);
 		show(told.text, told.meaning);
 		status.textContent = "";
 		counted(told);

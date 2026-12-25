@@ -6,7 +6,31 @@ const API = "https://api.stripe.com/v1/";
 const TOLERANCE = 300;
 const encoder = new TextEncoder();
 
-async function stripe(env: Env, method: string, path: string, params?: Record<string, string>): Promise<any> {
+/** Subscription is what is read of one. Stripe has moved its end from version to version. */
+interface Subscription {
+	id: string;
+	status: string;
+	customer: string | { id: string };
+	metadata?: { user?: string };
+	current_period_end?: number;
+	items?: { data: { current_period_end?: number }[] };
+}
+
+interface Told {
+	type?: string;
+	data?: { object?: { id?: string; subscription?: string; client_reference_id?: string } };
+}
+
+class StripeError extends Error {
+	readonly code?: string;
+
+	constructor(message: string, code?: string) {
+		super(message);
+		this.code = code;
+	}
+}
+
+async function stripe<T>(env: Env, method: string, path: string, params?: Record<string, string>): Promise<T> {
 	const response = await fetch(API + path, {
 		method,
 		headers: {
@@ -16,9 +40,9 @@ async function stripe(env: Env, method: string, path: string, params?: Record<st
 		},
 		body: params ? new URLSearchParams(params) : undefined
 	});
-	const told: any = await response.json();
-	if (!response.ok) throw Object.assign(new Error(`stripe ${method} ${path}: ${told.error?.message}`), { code: told.error?.code });
-	return told;
+	if (response.ok) return response.json();
+	const { error } = await response.json<{ error?: { message?: string; code?: string } }>();
+	throw new StripeError(`stripe ${method} ${path}: ${error?.message}`, error?.code);
 }
 
 // checkout starts a Plus subscription in Stripe Checkout, with Stripe as the
@@ -37,20 +61,20 @@ export async function checkout(env: Env, me: User, yearly: boolean, origin: stri
 	};
 	if (me.customer) params.customer = me.customer;
 	else params.customer_email = me.email;
-	return (await stripe(env, "POST", "checkout/sessions", params)).url;
+	return (await stripe<{ url: string }>(env, "POST", "checkout/sessions", params)).url;
 }
 
 // portal is Stripe's page for changing the card, reading receipts or cancelling.
 export async function portal(env: Env, me: User, origin: string): Promise<string> {
-	return (await stripe(env, "POST", "billing_portal/sessions", { customer: me.customer!, return_url: `${origin}/tili` })).url;
+	return (await stripe<{ url: string }>(env, "POST", "billing_portal/sessions", { customer: me.customer!, return_url: `${origin}/tili` })).url;
 }
 
 // cancel ends a subscription now, for an account being deleted.
 export async function cancel(env: Env, subscription: string) {
 	try {
 		await stripe(env, "DELETE", `subscriptions/${encodeURIComponent(subscription)}`);
-	} catch (error: any) {
-		if (error.code !== "resource_missing") throw error;
+	} catch (error) {
+		if (!(error instanceof StripeError) || error.code !== "resource_missing") throw error;
 	}
 }
 
@@ -77,18 +101,18 @@ export async function webhook(request: Request, env: Env) {
 	if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
 	const body = await request.text();
 	if (!(await signed(env.STRIPE_WEBHOOK_SECRET, request.headers.get("Stripe-Signature"), body))) return new Response("bad signature", { status: 400 });
-	const event = JSON.parse(body);
+	const event: Told = JSON.parse(body);
 	const object = event.data?.object ?? {};
 	const id = event.type?.startsWith("customer.subscription.") ? object.id : event.type === "checkout.session.completed" ? object.subscription : null;
 	if (typeof id !== "string") return new Response("ok");
-	const sub = await stripe(env, "GET", `subscriptions/${encodeURIComponent(id)}`);
+	const sub = await stripe<Subscription>(env, "GET", `subscriptions/${encodeURIComponent(id)}`);
 	const user = sub.metadata?.user ?? object.client_reference_id;
 	if (!user) {
 		console.error(`stripe: subscription ${sub.id} has no user`);
 		return new Response("ok");
 	}
 	const end = (sub.current_period_end ?? sub.items?.data?.[0]?.current_period_end ?? 0) * 1000;
-	const customer = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
+	const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
 	if (!(await accounts(env).bill(user, { customer, subscription: sub.id, status: sub.status, end }))) console.error(`stripe: no user ${user} for ${sub.id}`);
 	return new Response("ok");
 }

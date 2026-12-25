@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { gunzipSync } from "node:zlib";
 import { toForm, toMeaning, type Slots } from "../cloudflare/site/link.ts";
+import type { Shell } from "../sana/src/shell.ts";
 import type { Sent } from "../sana/src/game/game.ts";
 import { handle } from "./src/answer.ts";
 import { App } from "./src/app.ts";
@@ -46,12 +47,6 @@ async function sentences(): Promise<string[]> {
 	const pages = await Promise.all([1, 90, 900, 4000, 9000, 14000].map((n) => get(`/esimerkit?sivu=${n}`)));
 	const texts = pages.flatMap((p) => [...p.matchAll(/<p class="text">(.*?)<\/p>/g)].map((m) => m[1]));
 	return texts.map((t) => t.replace(/<.*?>/g, "").replaceAll("&#34;", '"').replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
-}
-
-/** Shell is a page cut where its slots go. */
-interface Shell {
-	parts: string[];
-	slots: string;
 }
 
 type Ask = [method: string, path: string, body?: string];

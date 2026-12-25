@@ -31,4 +31,4 @@ export interface Round {
 
 /** Sent is a game as the page gets it: without what is empty. What its way of playing needs is there. */
 export type Sent = Omit<Game, "rare" | "rounds"> & { rare?: string[]; rounds: SentRound[] };
-export type SentRound = Pick<Round, "answers"> & Partial<Round>;
+export type SentRound = Pick<Round, "ask" | "answers"> & Partial<Round>;

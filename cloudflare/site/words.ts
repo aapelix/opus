@@ -1,17 +1,14 @@
 import { type User, user } from "./account.ts";
+import { type Kind, type Lists, fields, reply } from "./api.ts";
 import type { Env } from "./env.ts";
-import { accounts, type Kind, KINDS, MOST } from "./plans.ts";
+import { accounts, KINDS, MOST } from "./plans.ts";
 
 const BODY_MAX = 1 << 20;
 const WORD_MAX = 100;
 const AHEAD = 86_400_000;
 const ODD = /[\p{C}]/u;
 
-function reply(body: unknown, status = 200) {
-	return Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-}
-
-const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) > 0;
+const count = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0;
 
 // Marks are the words a browser sends: when each was marked, and 1 if it was
 // removed.
@@ -19,14 +16,15 @@ export type Marks = Record<Kind, [word: string, at: number, gone: 0 | 1][]> & { 
 
 // clean checks what a browser sent and puts it in the shape Accounts.own
 // takes, or gives null.
-export function clean(body: any, now = Date.now()): Marks | null {
+export function clean(body: unknown, now = Date.now()): Marks | null {
 	if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+	const { since, cleared: times, ...lists } = fields(body);
 	const latest = now + AHEAD;
-	const out: Marks = { since: count(body.since) ? body.since : 0, cleared: { saved: 0, history: 0 }, saved: [], history: [] };
+	const out: Marks = { since: count(since) ? since : 0, cleared: { saved: 0, history: 0 }, saved: [], history: [] };
 	for (const kind of KINDS) {
-		const cleared = body.cleared?.[kind];
+		const cleared = fields(times)[kind];
 		out.cleared[kind] = count(cleared) ? Math.min(cleared, latest) : 0;
-		const list = body[kind] ?? {};
+		const list = lists[kind] ?? {};
 		if (typeof list !== "object" || Array.isArray(list)) return null;
 		const items = Object.entries(list);
 		if (items.length > 2 * MOST[kind]) return null;
@@ -64,6 +62,7 @@ export async function own(request: Request, env: Env) {
 		sent = clean(JSON.parse(text));
 	} catch {}
 	if (!sent) return reply({ error: "bad request" }, 400);
-	const got = await accounts(env).own(me.id, sent);
-	return got ? reply(got) : reply({ error: "signed out" }, 401);
+	// To the types of the call to another object, a pair is a list of any length.
+	const got = (await accounts(env).own(me.id, sent)) as Lists | null;
+	return got ? reply<Lists>(got) : reply({ error: "signed out" }, 401);
 }

@@ -1,5 +1,6 @@
 /** Exports what the workers read: the site's pages and files, and the engine's data. */
 
+import type { Shell, Shells } from "./shell.ts";
 import fs from "node:fs";
 import { basename, dirname } from "node:path";
 import { crc32 } from "node:zlib";
@@ -150,6 +151,9 @@ interface Meta {
 	hasFocus?: boolean;
 }
 
+/** Head is what a page in pages/ can say of itself. */
+type Head = "title" | "description" | "path" | "css" | "js" | "robots";
+
 /** Pages writes whole pages from the templates in pages/. */
 class Pages {
 	readonly assets: Asset[];
@@ -217,8 +221,9 @@ class Pages {
 	/** page makes a page of pages/, which has first lines on it, then its content. */
 	page(name: string, slots: Slots = {}): string {
 		const [head, body] = cut(template(name), "\n\n")!;
-		const m = Object.fromEntries(lines(head).map((l) => cut(l, ": ")!)) as unknown as Meta;
-		return this.whole({ ...m, isHome: name === "etusivu" }, fill(this.linked(joined(body)), slots));
+		const { title, ...m }: Partial<Record<Head, string>> = Object.fromEntries(lines(head).map((l) => cut(l, ": ")!));
+		if (!title) throw new Error(`${name}: no title`);
+		return this.whole({ ...m, title, isHome: name === "etusivu" }, fill(this.linked(joined(body)), slots));
 	}
 
 	/** engine lays out pages.bin. */
@@ -234,16 +239,6 @@ class Pages {
 	}
 }
 
-/**
- * Shell is a page cut where its slots go. slots names them: for an account
- * page n note, e email, u used, d until, and for the page of a word t title,
- * d description, w word, p path, q query, m main.
- */
-interface Shell {
-	parts: string[];
-	slots: string;
-}
-
 /** shell cuts a page at each gap, which has the name of its slot after it. */
 function shell(page: string): Shell {
 	const [first, ...rest] = page.split("\0");
@@ -251,7 +246,7 @@ function shell(page: string): Shell {
 }
 
 /** account has the pages of the account. */
-function account(p: Pages) {
+function account(p: Pages): Shells["account"] {
 	const of = (name: string, plan = "") => {
 		const slots = { plan: plan && joined(template(plan)), note: "\0n", email: "\0e", used: "\0u", until: "\0d" };
 		return shell(fill(p.page(name, slots), { until: "\0d" }));
@@ -417,10 +412,10 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, swedish, defs: share(defs) });
 
 	const shells = { pages: plain, account: account(pages), missing: pages.page("puuttuu"), word: wordShell(pages) };
-	const served = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };
+	const served: Omit<Shells, "version"> = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };
 	// The addresses change with the files.
 	const paths = pages.assets.map((a) => a.path);
 	const version = new Digest().add(Buffer.from(JSON.stringify([known, served, paths]))).hex;
-	fs.writeFileSync(`${dist}/data.json`, JSON.stringify({ ...known, version }));
-	fs.writeFileSync(`${dist}/shell.json`, JSON.stringify({ ...served, version }));
+	fs.writeFileSync(`${dist}/data.json`, JSON.stringify({ ...known, version } satisfies Manifest));
+	fs.writeFileSync(`${dist}/shell.json`, JSON.stringify({ ...served, version } satisfies Shells));
 }

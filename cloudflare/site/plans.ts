@@ -1,4 +1,5 @@
 import type { User } from "./account.ts";
+import type { Kind } from "./api.ts";
 import type { Env } from "./env.ts";
 
 // The daily AI allowance, shared by every AI tool (see sana/web/ts/ai.ts) and counted in
@@ -21,7 +22,6 @@ export const GRACE = 3 * 86_400_000;
 // The lists a user keeps of words, as sana/web/ts/mine.ts keeps them
 // in the browser: how many words each keeps, and how long a removal is
 // remembered.
-export type Kind = "saved" | "history";
 export const KINDS: Kind[] = ["saved", "history"];
 export const MOST = { saved: 5000, history: 200 };
 export const FORGET = 180 * 86_400_000;

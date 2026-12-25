@@ -7,23 +7,19 @@
  * account since the account's count seq it last saw.
  */
 
+import type { Kind, Lists as Given, Mark } from "../../../cloudflare/site/api.ts";
 import { $$, look, make, onceShown, recall, send, store } from "./dom.ts";
 import { offer, whenEmpty } from "./search.ts";
 
-export type Kind = "saved" | "history";
-type Mark = [at: number, gone: 0 | 1];
+export type { Kind };
 type Marks = Record<string, Mark>;
-type Both<T> = Record<Kind, T>;
 
-interface Lists extends Both<Marks> {
-	cleared: Both<number>;
+interface Lists extends Given {
 	/** out has the words that the account is still to be told of. */
-	out: Both<Record<string, 1>>;
+	out: Record<Kind, Record<string, 1>>;
 	rev: number;
 	synced: number;
 	due: number;
-	seq: number;
-	who: string;
 }
 
 const MINE = "sana-omat";
@@ -148,7 +144,7 @@ async function exchange(): Promise<boolean> {
 	const res = await send("/api/omat", { since: sent.seq, cleared: sent.cleared, saved, history });
 	if (res.status === 401) flag(SIGNED, false);
 	if (!res.ok) return false;
-	const got = await res.json();
+	const got: Given = await res.json();
 	const now = load();
 	const s = merge(now, got);
 	for (const k of KINDS) for (const w of Object.keys(sent.out[k])) if (same(sent[k][w], now[k][w])) delete s.out[k][w];

@@ -4,6 +4,7 @@
  * cloudflare/site/game.ts.
  */
 
+import type { Streak } from "../../../cloudflare/site/api.ts";
 import { recall, send, store } from "./dom.ts";
 
 interface Kept {
@@ -77,7 +78,7 @@ async function sync(): Promise<boolean> {
 		}
 		if (res.status === 401) return true;
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const got: Kept = await res.json();
+		const got: Streak = await res.json();
 		write({ who: got.who, days: join(got.days, played()) });
 		return true;
 	} catch (error) {

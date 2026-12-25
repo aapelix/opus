@@ -1,18 +1,7 @@
 /** Arpoja: words or a sentence that the engine draws at random. What is asked for is in the address too. */
 
+import type { Part, RandomWord } from "../../../engine/src/random.ts";
 import { el, look, make } from "./dom.ts";
-
-interface Word {
-	word: string;
-	def?: string;
-	/** page is false of a name, which has none. */
-	page: boolean;
-}
-
-interface Part {
-	text: string;
-	lemma?: string;
-}
 
 const form = el<HTMLFormElement>("pick");
 const [out, status] = [el("out"), el("status")];
@@ -21,15 +10,15 @@ const old = document.getElementById("old");
 const OLD = 20;
 let turns = 0;
 /** next is drawn ahead, so that it shows at once when it is asked for. */
-let next: { q: string; drawn: Promise<(Word & Part)[]> } | undefined;
+let next: { q: string; drawn: Promise<(RandomWord & Part)[]> } | undefined;
 
 const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
 
-const row = ({ word, def, page }: Word) => make("li", {}, page ? look(word) : word, def ? make("p", {}, def) : undefined);
+const row = ({ word, def, page }: RandomWord) => make("li", {}, page ? look(word) : word, def ? make("p", {}, def) : undefined);
 
 const part = ({ text, lemma }: Part) => (lemma ? look(lemma, text) : text);
 
-function putWords(got: Word[]): void {
+function putWords(got: RandomWord[]): void {
 	out.replaceChildren(...got.map(row));
 	el("aloud").textContent = got.map((w) => w.word).join(", ");
 }
@@ -51,7 +40,7 @@ function asked(): URLSearchParams {
 	return q;
 }
 
-async function get(q: string): Promise<(Word & Part)[]> {
+async function get(q: string): Promise<(RandomWord & Part)[]> {
 	const seed = Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
 	const res = await fetch(`${form.dataset.from}?${q}&siemen=${seed}`);
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);

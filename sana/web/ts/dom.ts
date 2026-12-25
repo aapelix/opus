@@ -45,7 +45,7 @@ export function store(key: string, value?: unknown): void {
 export const send = (path: string, body: unknown, init: RequestInit = {}) =>
 	fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), ...init });
 
-export const isAbort = (error: unknown) => (error as Error).name === "AbortError";
+export const isAbort = (error: unknown) => error instanceof Error && error.name === "AbortError";
 
 /** onceShown runs f when the page is shown, which a prerendered page may never be. */
 export function onceShown(f: () => void): void {

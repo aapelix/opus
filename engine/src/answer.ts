@@ -2,11 +2,11 @@
 
 import type { App } from "./app.ts";
 import { alternatives, browse, search, searched, suggestions, wholeNumber } from "./pages.ts";
-import { randomSentence, randomWords } from "./random.ts";
-import { check } from "./spell.ts";
-import { tell } from "./tell.ts";
+import { type Part, type RandomWord, randomSentence, randomWords } from "./random.ts";
+import { check, type Issue } from "./spell.ts";
+import { tell, type Told } from "./tell.ts";
 import { runes } from "./text.ts";
-import { marks, suggest } from "./thesaurus.ts";
+import { marks, suggest, type Mark } from "./thesaurus.ts";
 
 type Headers = Record<string, string>;
 
@@ -27,11 +27,19 @@ const NUMBERS = ["seed", "amount", "tone", "rude"] as const;
 
 type Body = Record<(typeof TEXTS)[number], string> & Record<(typeof NUMBERS)[number], number> & { seen: number[] };
 
+/** Answers are what is said to what is posted. The scripts of the pages read it by the same types. */
+export interface Answers {
+	"/api/marks": Mark[];
+	"/api/spell": Issue[];
+	"/api/funny": Told;
+	"/api/alternatives": string;
+}
+
 function answer(status: number, body: string, ...headers: Headers[]): Response {
 	return new Response(body, { status, headers: Object.assign({}, NO_SNIFF, ...headers) });
 }
 
-const json = (value: unknown) => answer(200, JSON.stringify(value), JSON_TYPE, PRIVATE);
+const json = <T>(value: T) => answer(200, JSON.stringify(value), JSON_TYPE, PRIVATE);
 const missing = (app: App) => answer(404, app.pages.missing, HTML, { "Cache-Control": "public, max-age=60" });
 
 /** handle answers a request for an address, which is without its host. */
@@ -55,10 +63,10 @@ async function get(app: App, path: string, query: URLSearchParams): Promise<Resp
 		case "/api/sanoja": {
 			const words = randomWords(app, param("luokka"), param("harvinaisia") !== "", wholeNumber(param("n")) ?? 5, seed(param("siemen")));
 			const def = (word: string) => app.defs.of(app.ix, word)?.text ?? "";
-			return json(words.map(({ word, id }) => ({ word, def: id === undefined ? "" : def(word), page: id !== undefined })));
+			return json<RandomWord[]>(words.map(({ word, id }) => ({ word, def: id === undefined ? "" : def(word), page: id !== undefined })));
 		}
 		case "/api/lause":
-			return json(randomSentence(app, param("pituus"), seed(param("siemen"))));
+			return json<Part[]>(randomSentence(app, param("pituus"), seed(param("siemen"))));
 		case "/api/suggest":
 			return answer(200, suggestions(app, param("q")), HTML, HOUR);
 	}
@@ -67,19 +75,21 @@ async function get(app: App, path: string, query: URLSearchParams): Promise<Resp
 }
 
 async function post(app: App, path: string, body: string): Promise<Response> {
-	const answers: Record<string, (q: Body) => unknown> = {
+	const answers: { [P in keyof Answers]: (q: Body) => Answers[P] | Promise<Answers[P]> } = {
 		"/api/marks": (q) => marks(app, q.text),
 		"/api/spell": (q) => check(app.ix, app.words, q.text),
 		"/api/funny": (q) => tell(app, q),
 		"/api/alternatives": async (q) => alternatives(q.word, await suggest(app, q.sentence, q.word)),
 	};
-	if (!Object.hasOwn(answers, path)) return missing(app);
+	if (!isIn(answers, path)) return missing(app);
 	const q = body.length > LONGEST_BODY ? undefined : read(body);
 	if (body.length > LONGEST_BODY || (q && TEXTS.some((name) => runes(q[name]) > LONGEST_TEXT))) return answer(413, "too large\n", PLAIN, PRIVATE);
 	if (!q) return answer(400, "bad request\n", PLAIN, PRIVATE);
 	const found = await answers[path](q);
 	return typeof found === "string" ? answer(200, found, HTML, PRIVATE) : json(found);
 }
+
+const isIn = <T extends object>(all: T, key: PropertyKey): key is keyof T => Object.hasOwn(all, key);
 
 /** read reads a body, in which all is optional, or gives nothing if something in it is wrong. */
 function read(body: string): Body | undefined {

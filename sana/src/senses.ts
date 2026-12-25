@@ -49,7 +49,8 @@ export interface Wikt {
 	source?: string | null;
 }
 
-type Some<T> = { [K in keyof T]?: any };
+/** Some is what a line has of T: any of it may be missing, and of its lists of things too. */
+type Some<T> = { [K in keyof T]?: T[K] extends (Example | Quote | Idiom | Sense)[] | undefined ? Some<NonNullable<T[K]>[number]>[] : T[K] };
 
 const quotes = (v: Some<Quote>[] = []): Quote[] => v.map(({ text = "", source = null }) => ({ text, source }));
 

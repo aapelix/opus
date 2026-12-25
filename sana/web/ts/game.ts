@@ -4,6 +4,8 @@
  * kept in this browser until they are in the account, if there is one.
  */
 
+import type { Moves, Today } from "../../../cloudflare/site/api.ts";
+import type { Issue } from "../../../engine/src/spell.ts";
 import type { Sent as Game, SentRound as Round } from "../../src/game/game.ts";
 import { $$, button, el, isAbort, look, make, recall, send as post, store, within, type Kid, type Props } from "./dom.ts";
 
@@ -101,7 +103,7 @@ async function send(): Promise<void> {
 			} else if (!res.ok) {
 				throw new Error(`HTTP ${res.status}`);
 			} else {
-				const got: string[] = (await res.json()).moves;
+				const { moves: got }: Moves = await res.json();
 				if (on !== day) break;
 				kept = got.length;
 				if (!continues(moves, got)) {
@@ -246,7 +248,7 @@ function source({ round }: Played): Kid {
 }
 
 function question({ round, over }: Played): Kid[] {
-	const [before, after] = (round.ask ?? "").split("___");
+	const [before, after] = round.ask.split("___");
 	const gap = over ? make("b", {}, round.answers[0]) : make("span", { className: "gap" }, hidden("aukko"));
 	const ask = make("p", { className: "ask" }, ...(after === undefined ? [before] : [before, gap, after]));
 	return [round.note ? make("p", { className: "note" }, round.note) : undefined, round.ask ? ask : undefined];
@@ -376,7 +378,7 @@ const enter = () => (game.way === "guess" ? guess() : gather());
 async function known(word: string): Promise<boolean> {
 	const res = await post("/api/spell", { text: word });
 	if (!res.ok) throw new Error(`HTTP ${res.status}`);
-	const issues: { kind: string }[] = await res.json();
+	const issues: Issue[] = await res.json();
 	return !issues.some((i) => i.kind === "typo");
 }
 
@@ -596,7 +598,7 @@ async function load(): Promise<boolean> {
 	try {
 		const res = await fetch("/api/pahkina");
 		if (!res.ok) throw new Error(`HTTP ${res.status}`);
-		const got = await res.json();
+		const got: Today = await res.json();
 		({ game, day } = got);
 		signed = !!got.moves;
 		const whose = local()?.who;

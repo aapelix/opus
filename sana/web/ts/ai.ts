@@ -3,22 +3,14 @@
  * much of it they have used, in percent; an "ai" event says it changed.
  */
 
+import type { Allowance } from "../../../cloudflare/site/api.ts";
 import { el, make } from "./dom.ts";
 import { status } from "./write.ts";
-
-/** Told is what the server says of the allowance. */
-export interface Told {
-	used?: number;
-	plus?: boolean;
-	error?: string;
-	/** out is whose allowance is used up. */
-	out?: string;
-}
 
 export const ai = { plus: false, used: 0 };
 const count = el("count");
 
-export function counted(got?: Told): void {
+export function counted(got?: Allowance): void {
 	if (!Number.isFinite(got?.used)) return;
 	Object.assign(ai, { plus: Boolean(got!.plus), used: got!.used });
 	count.textContent = `Käyttö tänään ${ai.used} %`;
@@ -28,7 +20,7 @@ export function counted(got?: Told): void {
 export const tili = (text: string) => make("a", { href: "/tili" }, text);
 
 /** refused tells why the server would not answer an AI request, and says whether it did. */
-export function refused(told?: Told): boolean {
+export function refused(told?: Allowance): boolean {
 	if (told?.error !== "used") return false;
 	if (told.out !== "user") status.replaceChildren("Kirjautumattomien yhteinen käyttö on tältä päivältä loppu. ", tili("Kirjaudu sisään"), ", niin saat omasi.");
 	else if (told.plus) status.textContent = "Päivän käyttösi on täynnä. Se nollautuu yöllä.";

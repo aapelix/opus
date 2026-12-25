@@ -146,6 +146,13 @@ export interface Drawn {
 	id?: number;
 }
 
+/** RandomWord is what a page shows of one. page is false of a name, which has none. */
+export interface RandomWord {
+	word: string;
+	def: string;
+	page: boolean;
+}
+
 /** Part is a part of a sentence. A word has the base form to look it up by, unless it is a name. */
 export interface Part {
 	text: string;

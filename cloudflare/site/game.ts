@@ -1,5 +1,6 @@
 import shell from "../../dist/shell.json";
 import { type User, user } from "./account.ts";
+import { type Moves, type Streak, type Today, fields, reply } from "./api.ts";
 import type { Env } from "./env.ts";
 import { accounts } from "./plans.ts";
 
@@ -12,26 +13,23 @@ const FIRST = 20_809;
 const ODD = /[\p{C}]/u;
 const clock = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Helsinki" });
 
-function reply(body: unknown, status = 200) {
-	return Response.json(body, { status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
-}
-
 // today counts the days in Finland, where a new game comes at midnight.
 export const today = (now = Date.now()) => Date.parse(clock.format(now)) / DAY;
 
 // clean checks what a browser sent, or gives null. A game may be finished
 // after midnight.
-export function clean(body: any, now = today()) {
-	const { day, moves, who } = body ?? {};
-	const fits = (m: unknown) => typeof m === "string" && m.length <= MOVE_MAX && !ODD.test(m);
-	if ((day !== now && day !== now - 1) || !Array.isArray(moves) || moves.length > MOVES_MAX || !moves.every(fits)) return null;
-	return { day: day as number, moves: moves as string[], who };
+export function clean(body: unknown, now = today()) {
+	const { day, moves, who } = fields(body);
+	const fits = (m: unknown): m is string => typeof m === "string" && m.length <= MOVE_MAX && !ODD.test(m);
+	const on = [now, now - 1].find((d) => d === day);
+	if (on === undefined || !Array.isArray(moves) || moves.length > MOVES_MAX || !moves.every(fits)) return null;
+	return { day: on, moves, who };
 }
 
 // cleanDays gives the days of a streak that can have had a game. The clock of
 // a browser may be ahead.
-export function cleanDays(body: any, now = today()) {
-	const { days, who } = body ?? {};
+export function cleanDays(body: unknown, now = today()) {
+	const { days, who } = fields(body);
 	if (!Array.isArray(days)) return null;
 	return { days: [...new Set<number>(days)].filter((d) => Number.isInteger(d) && d >= FIRST && d <= now), who };
 }
@@ -72,13 +70,13 @@ export async function game(request: Request, env: Env, read: (env: Env, name: st
 		const me = await user(request, env);
 		const day = today();
 		const [file, moves] = await Promise.all([read(env, `game/${day % shell.days}`), me && accounts(env).play(me.id, day, [])]);
-		return reply({ day, game: JSON.parse(new TextDecoder().decode(file)), moves, who: me?.id });
+		return reply<Today>({ day, game: JSON.parse(new TextDecoder().decode(file)), moves, who: me?.id });
 	}
 	if (request.method !== "POST") return allow("GET, POST");
 	const { refused, me, body } = await posted(request, env, "game", clean);
 	if (refused) return refused;
 	const moves = await accounts(env).play(me.id, body.day, body.moves);
-	return moves ? reply({ moves }) : reply({ error: "signed out" }, 401);
+	return moves ? reply<Moves>({ moves }) : reply({ error: "signed out" }, 401);
 }
 
 // streak answers /api/pahkina/putki. POST adds days the user has played and
@@ -88,5 +86,5 @@ export async function streak(request: Request, env: Env) {
 	const { refused, me, body } = await posted(request, env, "streak", cleanDays);
 	if (refused) return refused;
 	const days = await accounts(env).streak(me.id, body.days);
-	return days ? reply({ days, who: me.id }) : reply({ error: "signed out" }, 401);
+	return days ? reply<Streak>({ days, who: me.id }) : reply({ error: "signed out" }, 401);
 }

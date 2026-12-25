@@ -1,13 +1,6 @@
+import type { Piece } from "../../../engine/src/tell.ts";
 import { $$, el, isAbort, make, recall, store } from "./dom.ts";
 import { area, copy, keep, post, status } from "./write.ts";
-
-/** Piece is a part of the text, and what may be said for it. */
-interface Piece {
-	text: string;
-	options: string[];
-	/** at is the option on show; after the last comes the text itself. */
-	at: number;
-}
 
 const out = el("out");
 const knobs = $$<HTMLInputElement>("#style input");
@@ -90,10 +83,10 @@ async function rewrite(text: string): Promise<void> {
 	request = new AbortController();
 	try {
 		const body = { text, seed: Math.floor(Math.random() * 2 ** 32), seen, ...style() };
-		const told = await post<{ pieces: Piece[]; told?: number[] }>("/api/funny", body, request.signal);
+		const told = await post("/api/funny", body, request.signal);
 		pieces = told.pieces;
 		status.textContent = pieces.some((p) => p.options.length) ? "" : "Tästä ei keksitty mitään.";
-		remember(told.told ?? []);
+		remember(told.told);
 		draw();
 	} catch (error) {
 		if (isAbort(error)) return;

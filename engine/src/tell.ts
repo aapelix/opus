@@ -32,6 +32,12 @@ export interface Piece {
 	at: number;
 }
 
+/** Told is a new text, and the lines used in it. */
+export interface Told {
+	pieces: Piece[];
+	told: number[];
+}
+
 interface Pick {
 	line: Line;
 	/** fit says how well the line fits. */
@@ -62,7 +68,7 @@ function lowerStart(p: Piece): void {
 }
 
 /** tell gives the pieces of the new text, and what was told, to be told less in the next one. */
-export function tell(app: App, q: Asked): { pieces: Piece[]; told: number[] } {
+export function tell(app: App, q: Asked): Told {
 	const teller = new Teller(app, q);
 	return { pieces: teller.tell(q.text), told: teller.told };
 }

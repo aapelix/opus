@@ -6,7 +6,7 @@ import { ADJ, ADV, F, indexOf, type Index, SUBST, VERB, type Dict } from "../eng
 import { bytes, lowerFirst, matchCase, norm, order, range, runes, take, tokens, unique } from "../text.ts";
 import { cut } from "../words.ts";
 import { CYCLES, deal, draw, isGrim, mix, shuffled, sortBy, type Day } from "./draw.ts";
-import type { Game, Round } from "./game.ts";
+import type { Sent as Game, SentRound as Round } from "./game.ts";
 import { PARTS, Pools, letterSet, type Compound, type Quote, type Saying, type Word } from "./pools.ts";
 
 const OPEN = SUBST | ADJ | VERB | ADV;
@@ -15,8 +15,10 @@ const GAME = ["way", "title", "help", "rounds", "word", "words", "rare"] as cons
 const ROUND = ["ask", "note", "options", "tiles", "answers", "source", "url", "lemma"] as const;
 
 /** filled leaves out what is empty and puts the rest in the order of keys. */
-function filled<K extends string>(keys: readonly K[], x: Partial<Record<K, unknown>>) {
-	return Object.fromEntries(keys.filter((k) => (x[k] as string | undefined)?.length).map((k) => [k, x[k]]));
+function filled<T extends { [K in keyof T]?: { length: number } }>(keys: readonly (keyof T)[], x: T): Partial<T> {
+	const out: Partial<T> = {};
+	for (const k of keys) if (x[k]?.length) out[k] = x[k];
+	return out;
 }
 
 type Make = (p: Pools, ix: Index, day: Day) => Partial<Game>;
@@ -52,8 +54,8 @@ function tiles(parts: string[], seed: bigint): string[] {
 }
 
 /** rounds takes the first n rounds that work out. */
-function rounds<T>(all: Iterable<T>, n: number, round: (x: T, i: number) => Partial<Round> | undefined): Partial<Round>[] {
-	const out: Partial<Round>[] = [];
+function rounds<T>(all: Iterable<T>, n: number, round: (x: T, i: number) => Round | undefined): Round[] {
+	const out: Round[] = [];
 	let i = 0;
 	for (const x of all) {
 		const r = round(x, i++);
@@ -62,10 +64,13 @@ function rounds<T>(all: Iterable<T>, n: number, round: (x: T, i: number) => Part
 	return out;
 }
 
-const played = (all: Partial<Round>[]) => ({ way: "rounds", rounds: all.map((r) => ({ ask: r.ask, ...filled(ROUND, r) })) }) as unknown as Partial<Game>;
+function played(all: Round[]): Partial<Game> {
+	// The order of keys is that of ROUND.
+	return { way: "rounds", rounds: all.map((r) => ({ ask: r.ask, ...filled(ROUND, r), answers: r.answers })) };
+}
 
 /** choice asks to pick the right one of four. */
-function choice(ask: string, right: string, others: string[], seed: bigint): Partial<Round> {
+function choice(ask: string, right: string, others: string[], seed: bigint): Round {
 	return { ask, options: shuffled([right, ...others], seed), answers: [right] };
 }
 
@@ -152,7 +157,7 @@ function isAlike(a: Word, b: Word): boolean {
 }
 
 /** explained makes rounds of a word with a meaning and three others of its class. */
-function explained(p: Pools, day: Day, round: (w: Word, others: Word[], seed: bigint) => Partial<Round>): Partial<Game> {
+function explained(p: Pools, day: Day, round: (w: Word, others: Word[], seed: bigint) => Round): Partial<Game> {
 	const all = p.known((w) => w.meaning && w.pos & OPEN);
 	return played(
 		rounds(deal(all, day, lemmaOf), 5, (w, i) => {
@@ -181,7 +186,7 @@ function scrambled(p: Pools, _: Index, day: Day): Partial<Game> {
 		rounds(deal(fit, day, lemmaOf), 4, ({ lemma, meaning }) => {
 			const [set, own] = [letterSet(lemma), letters(lemma)];
 			const same = p.lists.all.filter((x) => x.letters === set && x.word !== lemma && letters(x.word) === own && !isGrim(x.word));
-			return { ask: meaning, tiles: tiles([...lemma], day.seed ^ BigInt(set)), answers: [lemma, ...same.map((x) => x.word)], lemma };
+			return { ask: meaning!, tiles: tiles([...lemma], day.seed ^ BigInt(set)), answers: [lemma, ...same.map((x) => x.word)], lemma };
 		}),
 	);
 }
@@ -317,11 +322,11 @@ function inflected(p: Pools, ix: Index, day: Day): Partial<Game> {
 			round,
 		),
 	);
-	return played(sortBy(some, (r) => seedOf(r.ask!)));
+	return played(sortBy(some, (r) => seedOf(r.ask)));
 }
 
 /** gap leaves out the word between stars. The other options are words of the same class in the same form. */
-function gap(p: Pools, ix: Index, q: Quote, seed: bigint): Partial<Round> | undefined {
+function gap(p: Pools, ix: Index, q: Quote, seed: bigint): Round | undefined {
 	const parts = q.text.split("**");
 	if (parts.length !== 3) return;
 	const [before, word, after] = parts;
