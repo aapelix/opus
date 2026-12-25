@@ -15,6 +15,10 @@ export { Budget } from "./ai.ts";
 export { Accounts } from "./account.ts";
 
 const PATIENCE = 1000;
+// EDGE keeps an answer in the cache in front of this worker. Each deployment
+// starts a new cache, so what is in it can't be of an old version.
+const EDGE = { "Cloudflare-CDN-Cache-Control": "public, max-age=86400, stale-while-revalidate=604800" };
+const MINUTES = "public, max-age=300";
 const ETAG = `W/"${shell.version}"`;
 const encoder = new TextEncoder();
 const pages: Record<string, string> = {
@@ -50,6 +54,11 @@ export class Library extends DurableObject<Env> {
 		return this.store.get(name);
 	}
 
+	// entry gives a word's part of a pack, so that the rest needn't travel.
+	async entry(pack: string, key: string) {
+		return entryOf(await this.read(pack), key);
+	}
+
 	async alarm() {
 		let wait = 5_000;
 		try {
@@ -64,12 +73,24 @@ export class Library extends DurableObject<Env> {
 
 const asset = (env: Env, name: string) => env.ASSETS.fetch(`https://site/_/${name}`);
 
-async function read(env: Env, name: string): Promise<ArrayBuffer> {
+// entryOf cuts out what a pack has of a word.
+function entryOf(pack: ArrayBuffer, key: string): Uint8Array<ArrayBuffer> | undefined {
+	const b = new Uint8Array(pack);
+	const start = b.indexOf(10) + 1;
+	const index = JSON.parse(new TextDecoder().decode(b.subarray(0, start)));
+	if (!Object.hasOwn(index, key)) return;
+	const [at, size] = index[key];
+	return b.slice(start + at, start + at + size);
+}
+
+// stored asks the library for something in a file, or takes the file from the
+// assets if that is slow.
+async function stored<T>(env: Env, name: string, ask: (library: DurableObjectStub<Library>) => Promise<T>, take: (file: ArrayBuffer) => T): Promise<T> {
 	const library = env.LIBRARY.get(env.LIBRARY.idFromName("main"), { locationHint: "eeur" });
 	let timer: number | null = null;
 	const late = new Promise<never>((_, fail) => (timer = setTimeout(fail, PATIENCE, new Error("library: too slow"))));
 	try {
-		return await Promise.race([library.read(name), late]);
+		return await Promise.race([ask(library), late]);
 	} catch (error) {
 		console.error(error);
 	} finally {
@@ -77,17 +98,20 @@ async function read(env: Env, name: string): Promise<ArrayBuffer> {
 	}
 	const response = await asset(env, name);
 	if (!response.ok) throw new Error(`${name}: HTTP ${response.status}`);
-	return response.arrayBuffer();
+	return take(await response.arrayBuffer());
 }
 
-function page(body: BodyInit, seconds = 300, type = "text/html; charset=utf-8") {
-	return new Response(body, {
-		headers: { "Content-Type": type, "Cache-Control": `public, max-age=${seconds}`, "X-Content-Type-Options": "nosniff", ETag: ETAG }
-	});
+const read = (env: Env, name: string): Promise<ArrayBuffer> => stored(env, name, async (l) => l.read(name), (file) => file);
+
+const entry = (env: Env, name: string, key: string) =>
+	stored<Uint8Array<ArrayBuffer> | undefined>(env, name, async (l) => l.entry(name, key), (file) => entryOf(file, key));
+
+function page(body: BodyInit, headers: Record<string, string> = { "Cache-Control": MINUTES, ...EDGE }) {
+	return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "X-Content-Type-Options": "nosniff", ETag: ETAG, ...headers } });
 }
 
 function redirect(to: string, status = 302) {
-	return new Response(null, { status, headers: { Location: to, "Cache-Control": "public, max-age=300" } });
+	return new Response(null, { status, headers: { Location: to, "Cache-Control": MINUTES, ...EDGE } });
 }
 
 function missing() {
@@ -108,20 +132,15 @@ async function word(env: Env, lemma: string, asked: URLSearchParams, origin: str
 		.trim()
 		.toLowerCase()
 		.replace(/[\u2010\u2011]/g, "-");
-	const pack = new Uint8Array(await read(env, `w/${shard(key)}`));
-	const end = pack.indexOf(10);
-	const index = JSON.parse(new TextDecoder().decode(pack.subarray(0, end)));
-	if (!Object.hasOwn(index, key)) return redirect(`/s?q=${encodeURIComponent(lemma)}`);
-	const [at, size] = index[key];
-	const body = new Blob([pack.subarray(end + 1 + at, end + 1 + at + size)]).stream().pipeThrough(new DecompressionStream("gzip"));
-	const [d, w, p, main] = (await new Response(body).text()).split("\0");
 	const form = asked.get("muoto");
-	const note = form ? await searched(env, key, form, origin) : "";
+	const [found, note] = await Promise.all([entry(env, `w/${shard(key)}`, key), form ? searched(env, key, form, origin) : ""]);
+	if (!found) return redirect(`/s?q=${encodeURIComponent(lemma)}`);
+	const body = new Blob([found]).stream().pipeThrough(new DecompressionStream("gzip"));
+	const [d, w, p, main] = (await new Response(body).text()).split("\0");
 	const slots = toMeaning(toForm({ t: w, d, w, p, q: "", m: main }, form ?? "", note), asked.get("merkitys"));
-	return page(
-		shell.word.parts.reduce((html, part, i) => html + slots[shell.word.slots[i - 1] as keyof Slots] + part),
-		note === undefined ? 0 : 300
-	);
+	const html = shell.word.parts.reduce((html, part, i) => html + slots[shell.word.slots[i - 1] as keyof Slots] + part);
+	// The next reader may get the note that is missing.
+	return note === undefined ? page(html, { "Cache-Control": "no-store" }) : page(html);
 }
 
 async function searched(env: Env, lemma: string, form: string, origin: string) {
@@ -136,7 +155,8 @@ async function searched(env: Env, lemma: string, form: string, origin: string) {
 async function sitemap(env: Env, name: string) {
 	const response = await asset(env, `page/${name}`);
 	if (!response.ok) return missing();
-	return page(await response.arrayBuffer(), 3600, name.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/xml");
+	const type = name.endsWith(".txt") ? "text/plain; charset=utf-8" : "application/xml";
+	return page(await response.arrayBuffer(), { "Content-Type": type, "Cache-Control": "public, max-age=3600" });
 }
 
 async function engine(env: Env, request: Request) {
@@ -145,15 +165,12 @@ async function engine(env: Env, request: Request) {
 	return response;
 }
 
-async function ask(env: Env, request: Request) {
+function ask(env: Env, request: Request) {
 	const again = request.clone();
-	const response = await engine(env, request).catch((error) => {
+	return engine(env, request).catch((error) => {
 		console.error(error);
 		return engine(env, again);
 	});
-	const out = new Response(response.body, response);
-	out.headers.delete("Cloudflare-CDN-Cache-Control");
-	return out;
 }
 
 function failed(request: Request, error: unknown) {
@@ -191,8 +208,8 @@ async function route(request: Request, env: Env) {
 		return word(env, lemma, url.searchParams, url.origin);
 	}
 	if (path === "/s") return ask(env, request);
-	if (path === "/esimerkit") return url.search ? ask(env, request) : page(await read(env, "page/esimerkit"));
-	if (Object.hasOwn(pages, path)) return page(await read(env, `page/${pages[path]}`));
+	if (path === "/esimerkit") return url.search ? ask(env, request) : page(shell.pages.esimerkit);
+	if (Object.hasOwn(pages, path)) return page(shell.pages[pages[path]]);
 	if (/^\/(robots\.txt|sitemap\.xml|sitemap\/\d+\.xml)$/.test(path)) return sitemap(env, path.slice(1).replace("/", "-"));
 	if (/[^/]\/+$/.test(path) && !path.startsWith("//")) return redirect(path.replace(/\/+$/, "") + url.search, 301);
 	return missing();

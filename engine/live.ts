@@ -398,7 +398,7 @@ test("a streak is days in a row", async () => {
 });
 
 const PAGES = readdirSync(new URL("site/_/page/", DIST)).filter((n) => !/\./.test(n));
-const page = (name: string) => read(`site/_/page/${name}`).toString();
+const page = (name: string): string => readJson("shell.json").pages[name];
 
 /** slotsOf reads what the page of a word has of its own. */
 function slotsOf(word: string): string[] {

@@ -17,6 +17,8 @@ declare module "*/dist/shell.json" {
 		files: string;
 		missing: string;
 		packs: number;
+		/** pages are those that are the same for everyone, by name. */
+		pages: Record<string, string>;
 		version: string;
 		word: Shell;
 	};

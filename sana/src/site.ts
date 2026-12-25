@@ -399,12 +399,13 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const known = { files: engineOut.manifest(""), part: PART, sizes };
 
 	const site = new Out(`${dist}/site`);
-	const page = (name: string, body: Uint8Array | string) => site.write(`_/page/${name}`, body);
 	const all = { host: HOST, size: `${spell.length}`, mb: `${Math.ceil(spell.length / 1_000_000)}` };
-	for (const name of PLAIN) page(name, pages.page(name, all));
-	page("tilastot", pages.page("tilastot", slots(numbers)));
-	page("sanat", wordPage(site, pages, today));
-	page("esimerkit", await answered(dist, { ...known, version: "" }, "/esimerkit"));
+	const plain = {
+		...Object.fromEntries(PLAIN.map((name) => [name, pages.page(name, all)])),
+		tilastot: pages.page("tilastot", slots(numbers)),
+		sanat: wordPage(site, pages, today),
+		esimerkit: await answered(dist, { ...known, version: "" }, "/esimerkit"),
+	};
 	sitemaps(site, ix, senses);
 	for (const a of pages.assets) site.write(a.path.slice(1), a.body);
 	site.write("logo.png", pages.assets.find((a) => a.name === "logo.png")!.body);
@@ -415,7 +416,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const [etym, swedish] = [Etym.open(data).file, read(`${data}/sv.jsonl`)];
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, swedish, defs: share(defs) });
 
-	const shells = { account: account(pages), missing: pages.page("puuttuu"), word: wordShell(pages) };
+	const shells = { pages: plain, account: account(pages), missing: pages.page("puuttuu"), word: wordShell(pages) };
 	const served = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };
 	// The addresses change with the files.
 	const paths = pages.assets.map((a) => a.path);
