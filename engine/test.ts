@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Turns } from "./src/browse.ts";
 import { isTrait, sections } from "./src/lines.ts";
 import { compare, entryForms, harmony, named, negations, plainForms, spec, syllables, withPossessive } from "./src/morph.ts";
 import { CLASSES, LENGTHS, LISTS, P, Rng, known, rare } from "./src/random.ts";
@@ -246,4 +247,22 @@ test("draws are even", () => {
 		n.every((n) => n > 900 && n < 1100),
 		n.join(" "),
 	);
+});
+
+test("few run at the same time", async () => {
+	const turns = new Turns(2);
+	let [now, most] = [0, 0];
+	const done = await Promise.allSettled(
+		range(0, 6).map((i) =>
+			turns.run(async () => {
+				most = Math.max(most, ++now);
+				await Bun.sleep(1);
+				now--;
+				if (i % 2) throw new Error("odd");
+				return i;
+			})
+		)
+	);
+	assert.equal(most, 2);
+	assert.deepEqual(done.map((d) => (d.status === "fulfilled" ? d.value : "")), [0, "", 2, "", 4, ""]);
 });

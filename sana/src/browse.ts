@@ -1,10 +1,10 @@
 /** Lays out browse.bin: the examples and sayings by their words. */
 
-import { KINDS, OWN, PAIR_BITS, pairHash } from "../../engine/src/browse.ts";
+import { Items as Bits, KINDS, OWN, PAIR_BITS, pairHash, starred } from "../../engine/src/browse.ts";
 import { each, spans, type Span } from "./each.ts";
 import type { Index } from "./engine.ts";
 import { Examples, fromOldBooks, type Ex, type Rows } from "./examples.ts";
-import { Writer, digest } from "./files.ts";
+import { Writer, digest, written } from "./files.ts";
 import type { Senses } from "./senses.ts";
 import { distinct, group, lower, norm, order, pieces, runes, sorted, take, tokens } from "./text.ts";
 
@@ -165,9 +165,48 @@ function ordered(by: number[]): Float64Array {
 		.map((n) => n % ITEMS);
 }
 
+/** Listed is a word and the items it is in, in parts. */
+type Listed = [word: string, items: Uint32Array[]];
+
+/** starts lists together the items of words that start alike, if there are more than many words. The words are in order. */
+export function* starts(words: Listed[], n: number, many: number, start = ""): Generator<Listed> {
+	for (let i = 0; i < words.length; ) {
+		const longer = take(words[i][0], runes(start) + 1);
+		let end = i + 1;
+		if (longer !== start) while (end < words.length && words[end][0].startsWith(longer)) end++;
+		if (end - i > many) {
+			const same = words.slice(i, end);
+			const set = new Bits(n);
+			for (const [, items] of same) for (const v of items) v.forEach((item) => set.add(item));
+			yield [starred(longer), [Uint32Array.from(set.list())]];
+			yield* starts(same, n, many, longer);
+		}
+		i = end;
+	}
+}
+
+/** packed writes a list of some of n items for addAll of the engine to read. */
+export function packed(items: Uint32Array[], n: number): Uint8Array {
+	const list = written((w) => {
+		let last = 0;
+		for (const v of items) {
+			for (const item of v) {
+				w.num(item - last);
+				last = item;
+			}
+		}
+	});
+	if (list.length < 4 * Math.ceil(n / 32)) return list;
+	const all = new Bits(n);
+	for (const v of items) v.forEach((item) => all.add(item));
+	return new Uint8Array(all.bits.buffer);
+}
+
 /** browse lays out browse.bin and tells how much of its start is hot. */
 export async function browse(ix: Index, senses: Senses, ex: Examples): Promise<[Buffer, number]> {
 	const PER_BUCKET = 64;
+	/** MANY is how many words the engine reads through at most to find those with a start. */
+	const MANY = 8 * PER_BUCKET;
 	const { kinds, owns } = await collect(ix, senses, ex);
 	const n = kinds.reduce((n, v) => n + v.length, 0);
 	const parts = spans(n);
@@ -175,6 +214,7 @@ export async function browse(ix: Index, senses: Senses, ex: Examples): Promise<[
 	/** by has the posts of each word. */
 	const by = new Map<string, Uint32Array[]>();
 	for (const { words, posts, ends } of looked) words.forEach((w, i) => group(by, w, posts.subarray(ends[i - 1] ?? 0, ends[i])));
+	for (const [start, items] of [...starts(sorted(by), n, MANY)]) by.set(start, items);
 	const words = sorted(by);
 	const pairs = distinct(looked.map((p) => p.pairs));
 	const texts = looked.flatMap((p) => p.texts);
@@ -223,13 +263,7 @@ export async function browse(ix: Index, senses: Senses, ex: Examples): Promise<[
 		if (i % PER_BUCKET === 0) w.mark(bucketsAt + (4 * i) / PER_BUCKET);
 		w.str(word);
 		const at = posts.at;
-		let last = 0;
-		for (const v of items) {
-			for (const item of v) {
-				posts.num(item - last);
-				last = item;
-			}
-		}
+		posts.bytes(packed(items, n));
 		w.num(at);
 		w.num(posts.at - at);
 	});
