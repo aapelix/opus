@@ -19,7 +19,7 @@ function light(): void {
 }
 
 word.before(make("nav", { className: "toc", ariaLabel: "Sivun sisältö" }, ...links));
-addEventListener("scroll", light, { passive: true });
-addEventListener("resize", light);
+window.addEventListener("scroll", light, { passive: true });
+window.addEventListener("resize", light);
 // Opening more examples or another tab moves the headings without a scroll.
 new ResizeObserver(light).observe(word);

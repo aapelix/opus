@@ -1,3 +1,4 @@
+import script from "../web/ts/game.ts" with { type: "file" };
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
 
@@ -146,7 +147,7 @@ export const pahkina: Page = {
 	description: "Joka päivä uusi suomen kielen pähkinä: arvaa sana, kokoa sanonta, muuta lause potentiaaliin tai päättele, mistä lainaus on.",
 	path: "/pahkina",
 	styles: [STYLES],
-	js: "game.js",
+	script,
 	main: () => (
 		<section class="nut">
 			<h1>Pähkinä</h1>

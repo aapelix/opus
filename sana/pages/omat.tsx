@@ -1,3 +1,4 @@
+import script from "../web/ts/omat.ts" with { type: "file" };
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
 
@@ -35,7 +36,7 @@ export const omat: Page = {
 	path: "/omat",
 	noindex: true,
 	styles: [STYLES],
-	js: "omat.js",
+	script,
 	main: () => (
 		<section class="mine">
 			<h1>Omat sanat</h1>

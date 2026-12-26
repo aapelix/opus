@@ -1,3 +1,4 @@
+import script from "../web/ts/random.ts" with { type: "file" };
 import { DRAWN } from "./arpoja.tsx";
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
@@ -8,7 +9,7 @@ export const arpojaLause: Page = {
 	description: "Arvo suomenkielinen lause, joka on kieliopiltaan oikein ja sisällöltään mitä sattuu.",
 	path: "/arpoja/lause",
 	styles: [WRITING, WORDS, DRAWN],
-	js: "random.js",
+	script,
 	main: () => (
 		<section class="explore">
 			<h1>Arpoja</h1>

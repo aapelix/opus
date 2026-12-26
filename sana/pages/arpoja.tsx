@@ -1,3 +1,4 @@
+import script from "../web/ts/random.ts" with { type: "file" };
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
 import { WORDS } from "./sanat.tsx";
@@ -30,7 +31,7 @@ export const arpoja: Page = {
 	description: "Arvo satunnaisia suomen sanoja: substantiiveja, adjektiiveja, verbejä, etunimiä, sukunimiä tai kuntia.",
 	path: "/arpoja",
 	styles: [WRITING, WORDS, DRAWN],
-	js: "random.js",
+	script,
 	main: () => (
 		<section class="explore">
 			<h1>Arpoja</h1>

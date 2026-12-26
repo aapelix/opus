@@ -107,5 +107,5 @@ declare global {
 }
 globalThis.streak = api;
 remind();
-addEventListener("pageshow", (e) => e.persisted && remind());
-addEventListener("storage", (e) => e.key === KEY && remind());
+window.addEventListener("pageshow", (e) => e.persisted && remind());
+window.addEventListener("storage", (e) => e.key === KEY && remind());

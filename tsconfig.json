@@ -5,7 +5,7 @@
 		"jsx": "react-jsx",
 		"jsxImportSource": "preact",
 		"moduleResolution": "bundler",
-		"lib": ["esnext"],
+		"lib": ["esnext", "dom", "dom.iterable", "dom.asynciterable"],
 		"types": ["bun"],
 		"strict": true,
 		"noFallthroughCasesInSwitch": true,

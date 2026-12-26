@@ -10,7 +10,7 @@ SITE := -c cloudflare/site/wrangler.jsonc
 install:
 	bun install --frozen-lockfile
 
-dist check lexicon inflect senses harvest sayings etym: install
+dist check test lexicon inflect senses harvest sayings etym: install
 
 dist:
 	$(SANA) export data dist

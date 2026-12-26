@@ -3,17 +3,15 @@
 import type { VNode } from "preact";
 import type { Styles } from "./style.ts";
 
-/** SCRIPTS are each bundled from the file of the same name in web/ts/. */
-export const SCRIPTS = ["theme", "site", "home", "funny", "manual", "translate", "spell", "speller", "game", "omat", "random", "word", "words", "stats"] as const;
-
-type Script = `${(typeof SCRIPTS)[number]}.js`;
 /** File is a file that a page can name. */
-export type File = Script | "logo.png" | "preview.png" | "KatagamiSans.woff2" | "KatagamiSansRare.woff2" | "spell.bin";
+export type File = "logo.png" | "preview.png" | "KatagamiSans.woff2" | "KatagamiSansRare.woff2" | "spell.bin";
 
 /** Site is what a page must know of the site it is on. */
 export interface Site {
 	host: string;
 	path(name: File): string;
+	/** script gives the address of what is bundled from a file. */
+	script(file: string): string;
 }
 
 /** Meta is what a page says of itself. */
@@ -25,7 +23,10 @@ export interface Meta {
 	asks?: string;
 	/** styles are those that the page has besides the common ones. */
 	styles?: Styles[];
-	js?: Script;
+	/** script is the file of its script. Import it with { type: "file" }, so that it runs only in the browser. */
+	script?: string;
+	/** worker is the file of what the script runs in a thread of its own. */
+	worker?: string;
 	noindex?: boolean;
 	isHome?: boolean;
 	query?: string;

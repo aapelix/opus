@@ -1,3 +1,4 @@
+import script from "../web/ts/funny.ts" with { type: "file" };
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
@@ -45,7 +46,7 @@ export const tyhmennys: Page = {
 	description: "Kirjoita teksti ja katso, miten siitä tulee tyhmempi.",
 	path: "/tyhmennys",
 	styles: [WRITING, STYLES],
-	js: "funny.js",
+	script,
 	main: () => (
 		<section>
 			<h1>Tyhmennys</h1>

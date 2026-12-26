@@ -626,14 +626,14 @@ async function load(): Promise<boolean> {
 	}
 }
 
-addEventListener("keydown", (e) => {
+window.addEventListener("keydown", (e) => {
 	if (!game || game.way === "rounds" || done() || e.metaKey || e.ctrlKey || e.altKey) return;
 	if (within(e, "input, textarea, select")) return;
 	if (e.key === "Backspace") erase();
 	else if (e.key === "Enter" && !e.repeat && !within(e, "a, button")) enter();
 	else if (/^[a-zåäö]$/i.test(e.key)) type(e.key.toLowerCase());
 });
-addEventListener("storage", (e) => {
+window.addEventListener("storage", (e) => {
 	if (e.key !== LOCAL || signed || !game || stored().length <= moves.length) return;
 	moves = stored();
 	clear();
@@ -641,7 +641,7 @@ addEventListener("storage", (e) => {
 });
 /** A game that is not over may be finished after midnight. */
 const stale = () => day !== today() && (done() || !moves.length);
-addEventListener("pageshow", (e) => {
+window.addEventListener("pageshow", (e) => {
 	if (e.persisted && (!game || day === today() || stale())) load();
 });
 document.addEventListener("visibilitychange", () => {
