@@ -38,7 +38,7 @@ const HEADERS = `/a/*
   Cache-Control: public, max-age=86400
 `;
 
-/** STYLES are each joined from files in web/css/. */
+/** STYLES are each joined from files in web/css/. They are in the pages, so that a page shows at once. */
 const STYLES: Record<string, string> = {
 	site: "site",
 	account: "account",
@@ -114,12 +114,16 @@ async function scripts(): Promise<Asset[]> {
 async function assets(): Promise<Asset[]> {
 	const web = `${HERE}/web`;
 	const out = ["img", "font"].flatMap((dir) => fs.readdirSync(`${web}/${dir}`).map((f) => asset(f, fs.readFileSync(`${web}/${dir}/${f}`))));
-	const fonts = out.filter((a) => a.name.endsWith(".woff2"));
-	for (const [name, parts] of Object.entries(STYLES)) {
-		const body = parts.split(" ").map((part) => fs.readFileSync(`${web}/css/${part}.css`, "utf8")).join("");
-		out.push(asset(`${name}.css`, Buffer.from(fonts.reduce((css, f) => css.replace(f.name, f.path), body))));
-	}
 	return [...out, ...(await scripts())];
+}
+
+/** styles gives the CSS of the pages by its name in STYLES. */
+async function styles(): Promise<Record<string, string>> {
+	const css = (part: string) => fs.readFileSync(`${HERE}/web/css/${part}.css`, "utf8");
+	const files = Object.fromEntries(Object.entries(STYLES).map(([name, parts]) => [`/${name}.css`, parts.split(" ").map(css).join("")]));
+	const { outputs } = await Bun.build({ entrypoints: Object.keys(files), files, minify: true, external: ["*"] });
+	const small = outputs.map(async (o) => [basename(o.path, ".css"), (await o.text()).trim()]);
+	return Object.fromEntries(await Promise.all(small));
 }
 
 const template = (name: string) => fs.readFileSync(`${HERE}/pages/${name}.html`, "utf8");
@@ -158,16 +162,18 @@ type Head = "title" | "description" | "path" | "css" | "js" | "robots";
 /** Pages writes whole pages from the templates in pages/. */
 class Pages {
 	readonly assets: Asset[];
+	private styles: Record<string, string>;
 	private base: string;
 	private bar: string;
 	private foot: string;
 
-	constructor(all: Asset[]) {
+	constructor(all: Asset[], styles: Record<string, string>) {
 		const isTheme = (a: Asset) => a.name === "theme.js";
 		const theme = new TextDecoder().decode(all.find(isTheme)!.body);
 		this.assets = all.filter((a) => !isTheme(a));
 		this.base = this.linked(fill(joined(template("base")), { theme }));
 		this.bar = this.linked(joined(template("bar")));
+		this.styles = Object.fromEntries(Object.entries(styles).map(([name, css]) => [name, this.fonts(css)]));
 		this.foot = joined(template("foot"));
 	}
 
@@ -178,6 +184,11 @@ class Pages {
 	/** linked puts in the addresses of the files that a template names. */
 	private linked(s: string): string {
 		return fill(s, Object.fromEntries(this.assets.map((a) => [a.name, a.path])));
+	}
+
+	/** fonts puts in the addresses of the fonts. */
+	private fonts(css: string): string {
+		return css.replace(/url\(([^/()]+\.woff2)\)/g, (_, name) => `url(${this.path(name)})`);
 	}
 
 	private path(name: string): string {
@@ -210,7 +221,7 @@ class Pages {
 			description,
 			title: esc(m.title),
 			links,
-			styles: m.css ? `<link rel="stylesheet" href="${this.path(m.css)}">` : "",
+			styles: this.styles.site + (m.css ? this.styles[m.css] : ""),
 			scripts: script(m.isHome ? "home.js" : "site.js") + (m.js ? script(m.js) : ""),
 			bar: m.isHome ? "" : fill(this.bar, { query: esc(m.query ?? ""), focus: m.hasFocus ? " autofocus" : "" }),
 			class: m.isHome ? "home" : "page",
@@ -232,7 +243,7 @@ class Pages {
 		const GAP = "\0";
 		const search: Meta = { title: "Haku – aaropus", robots: "noindex", hasFocus: true };
 		const found: Meta = { title: `${GAP} – aaropus`, robots: "noindex", query: GAP };
-		const browse: Meta = { title: "Esimerkit ja sanonnat – aaropus", path: "/esimerkit", css: "browse.css" };
+		const browse: Meta = { title: "Esimerkit ja sanonnat – aaropus", path: "/esimerkit", css: "browse" };
 		const asked: Meta = { ...browse, title: `${GAP} – esimerkit – aaropus`, robots: "noindex" };
 		const empty = '<section aria-labelledby="results-title"><h1 id="results-title">Haku</h1><p>Haes ny jotai ees.</p></section>';
 		const whole = [this.whole(found, GAP), this.whole(search, empty), this.whole(asked, GAP), this.whole(browse, GAP)];
@@ -362,7 +373,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const ix = indexOf(dict);
 	const senses = Senses.open(data);
 	const ex = Examples.read(read(`${data}/examples.jsonl`));
-	const pages = new Pages(await assets());
+	const pages = new Pages(await assets(), await styles());
 	const defs = firsts(senses);
 	const [examples, examplesHot] = ex.write();
 	const browsing = each(import.meta.url, browseAlone, { dict, senses: senses.file, ex: ex.rows }, 1);
