@@ -75,7 +75,7 @@ export function Base({ meta, site, theme, children }: Needs) {
 			<body>
 				{!isHome && <Bar query={meta.query ?? ""} focus={!!meta.hasFocus} site={site} />}
 				<main id="main" tabindex={-1} class={isHome ? "home" : "page"}>{children}</main>
-				{!isHome && <Foot path={path} />}
+				{!isHome && <Foot path={path} site={site} />}
 			</body>
 		</html>
 	);

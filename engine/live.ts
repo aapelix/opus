@@ -491,8 +491,12 @@ test("account pages are cut at their slots", async () => {
 	for (const a of Object.values<Shell>(account)) assert.equal(a.parts.length, a.slots.length + 1);
 });
 
-test("the site tells its version", () => {
-	assert.match(page("tietoa"), /opus\/commit\/([0-9a-f]{7,40})">\1\+?<\/a>/);
+test("every page tells its version", async () => {
+	const shell = readJson("shell.json");
+	const all = [...Object.values<string>(shell.pages), shell.word.parts.join(""), shell.missing, ...Object.values<Shell>(shell.account).map((a) => a.parts.join("")), await get("/s"), await get("/s?q=kisss"), await get("/esimerkit?q=kala")];
+	const told = all.map((p) => p.match(/<a class="version" href="[^"]*\/commit\/([0-9a-f]{7,40})" aria-label="Versio (\1\+?)">\2<\/a>/)?.[2]);
+	assert.ok(told[0]);
+	assert.deepEqual([...new Set(told)], [told[0]]);
 });
 
 test("links have a preview", async () => {

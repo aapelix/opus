@@ -1,3 +1,4 @@
+import { Version } from "./foot.tsx";
 import type { Page, Site } from "./page.ts";
 import type { Styles } from "./style.ts";
 
@@ -29,7 +30,8 @@ const STYLES: Styles = {
 	".home nav:has(a:is(:hover, :focus-visible), .due) .motto, .home nav:has(a:focus-visible) a:not(:hover, :focus-visible) .about, .home nav:has(a:hover) a:not(:hover) .about": {
 		opacity: 0,
 	},
-	".home .foot": { justifyContent: "center" },
+	".home .foot": { alignSelf: "stretch", justifyContent: "center" },
+	".home .version": { marginLeft: 0 },
 	"@media (hover: hover)": {
 		".home nav a:hover": { textDecoration: "underline", textDecorationThickness: "2px" },
 	},
@@ -98,6 +100,7 @@ export const etusivu: Page<{ site: Site }> = {
 					<span class="dark">Tumma tila</span>
 					<span class="light">Vaalea tila</span>
 				</button>
+				<Version site={site} />
 			</footer>
 		</>
 	),
