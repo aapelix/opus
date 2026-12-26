@@ -2,6 +2,8 @@
 	"compilerOptions": {
 		"target": "esnext",
 		"module": "esnext",
+		"jsx": "react-jsx",
+		"jsxImportSource": "preact",
 		"moduleResolution": "bundler",
 		"lib": ["esnext"],
 		"types": ["bun"],
@@ -14,5 +16,5 @@
 		"verbatimModuleSyntax": true,
 		"erasableSyntaxOnly": true
 	},
-	"include": ["engine/src", "engine/test.ts", "engine/live.ts", "sana/src", "sana/*.ts"]
+	"include": ["engine/src", "engine/test.ts", "engine/live.ts", "sana/src", "sana/pages", "sana/*.ts"]
 }

@@ -1,6 +1,35 @@
 /** Exports what the workers read: the site's pages and files, and the engine's data. */
 
+import type { ComponentChildren, VNode } from "preact";
+import { jsx } from "preact/jsx-runtime";
+import { render } from "preact-render-to-string";
 import type { Shell, Shells } from "./shell.ts";
+import { Base } from "../pages/base.tsx";
+import { type File, type Meta, type Page, SCRIPTS, type Site } from "../pages/page.ts";
+import { arpoja } from "../pages/arpoja.tsx";
+import { arpojaLause } from "../pages/arpoja-lause.tsx";
+import { ehdot } from "../pages/ehdot.tsx";
+import { esimerkit } from "../pages/esimerkit.ts";
+import { etusivu } from "../pages/etusivu.tsx";
+import { Free } from "../pages/free.tsx";
+import { FOUND, haku, PARTS } from "../pages/haku.tsx";
+import { kaannos } from "../pages/kaannos.tsx";
+import { kirjaudu } from "../pages/kirjaudu.tsx";
+import { koodi } from "../pages/koodi.tsx";
+import { oikoluku } from "../pages/oikoluku.tsx";
+import { omat } from "../pages/omat.tsx";
+import { pahkina } from "../pages/pahkina.tsx";
+import { Plus } from "../pages/plus.tsx";
+import { puuttuu } from "../pages/puuttuu.tsx";
+import { sanat } from "../pages/sanat.tsx";
+import { Termi, WORD } from "../pages/termi.tsx";
+import { tietoa } from "../pages/tietoa.tsx";
+import { tietosuoja } from "../pages/tietosuoja.tsx";
+import { tilastot } from "../pages/tilastot.tsx";
+import { tili } from "../pages/tili.tsx";
+import { tyhmennys } from "../pages/tyhmennys.tsx";
+import { tyhmennysKasin } from "../pages/tyhmennys-kasin.tsx";
+import { REPORT, Virhe } from "../pages/virhe.tsx";
 import fs from "node:fs";
 import { basename, dirname } from "node:path";
 import { crc32 } from "node:zlib";
@@ -16,14 +45,14 @@ import { Digest, HERE, read, share, written, type Shared } from "./files.ts";
 import { days } from "./game/index.ts";
 import { count, pools } from "./game/pools.ts";
 import { slots } from "./numbers.ts";
-import { esc, spaced, word } from "../../engine/src/out.ts";
+import { spaced, word } from "../../engine/src/out.ts";
 import { Book, type Sources } from "./page.ts";
 import { random } from "./random/index.ts";
 import { Rhymes } from "./rhymes.ts";
 import { Senses, firsts } from "./senses.ts";
 import { lists, modern, stats, type Modern } from "./stats.ts";
-import { hash, lines, norm, order, sum } from "./text.ts";
-import { cut, words } from "./words.ts";
+import { hash, norm, order, sum } from "./text.ts";
+import { words } from "./words.ts";
 
 const PACKS = 16_384;
 const DAY = 86_400_000;
@@ -37,25 +66,6 @@ const HEADERS = `/a/*
 /logo.png
   Cache-Control: public, max-age=86400
 `;
-
-/** STYLES are each joined from files in web/css/. They are in the pages, so that a page shows at once. */
-const STYLES: Record<string, string> = {
-	site: "site",
-	account: "account",
-	browse: "browse",
-	funny: "write funny",
-	manual: "write manual",
-	translate: "write translate",
-	spell: "write manual spell",
-	game: "game",
-	omat: "omat",
-	random: "write words random",
-	words: "words",
-	stats: "write stats",
-};
-
-/** SCRIPTS are each bundled from the file of the same name in web/ts/. */
-const SCRIPTS = "theme site home funny manual translate spell speller game omat random word words stats".split(" ");
 
 /** Saved is a file that was written: its name, digest and size. */
 type Saved = [string, string, number];
@@ -117,137 +127,41 @@ async function assets(): Promise<Asset[]> {
 	return [...out, ...(await scripts())];
 }
 
-/** styles gives the CSS of the pages by its name in STYLES. */
-async function styles(): Promise<Record<string, string>> {
-	const css = (part: string) => fs.readFileSync(`${HERE}/web/css/${part}.css`, "utf8");
-	const files = Object.fromEntries(Object.entries(STYLES).map(([name, parts]) => [`/${name}.css`, parts.split(" ").map(css).join("")]));
-	const { outputs } = await Bun.build({ entrypoints: Object.keys(files), files, minify: true, external: ["*"] });
-	const small = outputs.map(async (o) => [basename(o.path, ".css"), (await o.text()).trim()]);
-	return Object.fromEntries(await Promise.all(small));
-}
-
-const template = (name: string) => fs.readFileSync(`${HERE}/pages/${name}.html`, "utf8");
-
-/** joined joins the lines of a template without what indents them. */
-function joined(s: string): string {
-	return lines(s)
-		.map((l) => l.trim())
-		.join("");
-}
-
-type Slots = Record<string, string>;
-
-export function fill(s: string, slots: Slots): string {
-	return s.replace(/\{([^{}]+)\}/g, (gap, name) => slots[name] ?? gap);
-}
-
-/** Meta is what a page says of itself. */
-interface Meta {
-	title: string;
-	description?: string;
-	path?: string;
-	/** asks is the query of its address, which the canonical one is without. */
-	asks?: string;
-	css?: string;
-	js?: string;
-	robots?: string;
-	isHome?: boolean;
-	query?: string;
-	hasFocus?: boolean;
-}
-
-/** Head is what a page in pages/ can say of itself. */
-type Head = "title" | "description" | "path" | "css" | "js" | "robots";
-
-/** Pages writes whole pages from the templates in pages/. */
-class Pages {
+/** Pages writes whole pages from what is in pages/. */
+class Pages implements Site {
+	readonly host = HOST;
 	readonly assets: Asset[];
-	private styles: Record<string, string>;
-	private base: string;
-	private bar: string;
-	private foot: string;
+	private theme: string;
 
-	constructor(all: Asset[], styles: Record<string, string>) {
+	constructor(all: Asset[]) {
 		const isTheme = (a: Asset) => a.name === "theme.js";
-		const theme = new TextDecoder().decode(all.find(isTheme)!.body);
+		this.theme = new TextDecoder().decode(all.find(isTheme)!.body);
 		this.assets = all.filter((a) => !isTheme(a));
-		this.base = this.linked(fill(joined(template("base")), { theme }));
-		this.bar = this.linked(joined(template("bar")));
-		this.styles = Object.fromEntries(Object.entries(styles).map(([name, css]) => [name, this.fonts(css)]));
-		this.foot = joined(template("foot"));
 	}
 
-	add(name: string, body: Uint8Array): void {
+	add(name: File, body: Uint8Array): void {
 		this.assets.push(asset(name, body));
 	}
 
-	/** linked puts in the addresses of the files that a template names. */
-	private linked(s: string): string {
-		return fill(s, Object.fromEntries(this.assets.map((a) => [a.name, a.path])));
-	}
-
-	/** fonts puts in the addresses of the fonts. */
-	private fonts(css: string): string {
-		return css.replace(/url\(([^/()]+\.woff2)\)/g, (_, name) => `url(${this.path(name)})`);
-	}
-
-	private path(name: string): string {
+	path(name: File): string {
 		return this.assets.find((a) => a.name === name)!.path;
 	}
 
-	/** preview is what other sites and apps show of a link to a page. */
-	private preview(m: Meta, description: string): string {
-		const all = {
-			site_name: "aaropus",
-			type: "website",
-			locale: "fi_FI",
-			title: esc(m.title.replace(/ – aaropus$/, "")),
-			description,
-			url: HOST + m.path + (m.asks ?? ""),
-			image: HOST + this.path("preview.png"),
-		};
-		const tags = Object.entries(all).map(([k, v]) => `<meta property="og:${k}" content="${v}">`);
-		return `${tags.join("")}<meta name="twitter:card" content="summary">`;
+	whole(meta: Meta, children: ComponentChildren): string {
+		return `<!doctype html>${render(jsx(Base, { meta, site: this, theme: this.theme, children }))}`;
 	}
 
-	whole(m: Meta, main: string): string {
-		const description = esc(m.description || "aaropus - suomen kielen sanakirja");
-		let links = m.robots ? '<meta name="robots" content="noindex">' : "";
-		if (m.path) links += `<link rel="canonical" href="${HOST}${m.path}">${m.robots ? "" : this.preview(m, description)}`;
-		const script = (name: string) => `<script type="module" src="${this.path(name)}" data-cfasync="false"></script>`;
-		const root = (m.path ?? "").split("/")[1];
-		const now = (link: string) => (link === root ? "page" : "false");
-		return fill(this.base, {
-			description,
-			title: esc(m.title),
-			links,
-			styles: this.styles.site + (m.css ? this.styles[m.css] : ""),
-			scripts: script(m.isHome ? "home.js" : "site.js") + (m.js ? script(m.js) : ""),
-			bar: m.isHome ? "" : fill(this.bar, { query: esc(m.query ?? ""), focus: m.hasFocus ? " autofocus" : "" }),
-			class: m.isHome ? "home" : "page",
-			main,
-			foot: m.isHome ? "" : fill(this.foot, { omat: now("omat"), tili: now("tili"), tietoa: now("tietoa") }),
-		});
-	}
-
-	/** page makes a page of pages/, which has first lines on it, then its content. */
-	page(name: string, slots: Slots = {}): string {
-		const [head, body] = cut(template(name), "\n\n")!;
-		const { title, ...m }: Partial<Record<Head, string>> = Object.fromEntries(lines(head).map((l) => cut(l, ": ")!));
-		if (!title) throw new Error(`${name}: no title`);
-		return this.whole({ ...m, title, isHome: name === "etusivu" }, fill(this.linked(joined(body)), slots));
+	page<Needs>(page: Page<Needs>, needs: Needs): string {
+		return this.whole(page, page.main(needs));
 	}
 
 	/** engine lays out pages.bin. */
 	engine(): Buffer {
 		const GAP = "\0";
-		const search: Meta = { title: "Haku – aaropus", robots: "noindex", hasFocus: true };
-		const found: Meta = { title: `${GAP} – aaropus`, robots: "noindex", query: GAP };
-		const browse: Meta = { title: "Esimerkit ja sanonnat – aaropus", path: "/esimerkit", css: "browse" };
-		const asked: Meta = { ...browse, title: `${GAP} – esimerkit – aaropus`, robots: "noindex" };
-		const empty = '<section aria-labelledby="results-title"><h1 id="results-title">Haku</h1><p>Haes ny jotai ees.</p></section>';
-		const whole = [this.whole(found, GAP), this.whole(search, empty), this.whole(asked, GAP), this.whole(browse, GAP)];
-		return written((w) => [...whole.flatMap((s) => s.split(GAP)), this.page("puuttuu")].forEach((s) => w.str(s)));
+		const found: Meta = { title: `${GAP} – aaropus`, noindex: true, query: GAP, styles: [PARTS, FOUND] };
+		const asked: Meta = { ...esimerkit, title: `${GAP} – esimerkit – aaropus`, noindex: true };
+		const whole = [this.whole(found, GAP), this.page(haku, {}), this.whole(asked, GAP), this.whole(esimerkit, GAP)];
+		return written((w) => [...whole.flatMap((s) => s.split(GAP)), this.page(puuttuu, {})].forEach((s) => w.str(s)));
 	}
 }
 
@@ -259,17 +173,14 @@ function shell(page: string): Shell {
 
 /** account has the pages of the account. */
 function account(p: Pages): Shells["account"] {
-	const of = (name: string, plan = "") => {
-		const slots = { plan: plan && joined(template(plan)), note: "\0n", email: "\0e", used: "\0u", until: "\0d" };
-		return shell(fill(p.page(name, slots), { until: "\0d" }));
-	};
-	return { signIn: of("kirjaudu"), code: of("koodi"), ownFree: of("tili", "free"), ownPlus: of("tili", "plus") };
+	const [note, email, used, until] = ["\0n", "\0e", "\0u", "\0d"];
+	const own = (plan: VNode) => shell(p.page(tili, { note, email, used, plan }));
+	return { signIn: shell(p.page(kirjaudu, { note, email })), code: shell(p.page(koodi, { note, email })), ownFree: own(jsx(Free, {})), ownPlus: own(jsx(Plus, { until })) };
 }
 
 function wordShell(p: Pages): Shell {
-	const slots = { main: "\0m", word: "\0w", url: `${HOST}\0p`, host: HOST };
-	const main = fill(joined(template("termi")), slots) + joined(template("virhe"));
-	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js" }, main));
+	const main = [jsx(Termi, { main: "\0m", word: "\0w", url: `${HOST}\0p`, site: p }), jsx(Virhe, {})];
+	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js", styles: [WORD, PARTS, REPORT] }, main));
 }
 
 const gzip = (b: Uint8Array<ArrayBuffer> | string) => Buffer.from(Bun.gzipSync(b, { library: "libdeflate" }).buffer);
@@ -330,8 +241,7 @@ function wordPage(site: Out, pages: Pages, modern: Modern[]): string {
 		site.write(path.slice(1), body);
 		return [c, path];
 	});
-	const letters = all.map(([c]) => `<button type="button" data-q="kuvio=${c}">${c}</button>`).join("");
-	return pages.page("sanat", { files: esc(JSON.stringify(files)), count: spaced(modern.length), letters });
+	return pages.page(sanat, { files: JSON.stringify(files), count: spaced(modern.length), letters: all.map(([c]) => c) });
 }
 
 /** engine writes the engine's files: those kept in memory in parts, and the rest in blocks. */
@@ -363,17 +273,15 @@ export function browseAlone({ dict, senses, ex }: Pick<Sources, "dict" | "senses
 	};
 }
 
-const PLAIN = [
-	...["etusivu", "tietoa", "tietosuoja", "ehdot", "tyhmennys", "tyhmennys-kasin", "arpoja", "arpoja-lause", "kaannos", "oikoluku"],
-	...["omat", "pahkina"],
-];
+/** PLAIN are the pages that need nothing but the site. */
+const PLAIN = { etusivu, tietoa, tietosuoja, ehdot, tyhmennys, "tyhmennys-kasin": tyhmennysKasin, arpoja, "arpoja-lause": arpojaLause, kaannos, omat, pahkina };
 
 export async function exportSite(data: string, dist: string): Promise<void> {
 	const dict = openDict(data);
 	const ix = indexOf(dict);
 	const senses = Senses.open(data);
 	const ex = Examples.read(read(`${data}/examples.jsonl`));
-	const pages = new Pages(await assets(), await styles());
+	const pages = new Pages(await assets());
 	const defs = firsts(senses);
 	const [examples, examplesHot] = ex.write();
 	const browsing = each(import.meta.url, browseAlone, { dict, senses: senses.file, ex: ex.rows }, 1);
@@ -406,10 +314,10 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const known = { files: engineOut.manifest(""), part: PART, sizes };
 
 	const site = new Out(`${dist}/site`);
-	const all = { host: HOST, size: `${spell.length}`, mb: `${Math.ceil(spell.length / 1_000_000)}` };
 	const plain = {
-		...Object.fromEntries(PLAIN.map((name) => [name, pages.page(name, all)])),
-		tilastot: pages.page("tilastot", slots(numbers)),
+		...Object.fromEntries(Object.entries(PLAIN).map(([name, page]) => [name, pages.page(page, { site: pages })])),
+		oikoluku: pages.page(oikoluku, { site: pages, size: spell.length }),
+		tilastot: pages.page(tilastot, slots(numbers)),
 		sanat: wordPage(site, pages, today),
 		esimerkit: await answered(dist, { ...known, version: "" }, "/esimerkit"),
 	};
@@ -423,7 +331,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const [etym, swedish] = [Etym.open(data).file, read(`${data}/sv.jsonl`)];
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, swedish, defs: share(defs) });
 
-	const shells = { pages: plain, account: account(pages), missing: pages.page("puuttuu"), word: wordShell(pages) };
+	const shells = { pages: plain, account: account(pages), missing: pages.page(puuttuu, {}), word: wordShell(pages) };
 	const served: Omit<Shells, "version"> = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };
 	// The addresses change with the files.
 	const paths = pages.assets.map((a) => a.path);

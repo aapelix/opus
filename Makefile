@@ -5,7 +5,12 @@ WRANGLER := bunx wrangler@4.173.1
 ENGINE := -c cloudflare/engine/wrangler.jsonc
 SITE := -c cloudflare/site/wrangler.jsonc
 
-.PHONY: dist deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
+.PHONY: install dist deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
+
+install:
+	bun install --frozen-lockfile
+
+dist check lexicon inflect senses harvest sayings etym: install
 
 dist:
 	$(SANA) export data dist
@@ -19,7 +24,6 @@ run: dist
 	CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 $(WRANGLER) dev --local $(SITE) $(ENGINE)
 
 check:
-	bun install --frozen-lockfile
 	for p in . cloudflare sana/web; do bun x tsc -p $$p || exit 1; done
 
 test:

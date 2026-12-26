@@ -437,7 +437,7 @@ test("account pages are cut at their slots", async () => {
 
 test("links have a preview", async () => {
 	const { word } = readJson("shell.json");
-	const og = (html: string) => Object.fromEntries([...html.matchAll(/<meta property="og:(\w+)" content="(.*?)">/g)].map((m) => [m[1], m[2]]));
+	const og = (html: string) => Object.fromEntries([...html.matchAll(/<meta property="og:(\w+)" content="(.*?)"\/?>/g)].map((m) => [m[1], m[2]]));
 	const slots: Record<string, string> = { t: "talo", d: "talo: rakennus", w: "talo", p: "/w/talo", q: "", m: "MAIN" };
 	const html = word.parts.reduce((all: string, part: string, i: number) => all + slots[word.slots[i - 1]] + part);
 	const all = { talo: og(html), aaropus: og(page("etusivu")), Pähkinä: og(page("pahkina")), "Esimerkit ja sanonnat": og(page("esimerkit")) };
@@ -447,7 +447,7 @@ test("links have a preview", async () => {
 		assert.equal(read(`site${new URL(tags.image).pathname}`).subarray(1, 4).toString(), "PNG");
 	}
 	assert.equal(all.talo.url, "https://s.aapelix.dev/w/talo");
-	assert.match(html, /itemtype="https:\/\/schema.org\/DefinedTerm">MAIN<meta itemprop="name" content="talo">/);
+	assert.match(html, /itemtype="https:\/\/schema.org\/DefinedTerm">MAIN<meta itemprop="name" content="talo"\/?>/);
 	for (const p of [page("omat"), await get("/s?q=kisss")]) assert.deepEqual(og(p), {});
 });
 

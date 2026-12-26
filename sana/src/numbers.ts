@@ -56,8 +56,11 @@ function columns(lengths: number[], unit: string): string {
 
 const HARMONY = ["Vain takavokaaleja (a, o, u)", "Vain etuvokaaleja (ä, ö, y)", "Vain e ja i", "Sekä taka- että etuvokaaleja"];
 
-/** slots gives what goes where in tilastot.html. */
-export function slots(x: Stats): Record<string, string> {
+/** Numbers is what the page of numbers needs. */
+export type Numbers = ReturnType<typeof slots>;
+
+/** slots gives the parts of the page of numbers. */
+export function slots(x: Stats) {
 	const { sentences, words, chars } = x.all;
 	const letters = sum(x.letter.map((c) => c[1]));
 	const vowels = ratio(sum(x.letter.filter((c) => isVowel(c[0])).map((c) => c[1])), letters);
