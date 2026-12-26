@@ -2,7 +2,7 @@ import type { Accounts } from "./account.ts";
 import type { Budget } from "./ai.ts";
 import type { Library } from "./index.ts";
 
-/** Env is what wrangler.jsonc binds, and the two secrets of Stripe. */
+/** Env is what cloudflare.config.ts binds. */
 export interface Env {
 	LIBRARY: DurableObjectNamespace<Library>;
 	BUDGET: DurableObjectNamespace<Budget>;

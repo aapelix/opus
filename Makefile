@@ -1,9 +1,7 @@
 SOURCES := sources/kotus.tsv sources/kaikki.tsv sources/vks.tsv sources/sms.tsv
 SENTENCES := scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences_raamattu.jsonl scripts/harvest/all.clean.jsonl
 SANA := bun sana/src/main.ts
-WRANGLER := bunx wrangler@4.173.1
-ENGINE := -c cloudflare/engine/wrangler.jsonc
-SITE := -c cloudflare/site/wrangler.jsonc
+CF := bun x cf
 
 .PHONY: install dist deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
 
@@ -16,12 +14,17 @@ dist:
 	$(SANA) export data dist
 
 deploy: dist
-	$(WRANGLER) deploy $(ENGINE)
-	$(WRANGLER) deploy $(SITE)
+	cd cloudflare/engine && $(CF) deploy
+	cd cloudflare/site && $(CF) deploy
 
-# run polls for changes: watching every file of dist runs out of handles on macOS.
+# run starts both workers, and the site finds the engine by its name. It polls
+# for changes: watching every file of dist runs out of handles on macOS.
+run: export CHOKIDAR_USEPOLLING := 1
+run: export CHOKIDAR_INTERVAL := 5000
 run: dist
-	CHOKIDAR_USEPOLLING=1 CHOKIDAR_INTERVAL=5000 $(WRANGLER) dev --local $(SITE) $(ENGINE)
+	trap 'kill 0' EXIT; \
+	(cd cloudflare/engine && $(CF) dev -- --local --port 8788 --inspector-port 9230) & \
+	cd cloudflare/site && $(CF) dev -- --local --port 8787
 
 check:
 	for p in . cloudflare sana/web; do bun x tsc -p $$p || exit 1; done
