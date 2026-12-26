@@ -47,9 +47,9 @@ export function link(lemma: string, end = '">'): string {
 }
 
 /** source writes a link to where an example is from. */
-export function source(url: string, name: string, end = '">'): string {
+export function source(url: string, name: string): string {
 	const isSafe = !url.includes(":") || /^[^:]*\//.test(url) || /^(https?|mailto|tel|ftps?):/i.test(url);
-	return `<a href="${esc(isSafe ? url : "about:invalid#TemplFailedSanitizationURL")}${end}${esc(name)}</a>`;
+	return `<a href="${esc(isSafe ? url : "about:invalid#TemplFailedSanitizationURL")}">${esc(name)}</a>`;
 }
 
 export function posNames(pos: number): string {

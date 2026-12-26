@@ -1,16 +1,16 @@
 /** Finds what could stand for a word. */
 
 import type { App } from "./app.ts";
-import type { Ex } from "./corpus.ts";
 import type { Analysis } from "./dict.ts";
 import { spell } from "./morph.ts";
-import { matchCase, norm, tokens, unique, words } from "./text.ts";
-import type { Saying } from "./words.ts";
+import { matchCase, norm, sentences, unique, words } from "./text.ts";
 
 const MOST_SYNONYMS = 12;
 const MOST_SAYINGS = 5;
-const MOST_EXAMPLES = 3;
 const MOST_WAYS = 3;
+
+/** Book is the part of the engine that knows the words. A browser has it too. */
+export type Book = Pick<App, "ix" | "words" | "defs">;
 
 export interface Synonym {
 	lemma: string;
@@ -31,20 +31,25 @@ export interface Mark {
 	idioms: boolean;
 }
 
+export interface Said {
+	phrase: string;
+	gloss: string;
+}
+
+/** Suggestions are what could stand for a word. The sayings in meant mean the same as its sentence. */
 export interface Suggestions {
 	readings: Reading[];
-	meant: Saying[];
-	sayings: Saying[];
-	examples: Ex[];
+	meant: Said[];
+	sayings: Said[];
 }
 
 /** meanings gives the lemmas of a word that the meanings of sayings have. */
-function meanings({ words }: App, lemmas: string[]): number[] {
+function meanings({ words }: Book, lemmas: string[]): number[] {
 	return lemmas.map((l) => words.meaning(l)).filter((m) => m !== undefined);
 }
 
 /** inflect puts another word in the form that a is in, in up to three ways. */
-export function inflect({ ix }: App, other: string, pos: number, a: Analysis): string[] {
+export function inflect({ ix }: Pick<Book, "ix">, other: string, pos: number, a: Analysis): string[] {
 	let pre = "";
 	let ids = ix.byLemma(other);
 	if (!ids.length) {
@@ -67,9 +72,9 @@ export function inflect({ ix }: App, other: string, pos: number, a: Analysis): s
 }
 
 /** telling gives the readings of a word that say something. */
-const telling = ({ ix }: App, word: string) => ix.analyse(word).filter((a) => !ix.isEmpty(a.id));
+const telling = ({ ix }: Book, word: string) => ix.analyse(word).filter((a) => !ix.isEmpty(a.id));
 
-function hasSynonyms(app: App, word: string): boolean {
+function hasSynonyms(app: Book, word: string): boolean {
 	const key = norm(word);
 	return telling(app, word).some((a) => {
 		const { lemma, pos } = app.ix.rec(a.id);
@@ -78,7 +83,7 @@ function hasSynonyms(app: App, word: string): boolean {
 	});
 }
 
-function readings(app: App, word: string): Reading[] {
+function readings(app: Book, word: string): Reading[] {
 	const { ix, defs } = app;
 	const key = norm(word);
 	const out = new Map<string, Reading>();
@@ -101,7 +106,7 @@ function readings(app: App, word: string): Reading[] {
 }
 
 /** meaningOf finds sayings that mean what word does in a sentence. Both are given as meanings. */
-function meaningOf({ words }: App, word: number[], sentence: Set<number>): number[] {
+function meaningOf({ words }: Book, word: number[], sentence: Set<number>): number[] {
 	const found: { missing: number; length: number; saying: number }[] = [];
 	for (const l of word) {
 		for (const [saying, k] of words.meantBy(l)) {
@@ -117,11 +122,11 @@ function meaningOf({ words }: App, word: number[], sentence: Set<number>): numbe
 }
 
 /** marks finds the words of a text that something could stand for. */
-export function marks(app: App, text: string): Mark[] {
+export function marks(app: Book, text: string): Mark[] {
 	const known = new Map<string, { synonyms: boolean; own: number[] }>();
 	const out: Mark[] = [];
 	let at = 0;
-	for (const sentence of text.split(/(?<=[.!?\n])/)) {
+	for (const sentence of sentences(text)) {
 		const found = words(sentence).map(([from, to]) => {
 			const w = sentence.slice(from, to);
 			let k = known.get(w);
@@ -139,7 +144,7 @@ export function marks(app: App, text: string): Mark[] {
 }
 
 /** suggest gives what could stand for a word of a sentence. */
-export async function suggest(app: App, sentence: string, word: string): Promise<Suggestions> {
+export function suggest(app: Book, sentence: string, word: string): Suggestions {
 	const { ix } = app;
 	const own = ix.lemmas(word);
 	const near = words(sentence).flatMap(([from, to]) => ix.lemmas(sentence.slice(from, to)));
@@ -147,23 +152,9 @@ export async function suggest(app: App, sentence: string, word: string): Promise
 	const meant = meaningOf(app, meanings(app, own), new Set(meanings(app, near)));
 	const names = unique(found.map((r) => norm(r.lemma)));
 	const sayings = unique(names.flatMap((n) => app.words.sayingsOf(n))).filter((i) => !meant.includes(i));
-
-	const around = new Set(near.filter((l) => !own.includes(l)));
-	const known = new Map<string, boolean>();
-	const isNear = (w: string) => {
-		let yes = known.get(w);
-		if (yes === undefined) known.set(w, (yes = ix.lemmas(w).some((l) => around.has(l))));
-		return yes;
+	const saying = (i: number): Said => {
+		const { phrase, gloss } = app.words.saying(i);
+		return { phrase, gloss };
 	};
-	const examples = (await Promise.all(names.map((n) => app.ex.of(n)))).flat().map((x) => ({ x, common: tokens(x.text).filter(isNear).length }));
-	const saying = (i: number) => app.words.saying(i);
-	return {
-		readings: found,
-		meant: meant.map(saying),
-		sayings: sayings.slice(0, MOST_SAYINGS).map(saying),
-		examples: examples
-			.sort((a, b) => b.common - a.common)
-			.slice(0, MOST_EXAMPLES)
-			.map((e) => e.x),
-	};
+	return { readings: found, meant: meant.map(saying), sayings: sayings.slice(0, MOST_SAYINGS).map(saying) };
 }

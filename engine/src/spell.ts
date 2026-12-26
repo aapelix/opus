@@ -1,6 +1,6 @@
 /** Finds misspelled words with the dictionary. */
 
-import { Data } from "./data.ts";
+import { unpacked } from "./data.ts";
 import { Index, possessiveStems, splits } from "./dict.ts";
 import { afterFirst, before, hasUpper, matchCase, norm, order, runes, startsUpper, strip, trim, upperFirst, words, type Span } from "./text.ts";
 import { Words } from "./words.ts";
@@ -39,11 +39,9 @@ export class Speller {
 	private ix: Index;
 	private words: Words;
 
-	/** b has the sizes of four files and the files, as sana/src/site.ts packs them. */
+	/** b is spell.bin. */
 	constructor(b: Uint8Array) {
-		const sizes = new Data(b);
-		let at = 16;
-		const [entries, postings, forms, weights] = [0, 4, 8, 12].map((i) => b.subarray(at, (at += sizes.u32(i))));
+		const [entries, postings, forms, weights] = unpacked(b, 4);
 		this.ix = new Index([entries, postings, forms, new Uint8Array()]);
 		this.words = new Words(weights, this.ix.n);
 	}

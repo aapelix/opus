@@ -220,3 +220,60 @@ export const WRITING: Styles = {
 	".count": { marginTop: "0.75rem", fontSize: "var(--text-sm)", color: "var(--muted)" },
 	".count:empty": { display: "none" },
 };
+
+/** ASIDE is for pages that mark parts of the text and tell about them on its side. */
+export const ASIDE: Styles = {
+	".cols": { display: "grid", gap: "2rem", marginTop: "1rem" },
+	".editor": { position: "relative" },
+	"#mirror, textarea": {
+		font: "inherit",
+		lineHeight: 1.6,
+		letterSpacing: "inherit",
+		padding: "0.5rem 0.875rem",
+		border: "2px solid",
+		borderRadius: "var(--r)",
+		whiteSpace: "pre-wrap",
+		overflowWrap: "break-word",
+	},
+	"#mirror": { minHeight: "12rem", color: "transparent", borderColor: "transparent" },
+	textarea: {
+		position: "absolute",
+		inset: 0,
+		height: "100%",
+		resize: "none",
+		overflow: "hidden",
+		background: "transparent",
+	},
+	mark: {
+		background: "transparent",
+		color: "transparent",
+		textDecorationLine: "underline",
+		textDecorationThickness: "2px",
+		textUnderlineOffset: "4px",
+		textDecorationColor: "color-mix(in srgb, var(--fg) 45%, transparent)",
+	},
+	"mark[data-current]": { background: "var(--mark)", borderRadius: "var(--r-sm)" },
+	aside: {
+		borderTop: "2px solid var(--line)",
+		paddingTop: "1rem",
+		fontSize: "var(--text-base)",
+		overflowWrap: "break-word",
+	},
+	"aside h2": { marginTop: 0 },
+	"aside h3": { fontSize: "var(--text-base)" },
+	"aside li": { marginBlock: "0.375rem" },
+	"aside li small": { display: "block" },
+	"@media (min-width: 900px)": {
+		body: { "--width": "67rem" },
+		".cols": { gridTemplateColumns: "minmax(0, 1fr) 18rem" },
+		aside: {
+			position: "sticky",
+			top: "5.5rem",
+			alignSelf: "start",
+			borderTop: "none",
+			paddingTop: 0,
+			borderLeft: "2px solid var(--line)",
+			paddingLeft: "1.25rem",
+		},
+	},
+};

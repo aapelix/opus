@@ -93,7 +93,7 @@ function render(): void {
 /** start gets the speller and the dictionary, once there is a need for them. */
 function start(): Worker {
 	if (speller) return speller;
-	const { worker, words, size } = area.dataset;
+	const { worker, files, size } = area.dataset;
 	speller = new Worker(worker!);
 	speller.onmessage = ({ data }: MessageEvent<Told>) => {
 		if ("issues" in data) answered(data.issues);
@@ -101,7 +101,7 @@ function start(): Worker {
 		else failed();
 	};
 	speller.onerror = failed;
-	speller.postMessage({ words, size: +size! });
+	speller.postMessage({ files: files!.split(" "), size: +size! });
 	return speller;
 }
 

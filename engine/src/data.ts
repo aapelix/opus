@@ -19,6 +19,13 @@ export function utf8(b: Uint8Array, from: number, to: number): string {
 	return s;
 }
 
+/** unpacked gives n files that sana/src/site.ts packed into one, with their sizes first. */
+export function unpacked(b: Uint8Array, n: number): Uint8Array[] {
+	const sizes = new Data(b);
+	let at = 4 * n;
+	return Array.from({ length: n }, (_, i) => b.subarray(at, (at += sizes.u32(4 * i))));
+}
+
 export class Reader {
 	b: Uint8Array;
 	at: number;

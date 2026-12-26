@@ -1,7 +1,7 @@
 /** The example sentences, by lemma. */
 
 import type { Blob } from "./blob.ts";
-import { norm, order, partition, range } from "./text.ts";
+import { norm, order, partition } from "./text.ts";
 
 export interface Ex {
 	text: string;
@@ -50,10 +50,6 @@ export class Examples {
 	async get(i: number): Promise<Ex> {
 		const r = await this.b.span(this.places, i);
 		return { text: r.str(), original: r.str(), source: r.str(), url: r.str() };
-	}
-
-	of(lemma: string): Promise<Ex[]> {
-		return Promise.all(range(...this.range(lemma)).map((i) => this.get(i)));
 	}
 
 	async lemmaOf(i: number): Promise<string> {

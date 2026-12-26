@@ -16,6 +16,7 @@ import { FOUND, haku, PARTS } from "../pages/haku.tsx";
 import { kaannos } from "../pages/kaannos.tsx";
 import { kirjaudu } from "../pages/kirjaudu.tsx";
 import { koodi } from "../pages/koodi.tsx";
+import { muokkaus } from "../pages/muokkaus.tsx";
 import { oikoluku } from "../pages/oikoluku.tsx";
 import { omat } from "../pages/omat.tsx";
 import { pahkina } from "../pages/pahkina.tsx";
@@ -28,7 +29,6 @@ import { tietosuoja } from "../pages/tietosuoja.tsx";
 import { tilastot } from "../pages/tilastot.tsx";
 import { tili } from "../pages/tili.tsx";
 import { tyhmennys } from "../pages/tyhmennys.tsx";
-import { tyhmennysKasin } from "../pages/tyhmennys-kasin.tsx";
 import { REPORT, Virhe } from "../pages/virhe.tsx";
 import wordScript from "../web/ts/word.ts" with { type: "file" };
 import { execFileSync } from "node:child_process";
@@ -275,10 +275,8 @@ async function answered(dist: string, data: Manifest, path: string): Promise<str
 	return (await handle(app, "GET", path)).text();
 }
 
-/** speller packs what the proofreader runs on in the browser. */
-function speller([entries, postings, forms]: Uint8Array[], words: Buffer): Buffer {
-	// It needs no more than the first parts of words.bin.
-	const files = [entries, postings, forms, words.subarray(0, words.readUInt32LE(4 * 2))];
+/** packed puts files in one for the browser, with their sizes first. */
+function packed(...files: Uint8Array[]): Buffer {
 	return gzip(Buffer.concat([written((w) => files.forEach((f) => w.u32(f.length))), ...files]));
 }
 
@@ -291,8 +289,8 @@ export function browseAlone({ dict, senses, ex }: Pick<Sources, "dict" | "senses
 }
 
 /** PLAIN are the pages that need nothing but the site. */
-const PLAIN = { etusivu, tietoa, tietosuoja, ehdot, tyhmennys, "tyhmennys-kasin": tyhmennysKasin, arpoja, "arpoja-lause": arpojaLause, kaannos, omat, pahkina };
-export const PAGES = { ...PLAIN, oikoluku, sanat, tilastot };
+const PLAIN = { etusivu, tietoa, tietosuoja, ehdot, tyhmennys, arpoja, "arpoja-lause": arpojaLause, kaannos, omat, pahkina };
+export const PAGES = { ...PLAIN, muokkaus, oikoluku, sanat, tilastot };
 
 export async function exportSite(data: string, dist: string): Promise<void> {
 	const dict = openDict(data);
@@ -322,8 +320,12 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 		"examples.bin": examples,
 		"browse.bin": new Uint8Array(browsed),
 	};
-	const spell = speller(Object.values(files), said);
+	const [entries, postings, forms] = Object.values(files);
+	// The proofreader needs no more than the first parts of words.bin.
+	const spell = packed(entries, postings, forms, said.subarray(0, said.readUInt32LE(4 * 2)));
+	const edit = packed(said, defs);
 	pages.add("spell.bin", spell);
+	pages.add("edit.bin", edit);
 
 	for (const old of ["engine", "site/_"]) fs.rmSync(`${dist}/${old}`, { recursive: true, force: true });
 	const engineOut = new Out(`${dist}/engine`);
@@ -334,6 +336,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const site = new Out(`${dist}/site`);
 	const plain = {
 		...Object.fromEntries(Object.entries(PLAIN).map(([name, page]) => [name, pages.page(page, { site: pages })])),
+		muokkaus: pages.page(muokkaus, { site: pages, size: spell.length + edit.length }),
 		oikoluku: pages.page(oikoluku, { site: pages, size: spell.length }),
 		tilastot: pages.page(tilastot, slots(numbers)),
 		sanat: wordPage(site, pages, today),

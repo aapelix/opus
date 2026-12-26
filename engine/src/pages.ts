@@ -7,8 +7,7 @@ import type { Hit, Index, Part } from "./dict.ts";
 import { explain, type Piece } from "./explain.ts";
 import { bold, esc, link, path, posNames, query, source, spaced, word } from "./out.ts";
 import { norm, short, take, trim } from "./text.ts";
-import type { Suggestions } from "./thesaurus.ts";
-import type { Defs, Saying } from "./words.ts";
+import type { Defs } from "./words.ts";
 
 /** Pages are cut where the query and the content go; see sana/src/site.ts. */
 export class Pages {
@@ -192,29 +191,4 @@ export function compound(ix: Index, defs: Defs, parts: Part[]): string {
 	});
 	const shown = sum([...front, ...(pieces.length ? pieces.map((p) => p.text) : [head.surface])]);
 	return `<section><h2>Yhdyssana</h2>${shown}<dl class="parts">${each.join("")}${meanings(pieces)}</dl></section>`;
-}
-
-function sayings(title: string, items: Saying[]): string {
-	if (!items.length) return "";
-	return `<h3>${title}</h3><ul>${items.map((i) => `<li><b>${esc(i.phrase)}</b> <small>${esc(i.gloss)}</small></li>`).join("")}</ul>`;
-}
-
-const NEW_TAB = '" target="_blank">';
-
-export function alternatives(word: string, x: Suggestions): string {
-	let s = `<h2>${esc(word)}</h2>`;
-	for (const r of x.readings) {
-		s += `<p>${link(r.lemma, NEW_TAB)} ${r.def && `– ${esc(r.def)}`}</p>`;
-		const swaps = r.synonyms.flatMap(({ lemma, forms, register }) => {
-			const small = register.length ? `<small>${esc(register.join(", "))}</small>` : "";
-			return forms.map((f) => `<li><button type="button" title="${esc(lemma)}" data-form="${esc(f)}">${esc(f)} ${small}</button></li>`);
-		});
-		if (swaps.length) s += `<ul class="swaps">${swaps.join("")}</ul>`;
-	}
-	s += sayings("Sama sanontana", x.meant) + sayings("Sanontoja tästä sanasta", x.sayings);
-	if (x.examples.length) {
-		const from = (e: { url: string; source: string }) => (e.url ? source(e.url, e.source, NEW_TAB) : esc(e.source));
-		s += `<h3>Esimerkkejä</h3><ul>${x.examples.map((e) => `<li>${bold(e.text)}<small>${from(e)}</small></li>`).join("")}</ul>`;
-	}
-	return x.readings.length || x.meant.length || x.sayings.length || x.examples.length ? s : s + NOTHING;
 }

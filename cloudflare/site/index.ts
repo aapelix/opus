@@ -27,10 +27,10 @@ const pages: Record<string, string> = {
 	"/tietosuoja": "tietosuoja",
 	"/ehdot": "ehdot",
 	"/tyhmennys": "tyhmennys",
-	"/tyhmennys/kasin": "tyhmennys-kasin",
 	"/arpoja": "arpoja",
 	"/arpoja/lause": "arpoja-lause",
 	"/kaannos": "kaannos",
+	"/muokkaus": "muokkaus",
 	"/oikoluku": "oikoluku",
 	"/omat": "omat",
 	"/pahkina": "pahkina",
@@ -208,6 +208,7 @@ async function route(request: Request, env: Env) {
 		return word(env, lemma, url.searchParams, url.origin);
 	}
 	if (path === "/s") return ask(env, request);
+	if (path === "/tyhmennys/kasin") return redirect("/muokkaus", 301);
 	if (path === "/esimerkit") return url.search ? ask(env, request) : page(shell.pages.esimerkit);
 	if (Object.hasOwn(pages, path)) return page(shell.pages[pages[path]]);
 	if (/^\/(robots\.txt|sitemap\.xml|sitemap\/\d+\.xml)$/.test(path)) return sitemap(env, path.slice(1).replace("/", "-"));

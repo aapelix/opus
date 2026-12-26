@@ -8,8 +8,8 @@ import {
 } from "./lines.ts";
 import { ADJ, F, NUM, PRON, formOf, isParticiple } from "./morph.ts";
 import { Rng } from "./random.ts";
-import { Scene, isName, sceneOf, sentences } from "./scene.ts";
-import { afterFirst, hash, lowerFirst, startsUpper, trimSpace, upperFirst } from "./text.ts";
+import { Scene, isName, sceneOf } from "./scene.ts";
+import { afterFirst, hash, lowerFirst, sentences, startsUpper, trimSpace, upperFirst } from "./text.ts";
 import * as lexicons from "./words.ts";
 
 /** Asked is a text and how to make it funny: amount, tone and rude are from -2 to 2. */

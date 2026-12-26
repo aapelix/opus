@@ -4,7 +4,7 @@ import type { VNode } from "preact";
 import type { Styles } from "./style.ts";
 
 /** File is a file that a page can name. */
-export type File = "logo.png" | "preview.png" | "KatagamiSans.woff2" | "KatagamiSansRare.woff2" | "spell.bin";
+export type File = "logo.png" | "preview.png" | "KatagamiSans.woff2" | "KatagamiSansRare.woff2" | "spell.bin" | "edit.bin";
 
 /** Site is what a page must know of the site it is on. */
 export interface Site {

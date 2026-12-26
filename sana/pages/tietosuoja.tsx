@@ -70,6 +70,11 @@ export const tietosuoja: Page = {
 						<dd>Teksti säilyy välilehdessä, kunnes suljet sen. Ohittamasi sanat säilyvät selaimessasi.</dd>
 					</div>
 					<div>
+						<dt>Muokattavat tekstit</dt>
+						<dd>Muokkaus toimii selaimessasi, eikä tekstiä lähetetä meille eikä muillekaan. Yksittäinen sana lähtee vain, jos avaat sen sivun sanakirjasta.</dd>
+						<dd>Teksti säilyy välilehdessä, kunnes suljet sen.</dd>
+					</div>
+					<div>
 						<dt>Virheilmoitukset</dt>
 						<dd>Kun ilmoitat virheestä sanan sivulla, viestisi ja tieto siitä, mitä sanaa se koskee, lähetetään sähköpostina ylläpitäjälle. Emme liitä viestiin tiliäsi emmekä IP-osoitettasi. Sähköpostiosoitteesi saamme vain, jos kirjoitat sen viestiin. Peruste: oikeutettu etu (virheiden korjaaminen).</dd>
 						<dd>Säilytetään, kunnes ilmoitus on käsitelty.</dd>
@@ -139,7 +144,7 @@ export const tietosuoja: Page = {
 			</section>
 			<section>
 				<h2>Muutokset</h2>
-				<p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty 24.12.2026.</p>
+				<p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty 26.12.2026.</p>
 			</section>
 		</article>
 	),

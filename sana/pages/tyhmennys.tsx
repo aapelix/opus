@@ -50,10 +50,6 @@ export const tyhmennys: Page = {
 	main: () => (
 		<section>
 			<h1>Tyhmennys</h1>
-			<nav aria-label="Tapa" class="pills">
-				<a href="/tyhmennys" aria-current="page">Automaattinen</a>{" "}
-				<a href="/tyhmennys/kasin" aria-current="false">Käsin</a>
-			</nav>
 			<p>Kirjoita tai liitä teksti, niin siitä tulee tyhmempi. Klikkaa korostettua kohtaa, niin saat seuraavan vaihtoehdon.</p>
 			<label for="text" class="sr-only">Teksti</label>{" "}
 			<textarea id="text" lang="fi" maxlength={10000} spellcheck={false} placeholder="Kirjoita tai liitä teksti tähän…" />{" "}

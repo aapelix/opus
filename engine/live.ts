@@ -15,8 +15,11 @@ import type { Sent } from "../sana/src/game/game.ts";
 import { handle } from "./src/answer.ts";
 import { App } from "./src/app.ts";
 import type { Part } from "./src/random.ts";
+import { edits, type Kind } from "./src/edit.ts";
+import type { Found } from "./src/editor.ts";
 import type { Issue, Speller } from "./src/spell.ts";
 import { hash as fnv } from "./src/text.ts";
+import { marks, suggest, type Mark } from "./src/thesaurus.ts";
 
 // Its types are those of the workers, which can't be mixed with Bun's.
 const { report } = await import(new URL("../cloudflare/site/report.ts", import.meta.url).href);
@@ -70,9 +73,7 @@ function* asks(lines: string[]): Generator<Ask> {
 	for (const [i, text] of lines.entries()) {
 		const typos = text.replace(/(\p{L}{3})(\p{L})/gu, (all, a: string, b: string, at: number) => (at % 5 ? all : a + b + b));
 		for (const [path, body] of [
-			["marks", { text }],
 			["spell", { text: typos }],
-			["alternatives", { sentence: text, word: text.split(" ")[i % 3] ?? "" }],
 			["funny", { text, seed: i, seen: [i, 2 * i], amount: (i % 7) - 3, tone: (i % 5) - 2, rude: (i % 3) - 1 }],
 		] as const)
 			yield ["POST", `/api/${path}`, JSON.stringify(body)];
@@ -105,13 +106,12 @@ test("the engine answers as before", async () => {
 
 test("text is escaped", async () => {
 	for (const p of ["/s?q=", "/esimerkit?q=", "/api/suggest?q="]) assert.doesNotMatch(await get(`${p}%22%3E%3Cimg+src%3Dx%3E`), /<img src=x>/);
-	assert.doesNotMatch((await ask("POST", "/api/alternatives", '{"sentence":"<img src=x>","word":"<img src=x>"}')).body, /<img src=x>/);
 });
 
 test("long text is refused", async () => {
 	const long = "ä".repeat(10_000);
 	for (const [text, want] of [[long, 200], [`a${long}`, 413], ["a".repeat(1 << 20), 413]] as const)
-		for (const path of ["spell", "marks"]) assert.equal((await ask("POST", `/api/${path}`, JSON.stringify({ text }))).status, want);
+		for (const path of ["spell", "funny"]) assert.equal((await ask("POST", `/api/${path}`, JSON.stringify({ text }))).status, want);
 });
 
 test("common words are suggested first", async () => {
@@ -175,34 +175,81 @@ test("forms are explained", async () => {
 	for (const form of ["talo", "Talo", "kissan", "talosanikin"]) assert.equal(await get(`/api/form/talo/${form}`), "");
 });
 
-type Check = (text: string) => Promise<ReturnType<Speller["check"]>>;
-
-/** speller runs the worker of the proofreader's page with the built files. */
-async function speller(): Promise<Check> {
-	const address = (name: string) => page("oikoluku").match(`"/(a/[^"]*/${name})"`)![1];
-	let answered = (_: { issues: Issue[] }) => {};
+/** hired runs the worker of a page with the built files, and gives what asks it. */
+async function hired<Ask, Told>(name: string): Promise<(ask: Ask) => Promise<Told>> {
+	const [, script, files] = page(name).match(/data-worker="\/(.*?)" data-files="(.*?)"/)!;
+	let answered = (_: Told) => {};
 	const worker: Record<string, any> = {
 		TextEncoder, TextDecoder, TransformStream, DecompressionStream, Response, console,
-		fetch: async (path: string) => new Response(read(`site/${path}`)),
+		fetch: async (path: string) => new Response(read(`site${path}`)),
 		postMessage: (m: any) => m.loaded || answered(m),
 	};
-	runInNewContext(read(`site/${address("speller.js")}`).toString(), worker);
-	await worker.onmessage({ data: { words: address("spell.bin") } });
-	return (text) =>
+	runInNewContext(read(`site/${script}`).toString(), worker);
+	await worker.onmessage({ data: { files: files.split(" ") } });
+	return (data) =>
 		new Promise((done) => {
-			answered = ({ issues }) => done(issues);
-			worker.onmessage({ data: text });
+			answered = done;
+			worker.onmessage({ data });
 		});
 }
 
 test("the browser checks spelling as the engine does", async () => {
-	const check = await speller();
+	const check = await hired<string, { issues: ReturnType<Speller["check"]> }>("oikoluku");
 	const lines = await sentences();
 	const typos = lines.map((l) => l.replace(/(\p{L}{3})(\p{L})/gu, "$2$1"));
 	for (const text of ["", "😀 Menin kauppan.", "Paiva oli kaunis helsingissä ja ja.", ...lines, ...typos, lines.join("\n").slice(0, 10_000)]) {
-		assert.equal(JSON.stringify(await check(text)), JSON.stringify(await post("spell", { text })), text);
+		assert.equal(JSON.stringify((await check(text)).issues), JSON.stringify(await post("spell", { text })), text);
 	}
-	assert.match(page("oikoluku"), /<section class="[^"]*ph-no-capture/, "analytics would see the words");
+});
+
+test("the browser finds what else could be said", async () => {
+	const look = await hired<{ text: string; at?: number }, { marks: Mark[]; found?: Found }>("muokkaus");
+	const plain = (x: unknown) => JSON.parse(JSON.stringify(x));
+	const lines = await sentences();
+	const text = lines.join("\n").slice(0, 10_000);
+	for (const t of [text, ...lines]) assert.deepEqual(plain((await look({ text: t })).marks), marks(app, t));
+	for (const [i, line] of lines.entries()) {
+		const at = line.search(/ \p{L}/u) + 1;
+		const { sentence, word } = (await look({ text: `Alku. ${line}`, at: at + 6 })).found!;
+		const said = `Alku. ${line}`.slice(sentence.start, sentence.end);
+		const { start, end, ...found } = word!;
+		assert.deepEqual(plain(found), suggest(app, said, `Alku. ${line}`.slice(start, end)), lines[i]);
+	}
+	const { sentence, word } = (await look({ text: "Moi! Hän tulee kotiin. Minä en.", at: 10 })).found!;
+	assert.deepEqual([sentence.start, sentence.end, word!.start, word!.end], [5, 22, 9, 14]);
+	const kinds = Object.fromEntries(sentence.edits.map((e) => [e.kind, e.texts]));
+	assert.ok(kinds.doubt.includes("Hän saattaa tulla kotiin."));
+	delete kinds.doubt;
+	assert.deepEqual(plain(kinds), {
+		potential: ["Hän tullee kotiin."],
+		question: ["Tuleeko hän kotiin?"],
+		past: ["Hän tuli kotiin."],
+		conditional: ["Hän tulisi kotiin."],
+	});
+	assert.equal((await look({ text: " \n", at: 1 })).found, undefined);
+});
+
+test("sentences are said otherwise", () => {
+	const cases: [string, Partial<Record<Kind, string>>][] = [
+		["Suomessa sataa.", { doubt: "Suomessa saattaa sataa.", question: "Sataako Suomessa?", past: "Suomessa satoi.", conditional: "Suomessa sataisi." }],
+		["Hän ei tullut.", { doubt: "Hän ei ehkä tullut.", potential: "Hän ei liene tullut.", question: "Eikö hän tullut?", present: "Hän ei tule." }],
+		["Tulen, kun kutsut.", { past: "Tulin, kun kutsuit.", conditional: "Tulisin, kun kutsuisit." }],
+		["Sanoin sen, koska olen vihainen.", { potential: "Lienen sanonut sen, koska olen vihainen.", present: "Sanon sen, koska olen vihainen." }],
+		["He tulevat ehkä huomenna.", { sure: "He tulevat huomenna.", potential: "He tullevat huomenna.", past: undefined }],
+		["Hän saattaa olla sairas.", { sure: "Hän on sairas.", doubt: undefined, potential: "Hän lienee sairas." }],
+		["Tuleeko hän?", { question: undefined, doubt: undefined, past: "Tuliko hän?" }],
+		["Nyt vie hän rengin.", { doubt: undefined, question: undefined, past: "Nyt vei hän rengin." }],
+		["Hän söi leipää ja joi maitoa.", { doubt: undefined, present: "Hän syö leipää ja juo maitoa." }],
+	];
+	for (const [text, want] of cases) {
+		const got = new Map(edits(app.ix, app.words, text).map((e) => [e.kind, e.texts[0]]));
+		for (const [kind, s] of Object.entries(want)) assert.equal(got.get(kind as Kind), s, `${text} ${kind}`);
+	}
+	for (const text of ["", "Älä tule.", "Ehkä.", "Kissan häntä", '"Tulen", hän sanoi.', "Hän söi (ja joi)."]) assert.deepEqual(edits(app.ix, app.words, text), [], text);
+});
+
+test("analytics doesn't see private texts", () => {
+	for (const name of ["oikoluku", "muokkaus"]) assert.match(page(name), /<section class="[^"]*ph-no-capture/);
 });
 
 test("spelling", async () => {

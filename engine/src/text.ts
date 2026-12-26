@@ -204,6 +204,24 @@ export function partition(n: number, isBefore: (i: number) => boolean): number {
 	return lo;
 }
 
+/** sentences cuts a text after each full stop and line, with the space that follows. */
+export function sentences(text: string): string[] {
+	const out: string[] = [];
+	let from = 0;
+	for (const { 0: end, index } of text.matchAll(/[\n.!?…]/g)) {
+		if (index < from) continue;
+		const at = index + 1;
+		const [gap] = text.slice(at).match(/^\p{White_Space}*/u)!;
+		const to = at + gap.length;
+		const isGoingOn = (!gap && to < text.length) || /^[\p{Lowercase}\d]/u.test(text.slice(to, to + 2));
+		if (end !== "\n" && !gap.includes("\n") && isGoingOn) continue;
+		out.push(text.slice(from, to));
+		from = to;
+	}
+	if (from < text.length) out.push(text.slice(from));
+	return out;
+}
+
 /** hash is FNV-1a over the UTF-8 of s. */
 export function hash(s: string): number {
 	let h = 0x811c9dc5;

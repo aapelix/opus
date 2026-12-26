@@ -35,7 +35,7 @@ export class Refusal extends Error {
 export async function post<P extends keyof Answers>(path: P, body: unknown, signal: AbortSignal): Promise<Answers[P]> {
 	const res = await send(path, body, { signal });
 	if (!res.ok) throw new Refusal(res);
-	return res.headers.get("Content-Type")?.includes("json") ? res.json() : (res.text() as Promise<Answers[P]>);
+	return res.json();
 }
 
 /** replace puts s in place of a part of the text so that undo can take it back. */

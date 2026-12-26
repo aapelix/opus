@@ -1,9 +1,8 @@
 import script from "../web/ts/spell.ts" with { type: "file" };
 import worker from "../web/ts/speller.ts" with { type: "file" };
-import { WRITING } from "./look.ts";
+import { ASIDE, WRITING } from "./look.ts";
 import type { Page, Site } from "./page.ts";
 import type { Styles } from "./style.ts";
-import { MANUAL } from "./tyhmennys-kasin.tsx";
 
 const STYLES: Styles = {
 	"mark[data-kind]": {
@@ -53,7 +52,7 @@ export const oikoluku: Page<{ size: number; site: Site }> = {
 	path: "/oikoluku",
 	script,
 	worker,
-	styles: [WRITING, MANUAL, STYLES],
+	styles: [WRITING, ASIDE, STYLES],
 	main: ({ size, site }) => (
 		<section class="spell ph-no-capture">
 			<h1>Oikoluku</h1>
@@ -64,7 +63,7 @@ export const oikoluku: Page<{ size: number; site: Site }> = {
 					<label for="text" class="sr-only">Tarkistettava teksti</label>
 					<div class="editor">
 						<div aria-hidden={true} id="mirror" />
-						<textarea id="text" data-keep="sana-oikoluku" lang="fi" maxlength={10000} spellcheck={false} data-worker={site.script(worker)} data-words={site.path("spell.bin")} data-size={size} placeholder="Kirjoita tai liitä teksti tähän…" />
+						<textarea id="text" data-keep="sana-oikoluku" lang="fi" maxlength={10000} spellcheck={false} data-worker={site.script(worker)} data-files={site.path("spell.bin")} data-size={size} placeholder="Kirjoita tai liitä teksti tähän…" />
 					</div>
 					<div class="actions">
 						<button type="button" id="copy">Kopioi</button>

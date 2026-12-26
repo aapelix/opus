@@ -1,12 +1,11 @@
 /** Answers the requests that the site sends to the engine. */
 
 import type { App } from "./app.ts";
-import { alternatives, browse, search, searched, suggestions, wholeNumber } from "./pages.ts";
+import { browse, search, searched, suggestions, wholeNumber } from "./pages.ts";
 import { type Part, type RandomWord, randomSentence, randomWords } from "./random.ts";
 import { check, type Issue } from "./spell.ts";
 import { tell, type Told } from "./tell.ts";
 import { runes } from "./text.ts";
-import { marks, suggest, type Mark } from "./thesaurus.ts";
 
 type Headers = Record<string, string>;
 
@@ -21,18 +20,15 @@ const HOUR = { "Cache-Control": "public, max-age=3600", ...EDGE };
 
 export const LONGEST_BODY = 1 << 20;
 const LONGEST_TEXT = 10_000;
-/** The parts of a body that are texts, and those that are numbers. */
-const TEXTS = ["text", "sentence", "word"] as const;
+/** NUMBERS are the parts of a body that are numbers. */
 const NUMBERS = ["seed", "amount", "tone", "rude"] as const;
 
-type Body = Record<(typeof TEXTS)[number], string> & Record<(typeof NUMBERS)[number], number> & { seen: number[] };
+type Body = Record<(typeof NUMBERS)[number], number> & { text: string; seen: number[] };
 
 /** Answers are what is said to what is posted. The scripts of the pages read it by the same types. */
 export interface Answers {
-	"/api/marks": Mark[];
 	"/api/spell": Issue[];
 	"/api/funny": Told;
-	"/api/alternatives": string;
 }
 
 function answer(status: number, body: string, ...headers: Headers[]): Response {
@@ -76,17 +72,14 @@ async function get(app: App, path: string, query: URLSearchParams): Promise<Resp
 
 async function post(app: App, path: string, body: string): Promise<Response> {
 	const answers: { [P in keyof Answers]: (q: Body) => Answers[P] | Promise<Answers[P]> } = {
-		"/api/marks": (q) => marks(app, q.text),
 		"/api/spell": (q) => check(app.ix, app.words, q.text),
 		"/api/funny": (q) => tell(app, q),
-		"/api/alternatives": async (q) => alternatives(q.word, await suggest(app, q.sentence, q.word)),
 	};
 	if (!isIn(answers, path)) return missing(app);
 	const q = body.length > LONGEST_BODY ? undefined : read(body);
-	if (body.length > LONGEST_BODY || (q && TEXTS.some((name) => runes(q[name]) > LONGEST_TEXT))) return answer(413, "too large\n", PLAIN, PRIVATE);
+	if (body.length > LONGEST_BODY || (q && runes(q.text) > LONGEST_TEXT)) return answer(413, "too large\n", PLAIN, PRIVATE);
 	if (!q) return answer(400, "bad request\n", PLAIN, PRIVATE);
-	const found = await answers[path](q);
-	return typeof found === "string" ? answer(200, found, HTML, PRIVATE) : json(found);
+	return json(await answers[path](q));
 }
 
 const isIn = <T extends object>(all: T, key: PropertyKey): key is keyof T => Object.hasOwn(all, key);
@@ -96,10 +89,9 @@ function read(body: string): Body | undefined {
 	try {
 		const given = JSON.parse(body) ?? {};
 		if (typeof given !== "object" || Array.isArray(given)) return;
-		const q = { seen: given.seen ?? [] } as Body;
-		for (const name of TEXTS) q[name] = given[name] ?? "";
+		const q = { text: given.text ?? "", seen: given.seen ?? [] } as Body;
 		for (const name of NUMBERS) q[name] = given[name] ?? 0;
-		const isRight = TEXTS.every((name) => typeof q[name] === "string" && q[name].isWellFormed()) && NUMBERS.every((name) => Number.isInteger(q[name]));
+		const isRight = typeof q.text === "string" && q.text.isWellFormed() && NUMBERS.every((name) => Number.isInteger(q[name]));
 		return isRight && Array.isArray(q.seen) && q.seen.every(Number.isInteger) ? q : undefined;
 	} catch {
 		return;

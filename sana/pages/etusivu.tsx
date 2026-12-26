@@ -64,6 +64,9 @@ export const etusivu: Page<{ site: Site }> = {
 						<a href="/oikoluku">Oikoluku <span class="about">Tarkista oletko hullu</span></a>
 					</li>
 					<li>
+						<a href="/muokkaus">Muokkaus <span class="about">Sano se toisin</span></a>
+					</li>
+					<li>
 						<a href="/kaannos">Käännös <span class="about">Viesti toiselle kielelle</span></a>
 					</li>
 					<li>

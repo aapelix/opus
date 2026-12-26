@@ -14,8 +14,7 @@ async function warm(app: App) {
 	const typos = text.replace(/(\p{L}{3})\p{L}/gu, "$1");
 	const [word, typo] = [text, typos].map((s) => encodeURIComponent(s.split(" ").sort((a, b) => b.length - a.length)[0]));
 	for (const q of [word, typo]) for (const path of ["/s", "/api/suggest", "/esimerkit"]) await handle(app, "GET", `${path}?q=${q}`);
-	const body = JSON.stringify({ text, sentence: text, word: decodeURIComponent(word) });
-	for (const path of ["marks", "funny", "alternatives"]) await handle(app, "POST", `/api/${path}`, body);
+	await handle(app, "POST", "/api/funny", JSON.stringify({ text }));
 	await handle(app, "POST", "/api/spell", JSON.stringify({ text: typos }));
 }
 
