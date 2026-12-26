@@ -1,4 +1,4 @@
-import type { Page } from "./page.ts";
+import type { Page, Site } from "./page.ts";
 import type { Styles } from "./style.ts";
 
 export const ABOUT: Styles = {
@@ -6,12 +6,12 @@ export const ABOUT: Styles = {
 	".about dd:last-child": { fontSize: "var(--text-xs)" },
 };
 
-export const tietoa: Page = {
+export const tietoa: Page<{ site: Site }> = {
 	title: "Tietoa – aaropus",
 	description: "Mistä aaropuksen sanat, merkitykset, taivutukset ja esimerkit tulevat ja millä lisensseillä.",
 	path: "/tietoa",
 	styles: [ABOUT],
-	main: () => (
+	main: ({ site: { version } }) => (
 		<article class="about">
 			<h1>Tietoa</h1>
 			<p class="lead">aaropus kokoaa suomen sanat, niiden merkitykset, taivutukset, esimerkit, sanonnat ja riimit yhteen hakuun. Aineistot ovat avoimia, ja niiden lähteet ja lisenssit on lueteltu alla.</p>
@@ -128,6 +128,7 @@ export const tietoa: Page = {
 			<section>
 				<h2>Haku ja taivutusmuotojen muodostaminen</h2>
 				<p>Osana tämän sivuston omaa koodia. Aineistojen lisenssit eivät koske tämän sivun lähdekoodia.</p>
+				<p class="note">Versio <a href={`https://github.com/aapelix/opus/commit/${version.replace("+", "")}`}>{version}</a></p>
 			</section>
 		</article>
 	),

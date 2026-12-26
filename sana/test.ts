@@ -298,7 +298,7 @@ async function sought(script: string): Promise<string[]> {
 }
 
 test("scripts find what they seek on their pages", async () => {
-	const site = { host: "", path: (name: string) => name, script: (file: string) => file };
+	const site = { host: "", version: "", path: (name: string) => name, script: (file: string) => file };
 	const needs = { site, size: 1, files: "", count: "", letters: [] };
 	const pages = { ...PAGES, word: { title: "", script: word, main: () => jsx(Virhe, {}) } };
 	const seen: Record<string, string> = {};

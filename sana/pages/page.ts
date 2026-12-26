@@ -9,6 +9,8 @@ export type File = "logo.png" | "preview.png" | "KatagamiSans.woff2" | "Katagami
 /** Site is what a page must know of the site it is on. */
 export interface Site {
 	host: string;
+	/** version is the commit it was built from, with a + if there were changes on top. */
+	version: string;
 	path(name: File): string;
 	/** script gives the address of what is bundled from a file. */
 	script(file: string): string;

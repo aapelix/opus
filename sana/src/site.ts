@@ -31,6 +31,7 @@ import { tyhmennys } from "../pages/tyhmennys.tsx";
 import { tyhmennysKasin } from "../pages/tyhmennys-kasin.tsx";
 import { REPORT, Virhe } from "../pages/virhe.tsx";
 import wordScript from "../web/ts/word.ts" with { type: "file" };
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import { basename, dirname } from "node:path";
 import { crc32 } from "node:zlib";
@@ -129,9 +130,15 @@ async function assets(): Promise<Asset[]> {
 	return [...out, ...(await scripts())];
 }
 
+/** commit names the commit that is checked out, with a + if files differ from it. */
+function commit(): string {
+	return execFileSync("git", ["describe", "--always", "--exclude=*", "--dirty=+"], { cwd: HERE, encoding: "utf8" }).trim();
+}
+
 /** Pages writes whole pages from what is in pages/. */
 class Pages implements Site {
 	readonly host = HOST;
+	readonly version = commit();
 	readonly assets: Asset[];
 	private theme: string;
 

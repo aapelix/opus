@@ -435,6 +435,10 @@ test("account pages are cut at their slots", async () => {
 	for (const a of Object.values<Shell>(account)) assert.equal(a.parts.length, a.slots.length + 1);
 });
 
+test("the site tells its version", () => {
+	assert.match(page("tietoa"), /opus\/commit\/([0-9a-f]{7,40})">\1\+?<\/a>/);
+});
+
 test("links have a preview", async () => {
 	const { word } = readJson("shell.json");
 	const og = (html: string) => Object.fromEntries([...html.matchAll(/<meta property="og:(\w+)" content="(.*?)"\/?>/g)].map((m) => [m[1], m[2]]));
