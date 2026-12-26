@@ -17,6 +17,7 @@ import { App } from "./src/app.ts";
 import type { Part } from "./src/random.ts";
 import { edits, type Kind } from "./src/edit.ts";
 import type { Found } from "./src/editor.ts";
+import type { Hint } from "./src/hints.ts";
 import type { Issue, Speller } from "./src/spell.ts";
 import { hash as fnv } from "./src/text.ts";
 import { marks, suggest, type Mark } from "./src/thesaurus.ts";
@@ -112,6 +113,14 @@ test("long text is refused", async () => {
 	const long = "ä".repeat(10_000);
 	for (const [text, want] of [[long, 200], [`a${long}`, 413], ["a".repeat(1 << 20), 413]] as const)
 		for (const path of ["spell", "funny"]) assert.equal((await ask("POST", `/api/${path}`, JSON.stringify({ text }))).status, want);
+});
+
+test("the translator is told of idioms and slang", async () => {
+	const phrases = async (text: string) => (await post("hints", { text })).map((h: Hint) => h.phrase);
+	assert.deepEqual(await phrases("Hän heitti veivinsä eilen. Tulen dösällä himaan!"), ["heittää veivinsä", "dösä", "hima"]);
+	assert.deepEqual(await phrases("Älä vedä hernettä nenään, se oli vain vitsi."), ["vetää herne nenään"]);
+	assert.deepEqual(await phrases("Söin aamulla puuroa."), []);
+	assert.deepEqual(await phrases(""), []);
 });
 
 test("common words are suggested first", async () => {

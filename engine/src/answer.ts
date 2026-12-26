@@ -1,6 +1,7 @@
 /** Answers the requests that the site sends to the engine. */
 
 import type { App } from "./app.ts";
+import type { Hint } from "./hints.ts";
 import { browse, search, searched, suggestions, wholeNumber } from "./pages.ts";
 import { type Part, type RandomWord, randomSentence, randomWords } from "./random.ts";
 import { check, type Issue } from "./spell.ts";
@@ -29,6 +30,7 @@ type Body = Record<(typeof NUMBERS)[number], number> & { text: string; seen: num
 export interface Answers {
 	"/api/spell": Issue[];
 	"/api/funny": Told;
+	"/api/hints": Hint[];
 }
 
 function answer(status: number, body: string, ...headers: Headers[]): Response {
@@ -74,6 +76,7 @@ async function post(app: App, path: string, body: string): Promise<Response> {
 	const answers: { [P in keyof Answers]: (q: Body) => Answers[P] | Promise<Answers[P]> } = {
 		"/api/spell": (q) => check(app.ix, app.words, q.text),
 		"/api/funny": (q) => tell(app, q),
+		"/api/hints": (q) => app.hints.of(q.text),
 	};
 	if (!isIn(answers, path)) return missing(app);
 	const q = body.length > LONGEST_BODY ? undefined : read(body);

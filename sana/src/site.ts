@@ -46,6 +46,7 @@ import { Examples } from "./examples.ts";
 import { Digest, HERE, read, share, written, type Shared } from "./files.ts";
 import { days } from "./game/index.ts";
 import { count, pools } from "./game/pools.ts";
+import { hints } from "./hints.ts";
 import { slots } from "./numbers.ts";
 import { spaced, word } from "../../engine/src/out.ts";
 import { Book, type Sources } from "./page.ts";
@@ -297,6 +298,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const ix = indexOf(dict);
 	const senses = Senses.open(data);
 	const ex = Examples.read(read(`${data}/examples.jsonl`));
+	const swedish = read(`${data}/sv.jsonl`);
 	const pages = new Pages(await assets());
 	const defs = firsts(senses);
 	const [examples, examplesHot] = ex.write();
@@ -317,6 +319,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 		"examples.hot": examples.subarray(0, examplesHot),
 		"browse.hot": new Uint8Array(browsed, 0, browsedHot),
 		"random.bin": drawn,
+		"hints.json": hints(ix, senses, swedish),
 		"examples.bin": examples,
 		"browse.bin": new Uint8Array(browsed),
 	};
@@ -349,7 +352,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 
 	games.forEach((game, i) => site.write(`_/game/${i}`, game));
 
-	const [etym, swedish] = [Etym.open(data).file, read(`${data}/sv.jsonl`)];
+	const etym = Etym.open(data).file;
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, swedish, defs: share(defs) });
 
 	const shells = { pages: plain, account: account(pages), missing: pages.page(puuttuu, {}), word: wordShell(pages) };

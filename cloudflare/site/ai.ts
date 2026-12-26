@@ -26,6 +26,8 @@ interface Model<J> {
 
 export interface Task<J = Job> {
 	read(body: Record<string, unknown>, me: User | null): J | Refusal;
+	/** prepare adds to a job what its models are told besides. */
+	prepare?(job: J, env: Env): Promise<void>;
 	models: Model<J>[];
 }
 
@@ -148,9 +150,9 @@ export async function usage(request: Request, env: Env) {
 }
 
 // ask answers a POST for an AI tool. A task turns the body into a job with
-// its text and cost (read), and lists the models to try in turn (models);
-// each model gives its system prompt for a job and reads its answer into the
-// reply, or into nothing to try the next.
+// its text and cost (read), may look up more for it (prepare), and lists the
+// models to try in turn (models); each model gives its system prompt for a
+// job and reads its answer into the reply, or into nothing to try the next.
 export async function ask(request: Request, env: Env, task: Task) {
 	if (request.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST" } });
 	const me = await whoever(request, env);
@@ -177,6 +179,7 @@ export async function ask(request: Request, env: Env, task: Task) {
 	let out: string | undefined;
 	let used: unknown;
 	try {
+		await task.prepare?.(job, env);
 		for (const model of task.models) {
 			out = await reserve(from, amount);
 			if (out) break;

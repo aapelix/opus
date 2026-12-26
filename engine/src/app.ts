@@ -4,6 +4,7 @@ import { Blob, Pager, type Load } from "./blob.ts";
 import { Browse } from "./browse.ts";
 import { Examples } from "./corpus.ts";
 import { Index } from "./dict.ts";
+import { Hints } from "./hints.ts";
 import { Pages } from "./pages.ts";
 import { Random } from "./random.ts";
 import { range } from "./text.ts";
@@ -16,6 +17,7 @@ import { Defs, Words } from "./words.ts";
 export const FILES = [
 	...["entries.bin", "postings.bin", "forms.fst", "lemmas.fst", "first.bin", "words.bin", "pages.bin", "examples.hot", "browse.hot"],
 	"random.bin",
+	"hints.json",
 ];
 export const PAGED = ["examples.bin", "browse.bin"];
 
@@ -39,9 +41,10 @@ export class App {
 	readonly ex: Examples;
 	readonly browse: Browse;
 	readonly random: Random;
+	readonly hints: Hints;
 
 	private constructor({ version, sizes }: Manifest, files: Uint8Array[], load: Load) {
-		const [entries, postings, forms, lemmas, first, words, pages, examples, browse, random] = files;
+		const [entries, postings, forms, lemmas, first, words, pages, examples, browse, random, hints] = files;
 		const pager = new Pager(load);
 		const blob = (name: string, hot: Uint8Array) => new Blob(name, hot, sizes[name], pager);
 		this.version = version;
@@ -52,6 +55,7 @@ export class App {
 		this.ex = new Examples(blob("examples.bin", examples));
 		this.browse = new Browse(blob("browse.bin", browse), this.ex);
 		this.random = new Random(random);
+		this.hints = new Hints(hints, this.ix);
 	}
 
 	/** open starts an engine, whose files load gets from dist/engine. */
