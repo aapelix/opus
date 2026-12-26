@@ -419,7 +419,8 @@ test("pages use only files that exist", async () => {
 	const shell = readJson("shell.json");
 	const all = [...PAGES.map(page), shell.word.parts.join(""), shell.missing, ...Object.values<Shell>(shell.account).map((a) => a.parts.join("")), await get("/s?q=kisss")];
 	for (const p of all) {
-		assert.doesNotMatch(p, /<style>|\{[a-z.]+\}/i);
+		assert.doesNotMatch(p, /\{[a-z.]+\}/i);
+		assert.equal(p.split("<style>").length, 2);
 		for (const [path] of p.matchAll(/\/a\/[0-9a-f]{8}\/[\w.-]+/g)) {
 			const inner = read(`site${path}`).toString().matchAll(/\/a\/[0-9a-f]{8}\/[\w.-]+/g);
 			for (const [x] of inner) read(`site${x}`);
