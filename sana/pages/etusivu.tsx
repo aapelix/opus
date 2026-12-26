@@ -1,9 +1,45 @@
 import type { Page, Site } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+/** Plain links in the middle of the screen, in groups. The line below them tells of the one pointed at. */
+const STYLES: Styles = {
+	".home": { display: "flex", flex: 1, flexDirection: "column", alignItems: "center", outline: "none" },
+	".home nav": {
+		position: "relative",
+		width: "16rem",
+		marginBlock: "auto",
+		paddingBlock: "1.5rem 3rem",
+		textAlign: "center",
+	},
+	".home h1 img": { width: "5rem", height: "5rem", marginInline: "auto" },
+	".home ul": { marginTop: "1.5rem" },
+	".home nav a": { display: "block", paddingBlock: "0.25rem", fontSize: "var(--text-xl)", textUnderlineOffset: "4px" },
+	".home nav a:focus-visible": { outline: "2px solid", outlineOffset: "-2px", borderRadius: "var(--r-sm)" },
+	".motto, .home .about": {
+		position: "absolute",
+		inset: "auto 0 0",
+		fontSize: "var(--text-sm)",
+		color: "var(--muted)",
+		pointerEvents: "none",
+		transition: "opacity 150ms ease",
+	},
+	".home .about": { opacity: 0 },
+	".home a:is(:hover, :focus-visible) .about, .home .about.due": { opacity: 1 },
+	".home .about.due": { pointerEvents: "auto" },
+	".home nav:has(a:is(:hover, :focus-visible), .due) .motto, .home nav:has(a:focus-visible) a:not(:hover, :focus-visible) .about, .home nav:has(a:hover) a:not(:hover) .about": {
+		opacity: 0,
+	},
+	".home .foot": { justifyContent: "center" },
+	"@media (hover: hover)": {
+		".home nav a:hover": { textDecoration: "underline", textDecorationThickness: "2px" },
+	},
+};
 
 export const etusivu: Page<{ site: Site }> = {
 	title: "aaropus",
 	description: "Suomen kielen sanakirja: sanojen merkitykset, taivutus, alkuperä, esimerkit ja riimit.",
 	path: "/",
+	styles: [STYLES],
 	isHome: true,
 	main: ({ site }) => (
 		<>

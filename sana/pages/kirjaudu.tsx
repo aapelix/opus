@@ -1,10 +1,35 @@
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+export const ACCOUNT: Styles = {
+	".account form": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem", marginBlock: "1rem" },
+	".account label:not(.check)": { flexBasis: "100%", fontWeight: 600 },
+	'.account input:not([type="checkbox"])': { flex: "1 1 16rem", maxWidth: "24rem" },
+	"#code": { fontVariantNumeric: "tabular-nums", letterSpacing: "0.15em" },
+	".account .notice": { padding: "0.5rem 0.875rem", border: "2px dashed var(--line)", borderRadius: "var(--r)" },
+	".account .notice:empty": { display: "none" },
+	".account .fine": { marginTop: "1.5rem", fontSize: "var(--text-sm)", color: "var(--muted)" },
+	".account progress": {
+		display: "block",
+		width: "100%",
+		maxWidth: "24rem",
+		height: "0.75rem",
+		appearance: "none",
+		border: "2px solid",
+		borderRadius: "var(--round)",
+		background: "var(--bg)",
+		overflow: "hidden",
+	},
+	".account progress::-webkit-progress-bar": { background: "var(--bg)" },
+	".account progress::-webkit-progress-value": { background: "var(--fg)" },
+	".account progress::-moz-progress-bar": { background: "var(--fg)" },
+};
 
 export const kirjaudu: Page<{ note: string; email: string }> = {
 	title: "Kirjaudu – aaropus",
 	path: "/tili",
 	noindex: true,
-	css: "account",
+	styles: [ACCOUNT],
 	main: ({ note, email }) => (
 		<section class="account">
 			<h1>Kirjaudu</h1>

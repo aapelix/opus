@@ -1,10 +1,35 @@
+import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
+import { WORDS } from "./sanat.tsx";
+import type { Styles } from "./style.ts";
+
+export const DRAWN: Styles = {
+	".page .drawn": { marginTop: "1.5rem", padding: 0, listStyle: "none" },
+	".page .drawn li": {
+		margin: 0,
+		paddingBlock: "0.625rem",
+		borderBottom: "1px solid var(--line)",
+		fontSize: "var(--text-xl)",
+		fontWeight: 700,
+		overflowWrap: "anywhere",
+	},
+	".page .drawn p": { margin: 0, fontSize: "var(--text-base)", fontWeight: 400, color: "var(--muted)" },
+	".page .sentence": {
+		minHeight: "8rem",
+		marginBlock: "1.5rem",
+		fontSize: "clamp(1.375rem, 6vw, 2.25rem)",
+		fontWeight: 700,
+		lineHeight: 1.35,
+		overflowWrap: "break-word",
+	},
+	"#old li": { marginBlock: "0.5rem" },
+};
 
 export const arpoja: Page = {
 	title: "Arpoja – aaropus",
 	description: "Arvo satunnaisia suomen sanoja: substantiiveja, adjektiiveja, verbejä, etunimiä, sukunimiä tai kuntia.",
 	path: "/arpoja",
-	css: "random",
+	styles: [WRITING, WORDS, DRAWN],
 	js: "random.js",
 	main: () => (
 		<section class="explore">

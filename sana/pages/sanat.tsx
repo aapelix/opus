@@ -1,11 +1,67 @@
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+export const WORDS: Styles = {
+	"#filters": { marginTop: "1.5rem" },
+	"#kuvio": { width: "100%", fontSize: "var(--text-xl)" },
+	kbd: {
+		fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+		padding: "0 0.3rem",
+		borderRadius: "var(--r-sm)",
+		background: "var(--tint)",
+	},
+	".explore .row": {
+		display: "grid",
+		gridTemplateColumns: "repeat(auto-fill, minmax(9rem, 1fr))",
+		alignItems: "end",
+		gap: "0.75rem",
+		marginTop: "1rem",
+	},
+	".row label:not(.check)": { display: "grid", gap: "0.25rem", fontSize: "var(--text-sm)", color: "var(--muted)" },
+	'.row input:not([type="checkbox"]), .row select': {
+		width: "100%",
+		height: "2.75rem",
+		fontSize: "var(--text-base)",
+		color: "var(--fg)",
+	},
+	".row .check": { minHeight: "2.75rem" },
+	".letters, .presets": {
+		display: "flex",
+		flexWrap: "wrap",
+		alignItems: "center",
+		gap: "0.375rem",
+		marginTop: "1.25rem",
+	},
+	".page .letters button": {
+		minWidth: "2.25rem",
+		padding: "0.25rem 0.5rem",
+		borderColor: "var(--line)",
+		textTransform: "uppercase",
+	},
+	".page .presets button": { padding: "0.25rem 0.75rem", borderColor: "var(--line)", fontSize: "var(--text-sm)" },
+	"#count": { marginTop: "1.5rem", fontWeight: 700 },
+	".page .results": {
+		display: "grid",
+		gridTemplateColumns: "repeat(auto-fill, minmax(11rem, 1fr))",
+		gap: "0 1rem",
+		padding: 0,
+		listStyle: "none",
+	},
+	".page .results li": {
+		margin: 0,
+		paddingBlock: "0.25rem",
+		borderBottom: "1px solid var(--line)",
+		overflowWrap: "anywhere",
+	},
+	"#more": { marginTop: "1.5rem" },
+};
 
 export const sanat: Page<{ files: string; count: string; letters: string[] }> = {
 	title: "Sanat – aaropus",
 	description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.",
 	path: "/sanat",
 	js: "words.js",
-	css: "words",
+	styles: [WORDS],
 	main: ({ files, count, letters }) => (
 		<section class="explore" data-files={files}>
 			<h1>Sanat</h1>

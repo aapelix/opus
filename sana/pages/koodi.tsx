@@ -1,10 +1,11 @@
+import { ACCOUNT } from "./kirjaudu.tsx";
 import type { Page } from "./page.ts";
 
 export const koodi: Page<{ note: string; email: string }> = {
 	title: "Koodi – aaropus",
 	path: "/tili",
 	noindex: true,
-	css: "account",
+	styles: [ACCOUNT],
 	main: ({ note, email }) => (
 		<section class="account">
 			<h1>Tarkista sähköpostisi</h1>

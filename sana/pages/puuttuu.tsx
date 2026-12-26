@@ -10,11 +10,3 @@ export const puuttuu: Page = {
 		</>
 	),
 };
-
-/** NoSearch is shown before anything is searched for. */
-export const NoSearch = () => (
-	<section aria-labelledby="results-title">
-		<h1 id="results-title">Haku</h1>
-		<p>Haes ny jotai ees.</p>
-	</section>
-);

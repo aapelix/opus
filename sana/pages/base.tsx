@@ -1,7 +1,10 @@
 import type { ComponentChildren } from "preact";
-import { Bar } from "./bar.tsx";
-import { Foot } from "./foot.tsx";
+import { BAR, Bar } from "./bar.tsx";
+import { fonts } from "./fonts.ts";
+import { FOOT, Foot } from "./foot.tsx";
+import { PAGE, ROOT } from "./look.ts";
 import type { File, Meta, Site } from "./page.ts";
+import { css } from "./style.ts";
 
 const RULES = {
 	prerender: [
@@ -36,15 +39,16 @@ interface Needs {
 	site: Site;
 	/** theme is the script that sets the colours before anything shows. */
 	theme: string;
-	styles: string;
 	children: ComponentChildren;
 }
 
 /** Base is a whole page. */
-export function Base({ meta, site, theme, styles, children }: Needs) {
+export function Base({ meta, site, theme, children }: Needs) {
 	const { path, isHome, noindex } = meta;
 	const description = meta.description || "aaropus - suomen kielen sanakirja";
 	const scripts: File[] = [isHome ? "home.js" : "site.js", ...(meta.js ? [meta.js] : [])];
+	// The styles are in the page, so that it shows at once.
+	const styles = [ROOT, ...(isHome ? [FOOT] : [PAGE, BAR, FOOT]), ...(meta.styles ?? [])];
 	return (
 		<html lang="fi">
 			<head>
@@ -58,7 +62,7 @@ export function Base({ meta, site, theme, styles, children }: Needs) {
 				<link rel="icon" type="image/png" href={site.path("logo.png")} />
 				<link rel="preload" href={site.path("KatagamiSans.woff2")} as="font" type="font/woff2" crossorigin="" />
 				<script data-cfasync="false" dangerouslySetInnerHTML={{ __html: theme }} />
-				<style dangerouslySetInnerHTML={{ __html: styles }} />
+				<style dangerouslySetInnerHTML={{ __html: fonts(site) + styles.map(css).join("") }} />
 				{scripts.map((name) => <script type="module" src={site.path(name)} data-cfasync="false" />)}
 				<script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(RULES) }} />
 			</head>

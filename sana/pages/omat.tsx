@@ -1,10 +1,40 @@
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+const STYLES: Styles = {
+	".mine h2": { display: "flex", alignItems: "center", gap: "0.5rem" },
+	".mine h2 .chip": { fontSize: "var(--text-sm)" },
+	".list": { marginBlock: "0.5rem 1rem" },
+	".list:empty::before": { content: "attr(data-empty)", color: "var(--muted)" },
+	".list li": {
+		display: "flex",
+		alignItems: "center",
+		gap: "0.75rem",
+		paddingBlock: "0.375rem",
+		borderBottom: "1px solid var(--line)",
+	},
+	".list a": { fontSize: "var(--text-lg)", overflowWrap: "anywhere" },
+	".list small": { marginLeft: "auto", whiteSpace: "nowrap" },
+	".page .list .drop": {
+		display: "grid",
+		placeItems: "center",
+		flexShrink: 0,
+		width: "2rem",
+		height: "2rem",
+		padding: 0,
+		borderWidth: 0,
+		fontSize: "var(--text-xl)",
+		lineHeight: 1,
+	},
+	".actions": { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.75rem 1.25rem", marginTop: "1rem" },
+	".page button:disabled": { opacity: 0.4, cursor: "default", pointerEvents: "none" },
+};
 
 export const omat: Page = {
 	title: "Omat sanat – aaropus",
 	path: "/omat",
 	noindex: true,
-	css: "omat",
+	styles: [STYLES],
 	js: "omat.js",
 	main: () => (
 		<section class="mine">

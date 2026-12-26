@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes the web fonts from the full one: Latin only, with the weights the site
 # uses. Most pages need only the first, and browsers get the second for rare
-# letters. MOST and RARE are in sana/web/css/site.css too. Needs fonttools and brotli.
+# letters. MOST and RARE are in sana/pages/fonts.ts too. Needs fonttools and brotli.
 set -e
 cd "$(dirname "$0")"
 MOST="U+0020-007E,U+00A0,U+00AB,U+00B0,U+00B4,U+00B7,U+00BB,U+00BD,U+00C4-00C5,U+00D6-00D7,U+00E0-00E2,U+00E4-00E9,U+00EC-00ED,U+00F0,U+00F2-00F3,U+00F5-00F6,U+00FA,U+00FC-00FE,U+0101,U+0103,U+0111,U+0113,U+0115,U+012B,U+013A,U+0144,U+014B,U+014D,U+014F,U+0155,U+015B,U+0160-0161,U+016B,U+016D,U+017A,U+017D-017E,U+2009-200A,U+2010-2011,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2060,U+20AC,U+2190-2193,U+2212"

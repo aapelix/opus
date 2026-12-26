@@ -5,12 +5,14 @@ import { jsx } from "preact/jsx-runtime";
 import { render } from "preact-render-to-string";
 import type { Shell, Shells } from "./shell.ts";
 import { Base } from "../pages/base.tsx";
-import { type File, type Meta, type Page, SCRIPTS, type Site, STYLES } from "../pages/page.ts";
+import { type File, type Meta, type Page, SCRIPTS, type Site } from "../pages/page.ts";
 import { arpoja } from "../pages/arpoja.tsx";
 import { arpojaLause } from "../pages/arpoja-lause.tsx";
 import { ehdot } from "../pages/ehdot.tsx";
+import { esimerkit } from "../pages/esimerkit.ts";
 import { etusivu } from "../pages/etusivu.tsx";
 import { Free } from "../pages/free.tsx";
+import { FOUND, haku, PARTS } from "../pages/haku.tsx";
 import { kaannos } from "../pages/kaannos.tsx";
 import { kirjaudu } from "../pages/kirjaudu.tsx";
 import { koodi } from "../pages/koodi.tsx";
@@ -18,16 +20,16 @@ import { oikoluku } from "../pages/oikoluku.tsx";
 import { omat } from "../pages/omat.tsx";
 import { pahkina } from "../pages/pahkina.tsx";
 import { Plus } from "../pages/plus.tsx";
-import { puuttuu, NoSearch } from "../pages/puuttuu.tsx";
+import { puuttuu } from "../pages/puuttuu.tsx";
 import { sanat } from "../pages/sanat.tsx";
-import { Termi } from "../pages/termi.tsx";
+import { Termi, WORD } from "../pages/termi.tsx";
 import { tietoa } from "../pages/tietoa.tsx";
 import { tietosuoja } from "../pages/tietosuoja.tsx";
 import { tilastot } from "../pages/tilastot.tsx";
 import { tili } from "../pages/tili.tsx";
 import { tyhmennys } from "../pages/tyhmennys.tsx";
 import { tyhmennysKasin } from "../pages/tyhmennys-kasin.tsx";
-import { Virhe } from "../pages/virhe.tsx";
+import { REPORT, Virhe } from "../pages/virhe.tsx";
 import fs from "node:fs";
 import { basename, dirname } from "node:path";
 import { crc32 } from "node:zlib";
@@ -125,36 +127,20 @@ async function assets(): Promise<Asset[]> {
 	return [...out, ...(await scripts())];
 }
 
-/** styles gives the CSS of the pages by its name in STYLES. */
-async function styles(): Promise<Record<string, string>> {
-	const css = (part: string) => fs.readFileSync(`${HERE}/web/css/${part}.css`, "utf8");
-	const files = Object.fromEntries(Object.entries(STYLES).map(([name, parts]) => [`/${name}.css`, parts.split(" ").map(css).join("")]));
-	const { outputs } = await Bun.build({ entrypoints: Object.keys(files), files, minify: true, external: ["*"] });
-	const small = outputs.map(async (o) => [basename(o.path, ".css"), (await o.text()).trim()]);
-	return Object.fromEntries(await Promise.all(small));
-}
-
 /** Pages writes whole pages from what is in pages/. */
 class Pages implements Site {
 	readonly host = HOST;
 	readonly assets: Asset[];
-	private styles: Record<string, string>;
 	private theme: string;
 
-	constructor(all: Asset[], styles: Record<string, string>) {
+	constructor(all: Asset[]) {
 		const isTheme = (a: Asset) => a.name === "theme.js";
 		this.theme = new TextDecoder().decode(all.find(isTheme)!.body);
 		this.assets = all.filter((a) => !isTheme(a));
-		this.styles = Object.fromEntries(Object.entries(styles).map(([name, css]) => [name, this.fonts(css)]));
 	}
 
 	add(name: File, body: Uint8Array): void {
 		this.assets.push(asset(name, body));
-	}
-
-	/** fonts puts in the addresses of the fonts. */
-	private fonts(css: string): string {
-		return css.replace(/url\(([^/()]+\.woff2)\)/g, (_, name) => `url(${this.path(name)})`);
 	}
 
 	path(name: File): string {
@@ -162,8 +148,7 @@ class Pages implements Site {
 	}
 
 	whole(meta: Meta, children: ComponentChildren): string {
-		const styles = this.styles.site + (meta.css ? this.styles[meta.css] : "");
-		return `<!doctype html>${render(jsx(Base, { meta, site: this, theme: this.theme, styles, children }))}`;
+		return `<!doctype html>${render(jsx(Base, { meta, site: this, theme: this.theme, children }))}`;
 	}
 
 	page<Needs>(page: Page<Needs>, needs: Needs): string {
@@ -173,11 +158,9 @@ class Pages implements Site {
 	/** engine lays out pages.bin. */
 	engine(): Buffer {
 		const GAP = "\0";
-		const search: Meta = { title: "Haku – aaropus", noindex: true, hasFocus: true };
-		const found: Meta = { title: `${GAP} – aaropus`, noindex: true, query: GAP };
-		const browse: Meta = { title: "Esimerkit ja sanonnat – aaropus", path: "/esimerkit", css: "browse" };
-		const asked: Meta = { ...browse, title: `${GAP} – esimerkit – aaropus`, noindex: true };
-		const whole = [this.whole(found, GAP), this.whole(search, jsx(NoSearch, {})), this.whole(asked, GAP), this.whole(browse, GAP)];
+		const found: Meta = { title: `${GAP} – aaropus`, noindex: true, query: GAP, styles: [PARTS, FOUND] };
+		const asked: Meta = { ...esimerkit, title: `${GAP} – esimerkit – aaropus`, noindex: true };
+		const whole = [this.whole(found, GAP), this.page(haku, {}), this.whole(asked, GAP), this.whole(esimerkit, GAP)];
 		return written((w) => [...whole.flatMap((s) => s.split(GAP)), this.page(puuttuu, {})].forEach((s) => w.str(s)));
 	}
 }
@@ -197,7 +180,7 @@ function account(p: Pages): Shells["account"] {
 
 function wordShell(p: Pages): Shell {
 	const main = [jsx(Termi, { main: "\0m", word: "\0w", url: `${HOST}\0p`, site: p }), jsx(Virhe, {})];
-	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js" }, main));
+	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js", styles: [WORD, PARTS, REPORT] }, main));
 }
 
 const gzip = (b: Uint8Array<ArrayBuffer> | string) => Buffer.from(Bun.gzipSync(b, { library: "libdeflate" }).buffer);
@@ -298,7 +281,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const ix = indexOf(dict);
 	const senses = Senses.open(data);
 	const ex = Examples.read(read(`${data}/examples.jsonl`));
-	const pages = new Pages(await assets(), await styles());
+	const pages = new Pages(await assets());
 	const defs = firsts(senses);
 	const [examples, examplesHot] = ex.write();
 	const browsing = each(import.meta.url, browseAlone, { dict, senses: senses.file, ex: ex.rows }, 1);

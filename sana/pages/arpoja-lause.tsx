@@ -1,10 +1,13 @@
+import { DRAWN } from "./arpoja.tsx";
+import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
+import { WORDS } from "./sanat.tsx";
 
 export const arpojaLause: Page = {
 	title: "Satunnainen lause – aaropus",
 	description: "Arvo suomenkielinen lause, joka on kieliopiltaan oikein ja sisällöltään mitä sattuu.",
 	path: "/arpoja/lause",
-	css: "random",
+	styles: [WRITING, WORDS, DRAWN],
 	js: "random.js",
 	main: () => (
 		<section class="explore">

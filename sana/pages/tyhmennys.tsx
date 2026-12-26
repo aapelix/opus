@@ -1,10 +1,50 @@
+import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+const STYLES: Styles = {
+	textarea: { minHeight: "9rem", resize: "vertical", marginTop: "1rem" },
+	"#out": {
+		marginTop: "1rem",
+		minHeight: "9rem",
+		padding: "0.5rem 0.875rem",
+		border: "2px dashed var(--line)",
+		borderRadius: "var(--r)",
+		whiteSpace: "pre-wrap",
+		overflowWrap: "anywhere",
+	},
+	"#out span": {
+		cursor: "pointer",
+		borderRadius: "var(--r-sm)",
+		paddingInline: "0.125rem",
+		background: "var(--mark)",
+		transition: "background-color 150ms ease",
+	},
+	"@media (hover: hover)": {
+		"#out span:hover": { background: "var(--mark-strong)" },
+	},
+	"#out [data-original]": {
+		background: "transparent",
+		textDecoration: "underline dashed color-mix(in srgb, currentColor 35%, transparent)",
+		textUnderlineOffset: "3px",
+	},
+	"#style": { marginTop: "1rem" },
+	summary: { width: "fit-content", cursor: "pointer" },
+	"#style label": {
+		display: "grid",
+		gridTemplateColumns: "4rem minmax(0, 14rem) 4rem",
+		alignItems: "center",
+		gap: "0.75rem",
+		marginTop: "0.5rem",
+	},
+	"#style input": { width: "100%" },
+};
 
 export const tyhmennys: Page = {
 	title: "Tyhmennys – aaropus",
 	description: "Kirjoita teksti ja katso, miten siitä tulee tyhmempi.",
 	path: "/tyhmennys",
-	css: "funny",
+	styles: [WRITING, STYLES],
 	js: "funny.js",
 	main: () => (
 		<section>

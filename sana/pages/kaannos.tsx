@@ -1,10 +1,49 @@
+import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+const STYLES: Styles = {
+	textarea: { minHeight: "9rem", resize: "vertical", marginTop: "1rem" },
+	".page .pills button": { padding: "0.125rem 0.875rem" },
+	'.page .pills [aria-checked="true"]': { background: "var(--fg)", color: "var(--bg)" },
+	"#out": {
+		minHeight: "9rem",
+		padding: "0.5rem 0.875rem",
+		border: "2px dashed var(--line)",
+		borderRadius: "var(--r)",
+		whiteSpace: "pre-wrap",
+		overflowWrap: "anywhere",
+		transition: "opacity 150ms ease",
+	},
+	'#out[aria-busy="true"]': { opacity: 0.5 },
+	".page .note": { marginTop: "1.5rem" },
+	".meaning": { marginTop: "0.5rem", color: "var(--muted)" },
+	".past h2": { marginTop: "2.5rem" },
+	"#history": { marginBlock: "0.75rem 1rem", padding: 0, listStyle: "none" },
+	"#history li + li": { borderTop: "1px solid var(--line)" },
+	".page #history button": {
+		display: "grid",
+		justifyContent: "stretch",
+		justifyItems: "start",
+		width: "100%",
+		minHeight: 0,
+		padding: "0.625rem 0",
+		border: 0,
+		borderRadius: 0,
+		background: "transparent",
+		fontWeight: "inherit",
+		textAlign: "left",
+		color: "inherit",
+	},
+	"#history span": { maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" },
+	"#history span + span": { fontSize: "var(--text-sm)", color: "var(--muted)" },
+};
 
 export const kaannos: Page = {
 	title: "Käännös – aaropus",
 	description: "Käännä viesti suomesta englanniksi tai ruotsiksi ja takaisin niin, että merkitys säilyy.",
 	path: "/kaannos",
-	css: "translate",
+	styles: [WRITING, STYLES],
 	js: "translate.js",
 	main: () => (
 		<section>

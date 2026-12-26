@@ -1,9 +1,11 @@
 import type { Page } from "./page.ts";
+import { ABOUT } from "./tietoa.tsx";
 
 export const tietosuoja: Page = {
 	title: "Tietosuoja – aaropus",
 	description: "Mitä tietoja aaropus käsittelee, miksi ja kuinka kauan.",
 	path: "/tietosuoja",
+	styles: [ABOUT],
 	main: () => (
 		<article class="about">
 			<h1>Tietosuoja</h1>

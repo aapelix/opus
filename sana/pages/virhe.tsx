@@ -1,3 +1,12 @@
+import type { Styles } from "./style.ts";
+
+export const REPORT: Styles = {
+	".report": { marginTop: "3rem" },
+	".report form": { display: "grid", justifyItems: "start", marginTop: "0.75rem" },
+	".report label": { fontWeight: 700, marginBottom: "0.25rem" },
+	".report textarea": { width: "100%", resize: "vertical" },
+};
+
 export const Virhe = () => (
 	<details class="report" id="report" hidden>
 		<summary>Ilmoita virheestä</summary>

@@ -1,9 +1,16 @@
 import type { Page } from "./page.ts";
+import type { Styles } from "./style.ts";
+
+export const ABOUT: Styles = {
+	".about dd": { color: "var(--muted)" },
+	".about dd:last-child": { fontSize: "var(--text-xs)" },
+};
 
 export const tietoa: Page = {
 	title: "Tietoa – aaropus",
 	description: "Mistä aaropuksen sanat, merkitykset, taivutukset ja esimerkit tulevat ja millä lisensseillä.",
 	path: "/tietoa",
+	styles: [ABOUT],
 	main: () => (
 		<article class="about">
 			<h1>Tietoa</h1>

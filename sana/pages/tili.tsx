@@ -1,11 +1,12 @@
 import type { ComponentChildren } from "preact";
+import { ACCOUNT } from "./kirjaudu.tsx";
 import type { Page } from "./page.ts";
 
 export const tili: Page<{ note: string; email: string; used: string; plan: ComponentChildren }> = {
 	title: "Tili – aaropus",
 	path: "/tili",
 	noindex: true,
-	css: "account",
+	styles: [ACCOUNT],
 	main: ({ note, email, used, plan }) => (
 		<section class="account">
 			<h1>Tili</h1>

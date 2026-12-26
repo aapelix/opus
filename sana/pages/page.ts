@@ -1,29 +1,14 @@
 /** What the pages are made of. */
 
 import type { VNode } from "preact";
-
-/** STYLES are each joined from files in web/css/. They are in the pages, so that a page shows at once. */
-export const STYLES = {
-	site: "site",
-	account: "account",
-	browse: "browse",
-	funny: "write funny",
-	manual: "write manual",
-	translate: "write translate",
-	spell: "write manual spell",
-	game: "game",
-	omat: "omat",
-	random: "write words random",
-	words: "words",
-	stats: "write stats",
-};
+import type { Styles } from "./style.ts";
 
 /** SCRIPTS are each bundled from the file of the same name in web/ts/. */
 export const SCRIPTS = ["theme", "site", "home", "funny", "manual", "translate", "spell", "speller", "game", "omat", "random", "word", "words", "stats"] as const;
 
 type Script = `${(typeof SCRIPTS)[number]}.js`;
 /** File is a file that a page can name. */
-export type File = Script | "logo.png" | "preview.png" | "KatagamiSans.woff2" | "spell.bin";
+export type File = Script | "logo.png" | "preview.png" | "KatagamiSans.woff2" | "KatagamiSansRare.woff2" | "spell.bin";
 
 /** Site is what a page must know of the site it is on. */
 export interface Site {
@@ -38,7 +23,8 @@ export interface Meta {
 	path?: string;
 	/** asks is the query of its address, which the canonical one is without. */
 	asks?: string;
-	css?: Exclude<keyof typeof STYLES, "site">;
+	/** styles are those that the page has besides the common ones. */
+	styles?: Styles[];
 	js?: Script;
 	noindex?: boolean;
 	isHome?: boolean;
