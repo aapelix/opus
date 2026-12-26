@@ -59,7 +59,6 @@ function abroad(): string {
 
 function pick(lang: string): void {
 	to = lang;
-	out.lang = lang;
 	for (const p of pills) p.ariaChecked = `${p.dataset.to === lang}`;
 	go.textContent = `Käännä ${NAMES[lang]}`;
 }
@@ -71,8 +70,9 @@ function follow(): void {
 	pick(from === "fi" ? abroad() : from ? "fi" : to || abroad());
 }
 
-function show(said: string, means?: string): void {
+function show(said: string, lang: string, means?: string): void {
 	shown = said;
+	out.lang = lang;
 	out.textContent = said;
 	meaning.textContent = means ? `Merkitys: ${means}` : "";
 	meaning.hidden = !means;
@@ -94,7 +94,7 @@ function again(t: Translation): void {
 	keep();
 	chosen = true;
 	pick(t.to);
-	show(t.said, t.meaning);
+	show(t.said, t.to, t.meaning);
 	area.focus();
 }
 
@@ -132,7 +132,7 @@ async function translate(): Promise<void> {
 	const lang = to;
 	try {
 		const told = await post("/api/translate", { text, to: lang }, request.signal);
-		show(told.text, told.meaning);
+		show(told.text, lang, told.meaning);
 		status.textContent = "";
 		counted(told);
 		if (told.plus) remember([{ text, to: lang, said: told.text, meaning: told.meaning }, ...recent().filter((o) => o.text !== text || o.to !== lang)].slice(0, PAST_MOST));
@@ -156,7 +156,6 @@ for (const p of pills) {
 				localStorage.setItem(ABROAD, to);
 			} catch {}
 		}
-		if (shown && area.value.trim()) translate();
 	};
 }
 
