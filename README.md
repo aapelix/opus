@@ -1,4 +1,14 @@
-todo:
+<p>
+    <a href="https://s.aapelix.dev">
+        <img src="./sana/web/img/logo.png" width="150" height="150" alt="aaropus logo" />
+    </a>
+</p>
+
+<h1>aaropus</h1>
+
+<p>readme work in progress...</p>
+
+## todo:
 
 - crossword pähkinä
 - better readme
