@@ -14,7 +14,8 @@ todo:
 - plus: otter hat badge, themes, early access
 - plus?: suggest new words & examples, a good on page form
 - update terms + tili page as plus grows
-- domain (aa.roa.sh?) 
+- better domain? or no
+- party games
 
 sources to add, best first:
 
