@@ -1,3 +1,4 @@
+import script from "../web/ts/stats.ts" with { type: "file" };
 import type { Numbers } from "../src/numbers.ts";
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
@@ -127,7 +128,7 @@ export const tilastot: Page<Numbers> = {
 	title: "Tilastoja – aaropus",
 	description: "Suomen kieli numeroina: yleisimmät kirjaimet, sanat ja päätteet, sanojen ja lauseiden pituudet sekä sanakirjan ennätykset.",
 	path: "/tilastot",
-	js: "stats.js",
+	script,
 	styles: [WRITING, STYLES],
 	main: ({ sentences, tokens, lemmas, finnish, tiles, letters, words, firsts, ends, starts, wordLengths, lemmaLengths, sentenceLengths, doubles, pairs, harmony, sources, records }) => (
 		<article class="stats">

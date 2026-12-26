@@ -1,3 +1,4 @@
+import script from "../web/ts/manual.ts" with { type: "file" };
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
@@ -67,7 +68,7 @@ export const tyhmennysKasin: Page = {
 	title: "Tyhmennys käsin – aaropus",
 	description: "Tyhmennä teksti itse: vaihda sanoja synonyymeihin ja sanontoihin.",
 	path: "/tyhmennys/kasin",
-	js: "manual.js",
+	script,
 	styles: [WRITING, MANUAL],
 	main: () => (
 		<section>

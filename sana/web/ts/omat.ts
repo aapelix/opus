@@ -34,5 +34,5 @@ keepBox.onchange = () => mine.keepHistory(keepBox.checked);
 clearButton.onclick = () => {
 	if (confirm("Tyhjennetäänkö koko historia?")) mine.clearAll("history");
 };
-addEventListener("mine", draw);
+window.addEventListener("mine", draw);
 draw();

@@ -74,6 +74,6 @@ area.addEventListener("input", () => {
 	keep();
 	ofText();
 });
-addEventListener("mine", ofWords);
+window.addEventListener("mine", ofWords);
 ofText();
 ofWords();

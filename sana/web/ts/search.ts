@@ -134,8 +134,8 @@ form.onsubmit = (e) => {
 	field.animate(shake, { duration: 360, easing: "ease-out" });
 };
 // The page can come back from the history with its suggestions open.
-addEventListener("pageshow", (e) => e.persisted && open(false));
-addEventListener("keydown", (e) => {
+window.addEventListener("pageshow", (e) => e.persisted && open(false));
+window.addEventListener("keydown", (e) => {
 	if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
 	if (within(e, "input, textarea, select, [contenteditable]")) return;
 	e.preventDefault();

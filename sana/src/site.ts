@@ -4,8 +4,8 @@ import type { ComponentChildren, VNode } from "preact";
 import { jsx } from "preact/jsx-runtime";
 import { render } from "preact-render-to-string";
 import type { Shell, Shells } from "./shell.ts";
-import { Base } from "../pages/base.tsx";
-import { type File, type Meta, type Page, SCRIPTS, type Site } from "../pages/page.ts";
+import { Base, SCRIPTS } from "../pages/base.tsx";
+import type { File, Meta, Page, Site } from "../pages/page.ts";
 import { arpoja } from "../pages/arpoja.tsx";
 import { arpojaLause } from "../pages/arpoja-lause.tsx";
 import { ehdot } from "../pages/ehdot.tsx";
@@ -30,6 +30,7 @@ import { tili } from "../pages/tili.tsx";
 import { tyhmennys } from "../pages/tyhmennys.tsx";
 import { tyhmennysKasin } from "../pages/tyhmennys-kasin.tsx";
 import { REPORT, Virhe } from "../pages/virhe.tsx";
+import wordScript from "../web/ts/word.ts" with { type: "file" };
 import fs from "node:fs";
 import { basename, dirname } from "node:path";
 import { crc32 } from "node:zlib";
@@ -116,7 +117,8 @@ function asset(name: string, body: Uint8Array): Asset {
 
 /** scripts bundles the scripts of the pages. */
 async function scripts(): Promise<Asset[]> {
-	const entrypoints = SCRIPTS.map((name) => `${HERE}/web/ts/${name}.ts`);
+	const own = Object.values(PAGES).flatMap(({ script, worker }: Meta) => [script, worker]);
+	const entrypoints = [...new Set([...Object.values(SCRIPTS), wordScript, ...own])].filter((file) => file !== undefined);
 	const { outputs } = await Bun.build({ entrypoints, target: "browser", minify: true });
 	return Promise.all(outputs.map(async (o) => asset(basename(o.path), new Uint8Array(await o.arrayBuffer()))));
 }
@@ -144,6 +146,14 @@ class Pages implements Site {
 	}
 
 	path(name: File): string {
+		return this.find(name);
+	}
+
+	script(file: string): string {
+		return this.find(`${basename(file, ".ts")}.js`);
+	}
+
+	private find(name: string): string {
 		return this.assets.find((a) => a.name === name)!.path;
 	}
 
@@ -180,7 +190,7 @@ function account(p: Pages): Shells["account"] {
 
 function wordShell(p: Pages): Shell {
 	const main = [jsx(Termi, { main: "\0m", word: "\0w", url: `${HOST}\0p`, site: p }), jsx(Virhe, {})];
-	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", js: "word.js", styles: [WORD, PARTS, REPORT] }, main));
+	return shell(p.whole({ title: "\0t – aaropus", description: "\0d", path: "\0p", asks: "\0q", script: wordScript, styles: [WORD, PARTS, REPORT] }, main));
 }
 
 const gzip = (b: Uint8Array<ArrayBuffer> | string) => Buffer.from(Bun.gzipSync(b, { library: "libdeflate" }).buffer);
@@ -275,6 +285,7 @@ export function browseAlone({ dict, senses, ex }: Pick<Sources, "dict" | "senses
 
 /** PLAIN are the pages that need nothing but the site. */
 const PLAIN = { etusivu, tietoa, tietosuoja, ehdot, tyhmennys, "tyhmennys-kasin": tyhmennysKasin, arpoja, "arpoja-lause": arpojaLause, kaannos, omat, pahkina };
+export const PAGES = { ...PLAIN, oikoluku, sanat, tilastot };
 
 export async function exportSite(data: string, dist: string): Promise<void> {
 	const dict = openDict(data);

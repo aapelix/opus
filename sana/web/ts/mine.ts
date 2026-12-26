@@ -275,7 +275,7 @@ declare global {
 globalThis.mine = api;
 whenEmpty(recent);
 stars();
-addEventListener("mine", () => stars());
-addEventListener("storage", (e) => e.key === MINE && changedHere());
-addEventListener("pageshow", (e) => e.persisted && changedHere());
+window.addEventListener("mine", () => stars());
+window.addEventListener("storage", (e) => e.key === MINE && changedHere());
+window.addEventListener("pageshow", (e) => e.persisted && changedHere());
 onceShown(start);

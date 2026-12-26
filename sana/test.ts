@@ -2,6 +2,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import { test } from "node:test";
+import { jsx } from "preact/jsx-runtime";
+import { render } from "preact-render-to-string";
+import { Base } from "./pages/base.tsx";
+import type { Page } from "./pages/page.ts";
+import { Virhe } from "./pages/virhe.tsx";
+import word from "./web/ts/word.ts" with { type: "file" };
 import { suits } from "../engine/src/random.ts";
 import { Items } from "../engine/src/browse.ts";
 import { dateOf, packed, starts } from "./src/browse.ts";
@@ -18,6 +24,7 @@ import { ALONE, PARTIAL, SUBJECT } from "./src/random/parse.ts";
 import { Rhymes } from "./src/rhymes.ts";
 import { key, wikt } from "./src/senses.ts";
 import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
+import { PAGES } from "./src/site.ts";
 import { found, isCut, marked, others, steps, yearOf } from "./src/timeline.ts";
 
 /** indexed builds the index of some words, each with its class and type. */
@@ -281,5 +288,26 @@ test("long lists are packed as bits", () => {
 		const set = new Items(1000);
 		set.addAll(b);
 		assert.deepEqual(set.list(), [...items]);
+	}
+});
+
+/** sought gives the ids that a script is sure to find, and those of what it imports. */
+async function sought(script: string): Promise<string[]> {
+	const { outputs } = await Bun.build({ entrypoints: [script], target: "browser" });
+	return [...(await outputs[0].text()).matchAll(/\bel\("([\w-]+)"\)|\$\("#([\w-]+)/g)].map((m) => m[1] ?? m[2]);
+}
+
+test("scripts find what they seek on their pages", async () => {
+	const site = { host: "", path: (name: string) => name, script: (file: string) => file };
+	const needs = { site, size: 1, files: "", count: "", letters: [] };
+	const pages = { ...PAGES, word: { title: "", script: word, main: () => jsx(Virhe, {}) } };
+	const seen: Record<string, string> = {};
+	for (const page of Object.values(pages) as Page<unknown>[]) {
+		const html = render(jsx(Base, { meta: page, site, theme: "", children: page.main(needs) }));
+		for (const [, script] of html.matchAll(/<script type="module" src="(.*?)"/g)) seen[script] = (seen[script] ?? "") + html;
+	}
+	for (const [script, html] of Object.entries(seen)) {
+		const missing = (await sought(script)).filter((id) => !html.includes(`id="${id}"`));
+		assert.deepEqual(missing, [], script);
 	}
 });

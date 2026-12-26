@@ -1,3 +1,4 @@
+import script from "../web/ts/translate.ts" with { type: "file" };
 import { WRITING } from "./look.ts";
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
@@ -44,7 +45,7 @@ export const kaannos: Page = {
 	description: "Käännä viesti suomesta englanniksi tai ruotsiksi ja takaisin niin, että merkitys säilyy.",
 	path: "/kaannos",
 	styles: [WRITING, STYLES],
-	js: "translate.js",
+	script,
 	main: () => (
 		<section>
 			<h1>Käännös</h1>

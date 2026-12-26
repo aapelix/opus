@@ -1,3 +1,4 @@
+import script from "../web/ts/words.ts" with { type: "file" };
 import type { Page } from "./page.ts";
 import type { Styles } from "./style.ts";
 
@@ -60,7 +61,7 @@ export const sanat: Page<{ files: string; count: string; letters: string[] }> = 
 	title: "Sanat – aaropus",
 	description: "Selaa nykysuomen sanoja: etsi kuviolla kuten k??la tai *kko ja rajaa pituuden, tavujen, sanaluokan ja vokaalien mukaan.",
 	path: "/sanat",
-	js: "words.js",
+	script,
 	styles: [WORDS],
 	main: ({ files, count, letters }) => (
 		<section class="explore" data-files={files}>

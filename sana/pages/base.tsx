@@ -1,10 +1,16 @@
+import home from "../web/ts/home.ts" with { type: "file" };
+import common from "../web/ts/site.ts" with { type: "file" };
+import theme from "../web/ts/theme.ts" with { type: "file" };
 import type { ComponentChildren } from "preact";
 import { BAR, Bar } from "./bar.tsx";
 import { fonts } from "./fonts.ts";
 import { FOOT, Foot } from "./foot.tsx";
 import { PAGE, ROOT } from "./look.ts";
-import type { File, Meta, Site } from "./page.ts";
+import type { Meta, Site } from "./page.ts";
 import { css } from "./style.ts";
+
+/** SCRIPTS are those of the front page, of the other pages, and what sets the colours. */
+export const SCRIPTS = { home, common, theme };
 
 const RULES = {
 	prerender: [
@@ -46,7 +52,7 @@ interface Needs {
 export function Base({ meta, site, theme, children }: Needs) {
 	const { path, isHome, noindex } = meta;
 	const description = meta.description || "aaropus - suomen kielen sanakirja";
-	const scripts: File[] = [isHome ? "home.js" : "site.js", ...(meta.js ? [meta.js] : [])];
+	const scripts = [isHome ? home : common, ...(meta.script ? [meta.script] : [])];
 	// The styles are in the page, so that it shows at once.
 	const styles = [ROOT, ...(isHome ? [FOOT] : [PAGE, BAR, FOOT]), ...(meta.styles ?? [])];
 	return (
@@ -63,7 +69,7 @@ export function Base({ meta, site, theme, children }: Needs) {
 				<link rel="preload" href={site.path("KatagamiSans.woff2")} as="font" type="font/woff2" crossorigin="" />
 				<script data-cfasync="false" dangerouslySetInnerHTML={{ __html: theme }} />
 				<style dangerouslySetInnerHTML={{ __html: fonts(site) + styles.map(css).join("") }} />
-				{scripts.map((name) => <script type="module" src={site.path(name)} data-cfasync="false" />)}
+				{scripts.map((file) => <script type="module" src={site.script(file)} data-cfasync="false" />)}
 				<script type="speculationrules" dangerouslySetInnerHTML={{ __html: JSON.stringify(RULES) }} />
 			</head>
 			<body>

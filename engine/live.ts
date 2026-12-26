@@ -388,7 +388,7 @@ test("random sentences are whole and rarely alike", async () => {
 test("a streak is days in a row", async () => {
 	const kept = new Map<string, string>();
 	const localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v), removeItem: (k: string) => kept.delete(k) };
-	const browser: Record<string, any> = { localStorage, document: { querySelector: () => null }, addEventListener() {}, console };
+	const browser: Record<string, any> = { localStorage, document: { querySelector: () => null }, window: { addEventListener() {} }, console };
 	const { outputs } = await Bun.build({ entrypoints: [new URL("../sana/web/ts/streak.ts", import.meta.url).pathname], format: "iife" });
 	runInNewContext(await outputs[0].text(), browser);
 	const { streak } = browser;
