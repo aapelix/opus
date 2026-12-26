@@ -24,7 +24,7 @@ const FREE_MAX = area.maxLength;
 const HINTS = {
 	fi: "ja ei mä sä että kun mut mutta joo nyt oon olen oot olet tää tämä mitä kyllä vaan vain niin ku sit sitten jos minä sinä hän me te he oli olla voi voisitko kiitos moi hei ihan tosi siis vielä myös",
 	sv: "och jag det är inte att vi du han hon som för med ska har på så nu kan till vad hur men eller mig dig hej tack också bara när",
-	en: "the and is you i to it that of in for my me be im i’m i'm can just if not are was have will your what this with so do",
+	en: "the and is you i to it that of in for my me be im i’m i'm can just if not are was have will your what this with so do see soon too been there here three free thanks",
 };
 const words = Object.entries(HINTS).map(([lang, all]) => [lang as keyof typeof HINTS, new Set(all.split(" "))] as const);
 let to = "";
@@ -36,9 +36,13 @@ let request: AbortController | undefined;
 function guess(text: string): string {
 	const score = { fi: 0, sv: 0, en: 0 };
 	for (const w of text.toLowerCase().match(/[\p{L}'’]+/gu) ?? []) {
-		for (const [lang, known] of words) if (known.has(w)) score[lang] += 2;
-		if (/aa|ee|ii|oo|uu|yy|[äö]/.test(w)) score.fi += 1;
+		const langs = words.filter(([, known]) => known.has(w));
+		for (const [lang] of langs) score[lang] += 2;
 		if (w.includes("å")) score.sv += 3;
+		if (langs.length) continue;
+		// English has ee and oo too, but no Finnish word ends like "good" or "meeting".
+		if (/(ee|oo)([dfkmp]s?|\w*ing)$/.test(w)) score.en += 1;
+		else if (/aa|ee|ii|oo|uu|yy|[äö]/.test(w)) score.fi += 1;
 	}
 	const [best, most] = Object.entries(score).reduce((a, b) => (b[1] > a[1] ? b : a));
 	return most ? best : "";
