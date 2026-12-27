@@ -12,7 +12,7 @@ const OFTEN = 33;
 const NEAR = 2;
 
 const NAMES = [
-	"valkoinen", "musta", "harmaa", "vaaleanharmaa", "punainen", "vaaleanpunainen", "persikka", "ruskea",
+	"valkoinen", "musta", "harmaa", "vaaleanharmaa", "punainen", "vaaleanpunainen", "oranssi", "ruskea",
 	"keltainen", "vaaleanvihreä", "vihreä", "vaaleansininen", "sininen", "violetti", "pinkki", "iho",
 ];
 

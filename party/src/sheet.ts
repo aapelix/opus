@@ -5,7 +5,7 @@ export const HEIGHT = 600;
 /** INKS are the colours to draw with. The first is that of the paper. */
 export const INKS = [
 	"#ffffff", "#1f102a", "#7b6c80", "#c4bbb3",
-	"#cc3048", "#ea6262", "#ffb879", "#a35b3a",
+	"#cc3048", "#ea6262", "#ff8a1f", "#a35b3a",
 	"#ffd93b", "#abdd64", "#2f9e58", "#5ba6f0",
 	"#3b4fc4", "#8f5bd1", "#f27fc0", "#ffd9c7",
 ];
