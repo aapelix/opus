@@ -1,6 +1,6 @@
 /** Plays the tunes. */
 
-import { DRUMS, drumOf, roomOf, stringOf, VOICES, type Voice } from "./instruments.ts";
+import { ampOf, DRUMS, drumOf, roomOf, stringOf, VOICES, type Voice } from "./instruments.ts";
 import { shuffled } from "../src/ideas.ts";
 import { STYLES, type Drum, type Instrument, type Mood, type Style } from "./styles.ts";
 import { compose, type Note, type Part, type Tune } from "./tune.ts";
@@ -27,14 +27,28 @@ const PARTS: Record<Exclude<Part, "drums" | "extras" | "rise">, { loud: number; 
 	solo: { group: "lead", loud: 0.27, echo: 0.3, room: 0.2, side: 0.1 },
 };
 
+/** WIDE is how far on the sides two players of the same part are. */
+const WIDE = 0.65;
+/** BEND is about how many seconds it takes to bend a string. */
+const BEND = 0.05;
 /** GRACE is how many seconds a grace note takes. */
 const GRACE = 0.065;
 /** TAKES is how many times each short drum is recorded, so that no two hits in a row need be the same. */
 const TAKES = 3;
 
+/** Sung is how some keys are played: hit is how hard, from 0 to 1, from the key a string is bent from, and take which of two players it is. */
+interface Sung {
+	isUp?: boolean;
+	hit?: number;
+	from?: number;
+	take?: number;
+}
+
 /** KICKS are the drums that the soft parts of a club tune give way to. */
 const KICKS: Drum[] = ["kick", "boom", "punch"];
 
+/** CENT is how much faster a sound goes when it is a cent higher. */
+const CENT = Math.LN2 / 1200;
 const hertz = (key: number) => 440 * 2 ** ((key - 69) / 12);
 
 /** Shelf has the sounds that are made once, each when it is first needed. */
@@ -42,6 +56,7 @@ class Shelf {
 	private audio: BaseAudioContext;
 	private drums = new Map<string, AudioBuffer>();
 	private strings = new Map<string, ReturnType<typeof stringOf>>();
+	private amps = new Map<number, Float32Array<ArrayBuffer>>();
 	readonly room: AudioBuffer;
 	readonly noise: AudioBuffer;
 
@@ -59,11 +74,16 @@ class Shelf {
 	}
 
 	/** string gives a string near the key. Four keys share one. */
-	string(key: number, bright: number): ReturnType<typeof stringOf> {
+	string(key: number, bright: number, place?: number, take = 0): ReturnType<typeof stringOf> {
 		const near = 4 * Math.round(key / 4);
-		const id = `${near} ${bright}`;
-		if (!this.strings.has(id)) this.strings.set(id, stringOf(this.audio, hertz(near), bright));
+		const id = [near, bright, place, take].join(" ");
+		if (!this.strings.has(id)) this.strings.set(id, stringOf(this.audio, hertz(near), bright, place));
 		return this.strings.get(id)!;
+	}
+
+	amp(drive: number): Float32Array<ArrayBuffer> {
+		if (!this.amps.has(drive)) this.amps.set(drive, ampOf(drive));
+		return this.amps.get(drive)!;
 	}
 }
 
@@ -121,11 +141,14 @@ export class Band {
 		if (sound === "wind") return this.rise(at, long * step);
 		if (sound in DRUMS) return this.hit(sound as Drum, keys[0], loud, at);
 		const { loud: most, group } = PARTS[part as keyof typeof PARTS];
-		const seat = this.seat(part as keyof typeof PARTS);
 		const voice = VOICES[sound as Instrument];
 		const much = loud * most * (this.mix[group] ?? 1);
-		if (grace) this.sing(voice, [grace], at, GRACE, much * 0.6, seat);
-		this.sing(voice, keys, grace ? at + GRACE : at, long * step * 0.92, much, seat, isUp, Math.min(1, loud));
+		const isShort = grace && !voice.isBent;
+		if (isShort) this.sing(voice, [grace], at, GRACE, much * 0.6, this.seat(part as keyof typeof PARTS));
+		const all = voice.isTwin ? keys.flatMap((key) => [key, key + 12]) : keys;
+		const sung = { isUp, hit: Math.min(1, loud), from: isShort ? undefined : grace };
+		const sides = voice.isWide ? [-WIDE, WIDE] : [undefined];
+		sides.forEach((side, take) => this.sing(voice, all, (isShort ? at + GRACE : at) + take * Math.abs(this.stray(0.012)), long * step * 0.92, much, this.seat(part as keyof typeof PARTS, side), { ...sung, take }));
 	}
 
 	/** stray gives a random number around 0, which is more the more the players stray. */
@@ -134,15 +157,16 @@ export class Band {
 	}
 
 	/** seat gives where the sound of a part goes: its side, the echo and the room. */
-	private seat(part: keyof typeof PARTS): AudioNode {
-		const known = this.seats.get(part);
+	private seat(part: keyof typeof PARTS, side = PARTS[part].side ?? 0): AudioNode {
+		const id = `${part} ${side}`;
+		const known = this.seats.get(id);
 		if (known) return known;
-		const { echo, room, side = 0, isSoft } = PARTS[part];
+		const { echo, room, isSoft } = PARTS[part];
 		const seat = new StereoPannerNode(this.audio, { pan: side });
 		seat.connect(isSoft ? this.soft : this.out);
 		if (echo) seat.connect(new GainNode(this.audio, { gain: echo * (this.mix.echo ?? 1) })).connect(this.echo);
 		if (room) seat.connect(new GainNode(this.audio, { gain: room * (this.mix.room ?? 1) })).connect(this.room);
-		this.seats.set(part, seat);
+		this.seats.set(id, seat);
 		return seat;
 	}
 
@@ -191,9 +215,9 @@ export class Band {
 	}
 
 	/** sing plays keys with a voice. The softer they are hit, from 0 to 1, the darker they sound. */
-	private sing(voice: Voice, all: number[], at: number, long: number, loud: number, to: AudioNode, isUp = false, hit = 1): void {
+	private sing(voice: Voice, all: number[], at: number, long: number, loud: number, to: AudioNode, { isUp, hit = 1, from, take }: Sung = {}): void {
 		const { audio } = this;
-		const { waves, rise = 0.008, fall, isHeld, cut, ring = 2, strum = 0, breath } = voice;
+		const { waves, rise = 0.008, fall, isHeld, cut, ring = 2, strum = 0, breath, drive } = voice;
 		// No string is quite in tune.
 		const keys = all.map((key, i) => ({ key: key + this.stray(0.04), at: at + strum * (isUp ? all.length - 1 - i : i) }));
 		const most = loud * voice.loud;
@@ -212,7 +236,8 @@ export class Band {
 			filter.connect(env);
 			into = filter;
 		}
-		if (voice.pluck) for (const { key, at } of keys) this.pluck(key, voice.pluck, at, end, env);
+		if (drive) into = this.amp(drive, 0.9 * hertz(Math.min(...all)), into);
+		if (voice.pluck) for (const { key, at } of keys) this.pluck(key, voice, at, end, drive ? into : env, from, take);
 		if (breath) this.breathe(hertz(all[0]), breath, at, end, env);
 		if (waves.length) this.swing(voice, keys, at, end, into);
 	}
@@ -248,9 +273,22 @@ export class Band {
 		air.stop(end);
 	}
 
-	private pluck(key: number, bright: number, at: number, end: number, to: AudioNode): void {
-		const { buffer, frequency } = this.shelf.string(key, bright);
-		const string = new AudioBufferSourceNode(this.audio, { buffer, playbackRate: hertz(key) / frequency });
+	/** amp gives where to plug in what an amplifier is to distort. The hum that comes of it, below the lowest key, is cut. */
+	private amp(drive: number, lowest: number, to: AudioNode): AudioNode {
+		const into = new GainNode(this.audio, { gain: 1 / 3 });
+		into.connect(new WaveShaperNode(this.audio, { curve: this.shelf.amp(drive), oversample: "2x" })).connect(new BiquadFilterNode(this.audio, { type: "highpass", frequency: lowest })).connect(to);
+		return into;
+	}
+
+	private pluck(key: number, { pluck = 1, pick, shiver }: Voice, at: number, end: number, to: AudioNode, from?: number, take?: number): void {
+		const { buffer, frequency } = this.shelf.string(key, pluck, pick, take);
+		const rate = hertz(key) / frequency;
+		const string = new AudioBufferSourceNode(this.audio, { buffer, playbackRate: rate });
+		if (from) {
+			string.playbackRate.setValueAtTime(hertz(from) / frequency, at);
+			string.playbackRate.setTargetAtTime(rate, at + BEND, BEND);
+		}
+		if (shiver && end - at > 0.45) this.shiver(shiver * rate * CENT, at, end).connect(string.playbackRate);
 		string.connect(to);
 		string.start(at);
 		string.stop(end);
@@ -268,12 +306,12 @@ export class Band {
 		return gain;
 	}
 
-	/** shiver gives what lets a long note waver, but not at its start. */
-	private shiver(cents: number, at: number, end: number): AudioNode {
+	/** shiver gives what lets a long note waver by so much, but not at its start. */
+	private shiver(most: number, at: number, end: number): AudioNode {
 		const slow = new OscillatorNode(this.audio, { frequency: 5.2 + this.stray(0.5) });
 		const much = new GainNode(this.audio, { gain: 0 });
 		much.gain.setValueAtTime(0, at + 0.2);
-		much.gain.linearRampToValueAtTime(cents, at + 0.55);
+		much.gain.linearRampToValueAtTime(most, at + 0.55);
 		slow.connect(much);
 		slow.start(at);
 		slow.stop(end);

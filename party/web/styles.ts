@@ -6,19 +6,20 @@ export type Mood = "lobby" | "draw" | "phone" | "fake" | "end";
 export type Drum =
 	| "kick" | "boom" | "thud" | "punch" | "kick8" | "snare" | "crack" | "gate" | "march" | "brush" | "snare8" | "rim" | "clap" | "snap"
 	| "hat" | "open" | "ride" | "hat8" | "crash" | "tom" | "conga" | "agogo" | "cowbell" | "clave" | "shaker" | "guiro" | "block"
-	| "tambourine" | "triangle" | "impact";
+	| "tambourine" | "triangle" | "impact" | "fat" | "bigtom";
 
 export type Instrument =
 	// for the bass
-	| "saw" | "acid" | "sub" | "tuba" | "upright" | "slap" | "reese" | "rubber"
+	| "saw" | "acid" | "sub" | "tuba" | "upright" | "slap" | "reese" | "rubber" | "pick"
 	// for the chords
 	| "stabs" | "epiano" | "organ" | "piano" | "accordion" | "brass" | "clav" | "nylon" | "strings" | "choir" | "pizz"
+	| "crunch" | "acoustic" | "twelve" | "leslie" | "mellotron"
 	// for the melody
 	| "marimba" | "pulse" | "whistle" | "vibes" | "saws" | "steel" | "kantele" | "bell" | "clarinet" | "trumpet" | "chip" | "glass"
-	| "guitar" | "flute" | "musicbox" | "melodica";
+	| "guitar" | "flute" | "musicbox" | "melodica" | "strat" | "howl" | "moog";
 
 /** Kind is a way to make a melody, as in melody.ts. */
-export type Kind = "hook" | "song" | "dance" | "riff" | "fanfare" | "talk" | "falling" | "morse";
+export type Kind = "hook" | "song" | "dance" | "riff" | "fanfare" | "talk" | "falling" | "morse" | "lick" | "wail";
 export type Mode = "major" | "minor" | "dorian" | "mixolydian" | "phrygian" | "lydian";
 
 /**
@@ -60,12 +61,17 @@ export interface Style {
 	extras: [Drum, string][];
 	/** bass has rows where a number is a step of the chord, 8 an octave up, and a leads to the next chord. */
 	bass: string[];
+	/** stab has rows where x is a chord, and o a short one that a guitar damps. */
 	stab: string[];
 	kinds: Kind[];
 	/** chords are those that the style is known for, when they are not the usual ones of the mode. */
 	chords?: Partial<Record<Mode, string[]>>;
 	/** isPlain has chords of three notes, without the seventh. */
 	isPlain?: boolean;
+	/** isRock has guitar solos and fills of a rock band. grip is how its guitars hold the chords, and isPedal lets the bass stay on one key while they change. */
+	isRock?: boolean;
+	grip?: "power" | "open" | "boogie";
+	isPedal?: boolean;
 	/** hand is how much the players stray from the beat: 1 is a band, and 0 a machine. */
 	hand?: number;
 	basses: Instrument[];
@@ -375,5 +381,133 @@ export const STYLES: Style[] = [
 		chords: { phrygian: ["1! 1! 2 1!", "1! 2 7 1!", "1! 4 2 1!"], minor: ["1 1 4 5!", "1 4 1 5!", "4 1 5! 1"] }, isPlain: true,
 		kinds: ["dance", "falling"], basses: ["tuba", "rubber"], keys: ["accordion", "guitar"], leads: ["clarinet", "trumpet", "accordion"], arps: ["guitar"], pads: ["accordion", "clarinet"],
 		mix: { drums: 0.85, chords: 1.4, lead: 1.2 },
+	},
+	{
+		name: "britpop", moods: ["lobby", "draw", "end"], bar: 16, beat: 4, tempo: [80, 104], swing: 0.06, modes: ["major", "mixolydian"], isRock: true, grip: "open",
+		grooves: [
+			{ punch: "x.....x.x.x.....", fat: BACKBEAT, hat: EIGHTHS },
+			{ punch: "x..x....x.x...x.", fat: "....x..o....x..o", open: "x...x...x...x..." },
+			{ punch: "x.x...x...x.x...", fat: BACKBEAT, ride: "x.x.x.x.x.x.x.x.", tambourine: EIGHTHS },
+		],
+		extras: [["tambourine", EIGHTHS], ["shaker", RUN], ["tambourine", BACKBEAT]],
+		bass: ["1.1.1.1.1.1.1.1.", "1.....1.1.1...a.", "1.1.1.5.8.5.1.a."], stab: ["x...x.xx..x.x.x.", "x...x...x.xxx.xx", "x.......x.x.x...", "x..x..x...x.x.xx"],
+		chords: { major: ["1 5 6 4", "1 5 2 4", "6 1 5 2", "1 3 4 5", "1 1 5 5 2 2 4 4", "4 5 1 6", "1/5 6/3 4/1 5"], mixolydian: ["1 7 4 1", "1 1 7 4", "1 5 7 4"] }, isPlain: true,
+		kinds: ["song", "hook", "falling"], basses: ["pick"], keys: ["crunch", "crunch", "acoustic"], leads: ["howl", "strat", "leslie"], arps: ["strat", "acoustic", "piano"], pads: ["mellotron", "leslie", "strings"],
+		mix: { drums: 0.8, bass: 1.1, chords: 2, lead: 1.2 },
+	},
+	{
+		name: "chug", moods: ["lobby", "draw", "end"], bar: 12, beat: 3, tempo: [126, 164], swing: 0, modes: ["mixolydian"], isRock: true, grip: "boogie",
+		grooves: [
+			{ punch: "x.....x.....", fat: "...x.....x..", hat: "x.xx.xx.xx.x" },
+			{ punch: "x..x..x..x..", fat: "...x.....x..", ride: "x.xx.xx.xx.x" },
+			{ punch: "x.x...x.x...", fat: "...x.....x.o", open: "x..x..x..x.." },
+		],
+		extras: [["tambourine", "...x.....x.."], ["clap", "...x.....x.."], ["cowbell", "x..x..x..x.."]],
+		bass: ["1.11.11.11.1", "1..1..5..5..", "1..3..5..3.."], stab: ["x.xx.xx.xx.x", "x.ox.ox.ox.o", "x.xx.ox.xx.o"],
+		chords: { mixolydian: ["1 1 1 1 4b 4b 1 1", "1 4b 1 1 5! 4b 1 5!", "1 1 4b 1", "1 1 5! 4b", "1 1 7 4b"] },
+		kinds: ["lick", "riff", "hook"], basses: ["pick"], keys: ["crunch"], leads: ["howl", "strat", "piano"], arps: ["piano"], pads: ["leslie"],
+		mix: { drums: 0.7, bass: 1.1, chords: 1.9, lead: 1.1 },
+	},
+	{
+		name: "barracks", moods: ["fake", "phone", "end"], bar: 16, beat: 4, tempo: [94, 110], swing: 0, modes: ["minor"], isRock: true, grip: "power",
+		grooves: [
+			{ punch: "x.......x.x.....", fat: BACKBEAT, hat: EIGHTHS },
+			{ punch: "x.......x.......", gate: BACKBEAT, bigtom: "..........h.h.ll", march: "..o.oo..o.o.oooo" },
+			{ punch: "x...x...x...x...", gate: BACKBEAT, bigtom: "x.....h.....l.l." },
+		],
+		extras: [["march", "x.oox.oox.ooxxoo"], ["tambourine", BACKBEAT], ["shaker", EIGHTHS]],
+		bass: ["1.1.1.1.1.1.1.1.", "1...1.1.1...1.a.", "1.....1.5.....a."], stab: ["x...............", "x.......x.......", "x.oox.oox.oox.oo"],
+		chords: { minor: ["1 1 6 7", "1 6 7 1", "1 7 6 7", "4 1 7 1", "6 7 1 1", "1 1 4 4 6 7 1 1"] }, isPlain: true,
+		kinds: ["song", "fanfare", "falling"], basses: ["pick", "saw"], keys: ["crunch"], leads: ["howl", "choir", "strat"], arps: ["pulse", "strat"], pads: ["choir", "strings", "mellotron"],
+		mix: { drums: 0.8, bass: 1.2, chords: 2.1, lead: 1.2, room: 1.8 },
+	},
+	{
+		name: "twang", moods: ["draw", "phone", "fake"], bar: 16, beat: 4, tempo: [132, 152], swing: 0.05, modes: ["minor", "dorian"], isRock: true, grip: "open",
+		grooves: [
+			{ thud: "x.......x.x.....", crack: BACKBEAT, hat: "x.x.x.x.x.x.x.xo" },
+			{ thud: "x.....x.x.......", crack: "....x..o....x...", ride: "x.x.x.x.x.x.x.x." },
+			{ thud: "x...x...x...x...", rim: BACKBEAT, hat: "x.oox.oox.oox.oo" },
+		],
+		extras: [["shaker", EIGHTHS], ["conga", "..h...hl..h...hl"], ["tambourine", OFFBEAT]],
+		bass: ["1...5...1...5.a.", "1..11...5..5..a.", "1.....1.5...8..."], stab: ["....x.......x...", "..x...x...x...x.", "x.....x.....x..."],
+		chords: { minor: ["1 7 6 5!", "1 1 6 7", "1 1 7 7 6 6 5! 5!", "6 7 1 1", "1 4 6 5!"], dorian: ["1 7 4 1", "1 1 4 4", "1 3 7 4"] }, isPlain: true,
+		kinds: ["lick", "talk", "lick"], basses: ["pick", "rubber"], keys: ["strat", "acoustic"], leads: ["strat"], arps: ["strat"], pads: ["leslie"],
+		mix: { all: 1.1, drums: 0.9, chords: 1.6, lead: 1.2, room: 1.3 },
+	},
+	{
+		name: "ballad", moods: ["lobby", "phone", "fake"], bar: 12, beat: 3, tempo: [66, 82], swing: 0, modes: ["minor", "major"], isQuiet: true, isRock: true, grip: "open",
+		grooves: [
+			{ thud: "x.....x....x", rim: "...x.....x..", hat: "x.xx.xx.xx.x" },
+			{ thud: "x.....x.....", brush: "...x.....x..", ride: "x..x..x..x.." },
+		],
+		extras: [["shaker", "xooxooxooxoo"], ["triangle", "x..........."], ["tambourine", "...x.....x.."]],
+		bass: ["1.....1.....", "1.....5..a..", "1.........5."], stab: ["x...........", "x.....x....."],
+		chords: { minor: ["1 6 7 1", "1 7 6 7", "4 7 1 1", "1 6 4 5!", "1 1 6 7 1 7 4 5!"], major: ["1 5 6 4", "1 3 4 5", "6 4 1 5", "1 1 4 5"] }, isPlain: true, hand: 1.3,
+		kinds: ["lick", "song", "wail"], basses: ["upright", "pick"], keys: ["acoustic", "twelve", "strat"], leads: ["howl", "strat"], arps: ["twelve", "strat"], pads: ["leslie", "mellotron", "strings"],
+		mix: { all: 1.7, drums: 0.7, chords: 1.3, room: 2, echo: 1.5 },
+	},
+	{
+		name: "arena", moods: ["draw", "end"], bar: 16, beat: 4, tempo: [122, 140], swing: 0, modes: ["mixolydian", "dorian"], isRock: true, grip: "power",
+		grooves: [
+			{ punch: FOUR, gate: BACKBEAT, hat: EIGHTHS },
+			{ punch: "x.x...x.x.x.....", fat: BACKBEAT, open: "x...x...x...x..." },
+			{ punch: "x.....x...x.....", gate: BACKBEAT, bigtom: "x..h..x..l..h.l.", cowbell: FOUR },
+		],
+		extras: [["cowbell", FOUR], ["tambourine", OFFBEAT], ["clap", BACKBEAT]],
+		bass: ["1.1.1.1.1.1.1.1.", "1.1.1.1.1.1.5.7.", "1..1..1.1.1...8."], stab: ["x.oox.ox..x.oox.", "x.....x.x.......", "x..x..x.ooxoooxo", "xoxoxoxoxoxoxoxo"],
+		chords: { mixolydian: ["1 1 1 1", "1 1 7 4", "1 1 4 7", "1/7 4 1/7 4"], dorian: ["1 1 1 1", "1 3 4 1", "1 1 3 4", "1/3 4 1/7 4"] }, isPlain: true,
+		kinds: ["riff", "hook", "riff"], basses: ["pick"], keys: ["crunch"], leads: ["howl", "crunch"], arps: ["strat", "pulse"], pads: ["leslie", "brass"],
+		mix: { drums: 0.75, chords: 2.2 },
+	},
+	{
+		name: "prog", moods: ["fake", "phone", "draw"], bar: 14, beat: 4, tempo: [108, 134], swing: 0, modes: ["lydian", "mixolydian", "dorian"], isRock: true, grip: "power", isPedal: true,
+		grooves: [
+			{ punch: "x.....x...x...", fat: "....x.......x.", ride: "x.x.x.x.x.x.x." },
+			{ punch: "x...x.....x...", crack: "..x.....x...xo", bigtom: "......h.h...l.", hat: "x.x.x.x.x.x.x." },
+		],
+		extras: [["tambourine", "....x.......x."], ["triangle", "x............."], ["bigtom", "..........h.ll"]],
+		bass: ["1.1.1.1.1.1.1.", "1...1.5...8...", "1.....1...5.a."], stab: ["x.....x...x...", "x...x.....x.x."],
+		chords: { lydian: ["1 2 1 2", "1 2 7 3", "1 1 2 6"], mixolydian: ["1 7 4 1", "1 4 7 1", "1 7 4 5"], dorian: ["1 4 7 1", "1 2 4 1", "1 7 4 1"] }, isPlain: true,
+		kinds: ["dance", "falling", "song"], basses: ["pick"], keys: ["leslie", "crunch"], leads: ["moog", "howl", "flute"], arps: ["twelve", "piano"], pads: ["mellotron", "choir"],
+		mix: { drums: 0.8, chords: 1.9, lead: 1.3, room: 1.6 },
+	},
+	{
+		name: "gated", moods: ["lobby", "fake", "end"], bar: 16, beat: 4, tempo: [92, 118], swing: 0, modes: ["minor", "dorian"], isRock: true, grip: "power",
+		grooves: [
+			{ punch: "x.......x.......", gate: BACKBEAT, bigtom: "..........h.h.l.", hat8: SHAKE },
+			{ punch: "x..x....x.......", gate: BACKBEAT, hat: EIGHTHS, conga: "...h..h....h..l." },
+			{ kick8: "x.....x...x.....", rim: BACKBEAT, bigtom: "x..............l", shaker: EIGHTHS },
+		],
+		extras: [["bigtom", "..............hl"], ["shaker", RUN], ["clap", BACKBEAT]],
+		bass: ["1.1.1.1.1.1.1.1.", "1..1..1.......8.", "1.......1.1.5..."], stab: ["x..x..x.........", "x.....x...x.....", "x..............."],
+		chords: { minor: ["1 6 7 1", "1 1 6 7", "1 7 6 6", "6 7 1 5"], dorian: ["1 1 4 4", "1 7 1 4", "1 3 4 1"] }, isPlain: true, hand: 0.6,
+		kinds: ["hook", "song", "morse"], basses: ["pick", "saw"], keys: ["crunch", "brass", "piano"], leads: ["moog", "howl", "choir"], arps: ["pulse", "epiano"], pads: ["choir", "strings", "mellotron"], isPedal: true,
+		mix: { drums: 0.7, chords: 2, lead: 1.2, room: 2, echo: 1.4 },
+	},
+	{
+		name: "strum", moods: ["lobby", "phone", "fake"], bar: 16, beat: 4, tempo: [80, 98], swing: 0.12, modes: ["major", "dorian", "minor"], isQuiet: true, isRock: true, grip: "open",
+		grooves: [
+			{ thud: "x.....x.x.......", brush: BACKBEAT, shaker: SHAKE },
+			{ thud: "x..x....x..x....", rim: BACKBEAT, hat: EIGHTHS },
+			{ thud: "x.......x.......", tambourine: BACKBEAT },
+		],
+		extras: [["tambourine", BACKBEAT], ["shaker", RUN], ["triangle", "x..............."]],
+		bass: ["1.......5.......", "1.....1.1.....a.", "1.....5.8.....5."], stab: ["x...x.xx..x.x.xx", "x..x..x.x.x.x.x.", "x...x...x..xx.x."],
+		chords: { major: ["1 5 6 4", "6 1 5 2", "1 4 1 5", "1 3 6 4", "1 2 4 1"], minor: ["1 3 7 4", "1 6 3 7", "1 7 6 7"], dorian: ["1 3 7 4", "1 4 1 4", "1 7 4 1"] }, isPlain: true, hand: 1.2,
+		kinds: ["song", "lick", "talk"], basses: ["upright", "pick"], keys: ["acoustic", "twelve"], leads: ["strat", "mellotron", "flute"], arps: ["twelve", "strat"], pads: ["mellotron", "strings"],
+		mix: { all: 1.3, drums: 0.7, chords: 1.5, lead: 1.1, room: 1.5 },
+	},
+	{
+		name: "roadhouse", moods: ["lobby", "draw", "end"], bar: 16, beat: 4, tempo: [152, 172], swing: 0.1, modes: ["major"], isRock: true, grip: "open",
+		grooves: [
+			{ punch: "x.......x.......", fat: BACKBEAT, hat: EIGHTHS },
+			{ punch: "x...x...x...x...", crack: "x.oxx.oxx.oxx.ox" },
+			{ punch: "x.....x.x.......", fat: BACKBEAT, tambourine: EIGHTHS },
+		],
+		extras: [["tambourine", BACKBEAT], ["clap", BACKBEAT], ["shaker", RUN]],
+		bass: ["1...3...5...3...", "1...5...1...5.a.", "1.1.1.1.5.5.5.a."], stab: ["....x.......x...", "x.....x...x.x...", "..x...x...x...x."],
+		chords: { major: ["1 1 1 1 4 4 5 5", "1 4 5 4", "1 1 4 5", "1 5 4 1", "4 1 5 1"] }, isPlain: true,
+		kinds: ["hook", "fanfare", "lick"], basses: ["pick", "upright"], keys: ["strat", "acoustic", "crunch"], leads: ["leslie", "strat", "accordion"], arps: ["strat"], pads: ["leslie"],
+		mix: { drums: 0.75, chords: 1.8 },
 	},
 ];

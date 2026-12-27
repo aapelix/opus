@@ -39,6 +39,9 @@ export const DRUMS: Record<Drum, Hit> = {
 	ride: { long: 0.5, loud: 0.13, side: 0.3, wave: (t, _, h) => (h * 0.25 + square(3140 * t) * 0.1 + square(4270 * t) * 0.1) * (0.6 * exp(-t * 60) + 0.4 * exp(-t * 8)) },
 	hat8: { long: 0.04, loud: 0.12, side: 0.2, wave: (t, n) => Math.sign(n) * exp(-t * 90) },
 	crash: { long: 1.4, loud: 0.24, side: -0.2, wave: (t, _, h) => h * 0.5 * exp(-t * 3.4) },
+	// Two for rock: a snare in a hall, and a tom whose echo is cut short.
+	fat: { long: 0.42, loud: 0.36, wave: (t, n, h) => Math.tanh((n * 0.6 + h * 0.2) * exp(-t * 20) + n * 0.22 * exp(-t * 8) + 1.3 * tone(182 * t + 0.7 * (1 - exp(-t * 50))) * exp(-t * 20)) },
+	bigtom: { long: 0.5, loud: 0.42, key: 58, wave: (t, n) => Math.tanh(1.7 * tone(104 * t + 2.8 * (1 - exp(-t * 18))) * exp(-t * 7) + n * 0.3 * exp(-t * 90)) + n * 0.16 * (t < 0.3 ? 1 : exp(-(t - 0.3) * 60)) },
 	tom: { long: 0.35, loud: 0.45, key: 58, wave: (t, n) => tone(116 * t + 2.5 * (1 - exp(-t * 20))) * exp(-t * 11) + n * 0.15 * exp(-t * 120) },
 	conga: { long: 0.24, loud: 0.3, key: 60, side: -0.35, wave: (t, n) => tone(262 * t + 0.9 * (1 - exp(-t * 70))) * exp(-t * 19) + n * 0.2 * exp(-t * 220) },
 	agogo: { long: 0.25, loud: 0.13, key: 72, side: 0.35, wave: (t) => (tone(523.25 * t) + 0.5 * tone(1420 * t) + 0.3 * tone(2210 * t)) * exp(-t * 17) },
@@ -71,6 +74,15 @@ export interface Voice {
 	bend?: [number, number, number];
 	/** pluck is how bright a plucked string is, from 0 to 1. */
 	pluck?: number;
+	/** pick is where the string is picked, as a part of its length. That takes some of the overtones away. */
+	pick?: number;
+	/** drive is how much the amplifier distorts. */
+	drive?: number;
+	/** isWide has two players, one on each side. */
+	isWide?: boolean;
+	/** isBent bends the string up to a note that has a grace, and isTwin has another string an octave up beside each. */
+	isBent?: boolean;
+	isTwin?: boolean;
 	/** slide is from how many cents above the key it comes. */
 	slide?: number;
 	/** strum is how many seconds there are between the notes of a chord. */
@@ -89,6 +101,8 @@ export const VOICES: Record<Instrument, Voice> = {
 	reese: { loud: 1, waves: [["sawtooth", 0.993, 0.5], ["sawtooth", 1.007, 0.5], ["sine", 1, 0.5]], fall: 0.3, isHeld: true, cut: [700, 420] },
 	rubber: { loud: 2.2, waves: [["sine", 1, 1]], fall: 0.45, bend: [1, 2, 0.12] },
 
+	pick: { loud: 1, waves: [["sine", 1, 0.5]], fall: 0.14, isHeld: true, cut: [2800, 1100], ring: 1, pluck: 0.9, pick: 0.12, drive: 1.6 },
+
 	stabs: { loud: 1, waves: [["sawtooth", 1, 0.5], ["sawtooth", 1.006, 0.5]], fall: 0.2, isHeld: true, cut: [3200, 700] },
 	epiano: { loud: 0.75, waves: [["sine", 1, 1]], fall: 0.9, bend: [1, 1.6, 0.25], strum: 0.004 },
 	organ: { loud: 0.6, waves: [["sine", 1, 0.7], ["sine", 2, 0.5], ["sine", 3, 0.3], ["sine", 4, 0.15]], fall: 0.05, isHeld: true, shiver: 5 },
@@ -100,6 +114,12 @@ export const VOICES: Record<Instrument, Voice> = {
 	strings: { loud: 1.2, waves: [["sawtooth", 0.995, 0.5], ["sawtooth", 1.005, 0.5]], rise: 0.16, fall: 0.4, isHeld: true, cut: [900, 1900], shiver: 4 },
 	choir: { loud: 1, waves: [["triangle", 0.994, 0.5], ["triangle", 1.006, 0.5], ["sine", 2, 0.2]], rise: 0.09, fall: 0.3, isHeld: true, shiver: 6 },
 	pizz: { loud: 3.2, waves: [["triangle", 1, 0.25]], fall: 0.24, pluck: 0.3 },
+
+	crunch: { loud: 0.62, waves: [], fall: 0.16, isHeld: true, cut: [5200, 4400], ring: 1.8, pluck: 1, pick: 0.08, drive: 6, strum: 0.009, isWide: true },
+	acoustic: { loud: 0.85, waves: [], fall: 1.1, pluck: 0.8, pick: 0.17, strum: 0.014 },
+	twelve: { loud: 0.62, waves: [], fall: 1.5, pluck: 0.85, pick: 0.14, strum: 0.016, isTwin: true },
+	leslie: { loud: 0.75, waves: [["sine", 0.5, 0.35], ["sine", 1, 0.6], ["sine", 1.5, 0.35], ["sine", 2, 0.3], ["sine", 4, 0.12]], fall: 0.06, isHeld: true, cut: [3400], ring: 0.7, drive: 1.5, shiver: 13 },
+	mellotron: { loud: 1.05, waves: [["triangle", 0.996, 0.6], ["sawtooth", 1.005, 0.25], ["triangle", 2.003, 0.15]], rise: 0.07, fall: 0.3, isHeld: true, cut: [1500, 2200], ring: 0.7, shiver: 11, breath: 0.05 },
 
 	marimba: { loud: 1, waves: [["sine", 1, 1], ["sine", 4, 0.3], ["triangle", 2, 0.15]], fall: 0.42 },
 	pulse: { loud: 1, waves: [["square", 1, 0.45], ["square", 1.005, 0.3]], fall: 0.2, isHeld: true, cut: [4200, 1900], shiver: 5 },
@@ -116,6 +136,9 @@ export const VOICES: Record<Instrument, Voice> = {
 	flute: { loud: 0.72, waves: [["sine", 1, 0.9], ["triangle", 1.002, 0.25], ["sine", 2, 0.1]], rise: 0.045, fall: 0.12, isHeld: true, shiver: 8, breath: 0.25 },
 	musicbox: { loud: 0.8, waves: [["sine", 2, 0.9], ["sine", 6.2, 0.18]], fall: 0.8, bend: [5, 0.5, 0.06] },
 	melodica: { loud: 1, waves: [["square", 1, 0.4], ["sawtooth", 1.004, 0.4]], rise: 0.03, fall: 0.07, isHeld: true, cut: [2100], shiver: 6, breath: 0.08 },
+	strat: { loud: 0.95, waves: [], fall: 0.9, cut: [5200, 2900], ring: 1, pluck: 0.9, pick: 0.21, drive: 0.9, shiver: 9, strum: 0.01, isBent: true },
+	howl: { loud: 0.62, waves: [], fall: 0.22, isHeld: true, cut: [2700, 3500, 2500], ring: 1.6, pluck: 1, pick: 0.1, drive: 9, shiver: 22, isBent: true },
+	moog: { loud: 0.95, waves: [["sawtooth", 1, 0.6], ["square", 0.998, 0.3]], rise: 0.01, fall: 0.16, isHeld: true, cut: [700, 3600, 1700], ring: 5, shiver: 12, slide: -200 },
 	glass: { loud: 2.4, waves: [["triangle", 1, 0.8], ["square", 2, 0.08]], fall: 0.16 },
 };
 
@@ -132,19 +155,27 @@ export function drumOf(audio: BaseAudioContext, drum: Drum): AudioBuffer {
 	return buffer;
 }
 
-/** stringOf plucks a string: noise that goes round and round, and gets softer each time. It gives its true frequency too. */
-export function stringOf(audio: BaseAudioContext, frequency: number, bright: number): { buffer: AudioBuffer; frequency: number } {
+/** stringOf plucks a string at a place: noise that goes round and round, and gets softer each time. It gives its true frequency too. */
+export function stringOf(audio: BaseAudioContext, frequency: number, bright: number, place = 0): { buffer: AudioBuffer; frequency: number } {
 	const { sampleRate } = audio;
 	const round = Math.round(sampleRate / frequency - 0.5);
-	const buffer = audio.createBuffer(1, sampleRate * 1.5, sampleRate);
+	const buffer = audio.createBuffer(1, sampleRate * 2.5, sampleRate);
 	const all = buffer.getChannelData(0);
 	let soft = 0;
-	for (let i = 0; i < round; i++) all[i] = soft += (Math.random() * 2 - 1 - soft) * (0.1 + 0.9 * bright);
+	const back = Math.round(place * round);
+	// A pick pulls the string to a corner, which has more of the key in it than noise does.
+	const wave = (i: number) => (back ? 1.6 * (1 - (2 * i) / round) + 0.35 * (Math.random() * 2 - 1) : Math.random() * 2 - 1);
+	for (let i = 0; i < round; i++) all[i] = soft += (wave(i) - soft) * (0.1 + 0.9 * bright);
+	const first = all.slice(0, round);
+	if (back) for (let i = 0; i < round; i++) all[i] = 0.7 * (first[i] - first[(i - back + round) % round]);
 	// A high string goes round more often, so it keeps more each time.
 	const keep = 0.001 ** (round / (sampleRate * 2.6));
 	for (let i = round; i < all.length; i++) all[i] = keep * 0.5 * (all[i - round] + all[Math.max(0, i - round - 1)]);
 	return { buffer, frequency: sampleRate / (round + 0.5) };
 }
+
+/** ampOf is the curve of an amplifier, for a sound three times as loud as fits it. The more it drives, the longer a note stays as loud. */
+export const ampOf = (drive: number) => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(3 * drive * (i / 1024 - 1)) / Math.tanh(drive));
 
 /** roomOf is the echo of a small room, a little different on each side. */
 export function roomOf(audio: BaseAudioContext): AudioBuffer {

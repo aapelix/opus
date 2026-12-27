@@ -21,6 +21,10 @@ interface Way {
 	isWhole?: boolean;
 	/** drift is how many rungs higher or lower each bar starts than the one before. */
 	drift?: number[];
+	/** waits is the part of each bar that goes by before the melody comes in. */
+	waits?: number;
+	/** graced is how many of the longer notes have a grace, if not the usual part. */
+	graced?: number;
 	/** isShared lets two instruments take turns. */
 	isShared?: boolean;
 }
@@ -35,6 +39,9 @@ const WAYS: Record<Kind, Way> = {
 	fanfare: { moves: [-2, -1, 0, 1, 1, 2], dense: 0.42, loose: 0.2, most: 7, low: 62, orders: TOLD, isChordy: true },
 	talk: { moves: [-2, -1, -1, 1, 1, 2, 3], dense: 0.5, loose: 0.45, most: 4, low: 64, orders: ["abacabad", "abcdabce"], isShared: true },
 	falling: { moves: [-1, 1, -2, 2, 1], dense: 0.5, loose: 0.3, most: 5, low: 66, orders: ["aaabaaac", "aaaabbbc"], isWhole: true, drift: [0, -1, -2, -3] },
+	// Two for a guitar: short answers, and long bent notes high up.
+	lick: { moves: [-2, -1, -1, 1, 1, 2, -3], dense: 0.72, loose: 0.75, most: 5, low: 62, orders: ["abacabad", "abcbabcd"], waits: 0.35, graced: 0.4 },
+	wail: { moves: [-2, -1, -1, 0, 1, 1, 2, 3], dense: 0.45, loose: 0.5, most: 9, low: 69, orders: ["abacabcd", "aabcaabd"], graced: 0.55 },
 	morse: { moves: [0, 0, 0, 0, 0, 1, -1, 2], dense: 0.7, loose: 0.6, most: 2, low: 65, orders: ["aabaaabc", "abababac"] },
 };
 
@@ -58,13 +65,13 @@ export interface Scale {
 }
 
 /** rowOf makes up a rhythm for a bar, with most of the notes on the beat. */
-function rowOf({ bar, beat }: Style, dense: number, loose: number, random: Random): string {
+function rowOf({ bar, beat }: Style, dense: number, loose: number, from: number, random: Random): string {
 	const chance = (i: number) => {
 		if (i % beat === 0) return 0.35 + 0.6 * dense;
 		return i % beat === Math.ceil(beat / 2) ? dense : dense * loose;
 	};
 	const row = Array.from({ length: bar }, (_, i) => (random() < chance(i) ? "x" : ".")).join("");
-	return row.replaceAll(".", "").length > 1 ? row : `x${".".repeat(beat - 1)}x${".".repeat(bar - beat - 1)}`;
+	return row.slice(from).replaceAll(".", "").length > 1 ? ".".repeat(from) + row.slice(from) : `x${".".repeat(beat - 1)}x${".".repeat(bar - beat - 1)}`;
 }
 
 /** FIVE are the steps of a scale that sound good in any order, by whether its third is low. */
@@ -95,7 +102,7 @@ export function melody(style: Style, kind: Kind, scale: Scale, chordAt: (step: n
 	for (const name of order) {
 		if (motifs.has(name)) continue;
 		motifs.set(name, {
-			row: rowOf(style, dense ?? way.dense * busy, way.loose, random),
+			row: rowOf(style, dense ?? way.dense * busy, way.loose, Math.floor((way.waits ?? 0) * bar), random),
 			moves: Array.from({ length: bar }, () => pick(way.moves, random)),
 			from: middle + pick([-2, -1, 0, 0, 1, 2], random),
 		});
@@ -115,7 +122,7 @@ export function melody(style: Style, kind: Kind, scale: Scale, chordAt: (step: n
 			if (at < 0) at = -at;
 			if (at >= ladder.length) at = 2 * (ladder.length - 1) - at;
 			if (way.isChordy || i % (2 * beat) === 0 || gap + i >= bar) at = settle(at, chord);
-			const isGraced = hand >= 1 && gap >= beat && ladder[at] - ladder[at - 1] <= 2 && random() < GRACE;
+			const isGraced = hand >= 1 && gap >= beat && ladder[at] - ladder[at - 1] <= 2 && random() < (way.graced ?? GRACE);
 			return { grace: isGraced ? ladder[at - 1] : undefined, key: ladder[at], under: ladder[settle(Math.max(0, at - 2), chord)], long: Math.min(way.most, gap), by: way.isShared && n % 2 ? 1 : 0 };
 		});
 	});

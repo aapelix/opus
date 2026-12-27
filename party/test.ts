@@ -4,6 +4,7 @@ import { idea } from "./src/ideas.ts";
 import { pagesOf, TEXT_MAX, type Asked, type DrawView, type Mode, type PhoneView, type FakeView, type Told, type View } from "./src/protocol.ts";
 import { isMode, Room, tidy, type Kept } from "./src/room.ts";
 import { hit, isStill, move, newBall } from "./web/ball.ts";
+import { crossed } from "./web/cross.ts";
 import { DRUMS, VOICES } from "./web/instruments.ts";
 import { MODES, STYLES } from "./web/styles.ts";
 import { formOf } from "./web/form.ts";
@@ -471,6 +472,30 @@ test("a band strays a little from the beat, and a machine does not", () => {
 	}
 });
 
+test("a rock band plays with every other band now and then", () => {
+	for (const style of STYLES) {
+		const mixed = Array.from({ length: 60 }, (_, i) => crossed(style, seeded(i * 97 + 1))).filter((other) => other !== style);
+		// No other quiet style is in the time of the ballad.
+		if (style.name === "ballad") assert.equal(mixed.length, 0);
+		else assert.ok(mixed.length > 10 && mixed.length < 40, `${style.name} ${mixed.length}`);
+		for (const { name, bar, beat, grooves } of mixed) {
+			const [own, guest] = name.split(" + ").map((name) => STYLES.find((other) => other.name === name)!);
+			assert.ok(!own.isRock === !!guest.isRock && !own.isQuiet === !guest.isQuiet, name);
+			assert.deepEqual([bar, beat], [own.bar, own.beat]);
+			for (const row of grooves.flatMap((groove) => Object.values(groove))) assert.equal(row.length % bar, 0, name);
+		}
+	}
+});
+
+test("a guitar holds a chord low, damps some, and bends a string to a note", () => {
+	const style = STYLES.find(({ name }) => name === "arena")!;
+	const notes = Array.from({ length: 20 }, (_, i) => compose(style, seeded(i + 1))).flatMap(({ steps }) => steps.flat());
+	const chords = notes.filter(({ part, sound }) => part === "stab" && sound === "crunch");
+	assert.ok(chords.some(({ long }) => long < 1) && chords.some(({ long }) => long > 2));
+	for (const { keys: [root, fifth] } of chords) assert.ok(root < 60 && [6, 7].includes(fifth - root));
+	assert.ok(notes.some(({ sound, grace }) => sound === "howl" && grace));
+});
+
 test("no two tunes of a style have the same order", () => {
 	for (const isQuiet of [false, true]) {
 		const forms = Array.from({ length: 50 }, (_, i) => formOf({ isQuiet }, 34, seeded(i + 1)).map(({ bars, parts }) => bars + parts.join()).join(" "));
@@ -484,7 +509,7 @@ test("the rows of a style are whole bars, and each mood has many styles", () => 
 			assert.match(row, /^[xohl.]+$/, name);
 			assert.ok(row.length === bar || row.length === 2 * bar, `${name} ${row}`);
 		}
-		for (const row of [...bass, ...stab]) assert.ok(/^[x.a13578]+$/.test(row) && row.length === bar, `${name} ${row}`);
+		for (const row of [...bass, ...stab]) assert.ok(/^[xo.a13578]+$/.test(row) && row.length === bar, `${name} ${row}`);
 	}
 	for (const mood of ["lobby", "draw", "phone", "fake", "end"] as const) assert.ok(STYLES.filter(({ moods }) => moods.includes(mood)).length >= 8, mood);
 });

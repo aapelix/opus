@@ -65,6 +65,7 @@ export function formOf({ isQuiet, isClub }: Pick<Style, "isQuiet" | "isClub">, l
 		() => [{ bars: 4, song: 0, groove: 0, parts: ["lead", "pad"], isOut: true }],
 		() => [{ bars: 2, song: 1, groove: 0, parts: isClub ? ["arp", "pad", "rise"] : ["arp"], isRising: isClub, isOut: true }],
 		() => [{ bars: 4, song: 0, groove: 1, parts: ["drums", "stab", "bass"] }],
+		() => [{ bars: 2, song: 0, groove: 0, parts: ["stab"], isOut: true }, { bars: 2, song: 0, groove: 0, parts: ["stab", "drums"] }],
 	];
 
 	const form = one(intros)();
