@@ -586,8 +586,13 @@ function draw(moved = false): void {
 	const end = over ? ending() : undefined;
 	// A key that is pressed is drawn again, and keeps the focus.
 	const at = box.contains(document.activeElement) ? $$("button", box).indexOf(document.activeElement as HTMLElement) : -1;
-	const top = [make("p", { className: "note" }, date), over ? undefined : alive(), make("h2", { tabIndex: -1 }, game.title), make("p", {}, game.help)];
-	box.replaceChildren(...[...top, ...body, end].filter((k) => k !== undefined));
+	const on = make("p", { className: "note" }, date);
+	const title = make("h2", { tabIndex: -1 }, game.title);
+	const run = over ? undefined : alive();
+	const help = make("p", {}, game.help);
+	// The help is below the keys, so that they and the word fit a phone together.
+	const all = game.way !== "rounds" ? [make("div", { className: "name" }, title, on), ...body, ...(over ? [] : [help, run])] : [on, run, title, help, ...body];
+	box.replaceChildren(...[...all, end].filter((k) => k !== undefined));
 	if (moved && end) end.focus();
 	else if (moved && game.way === "rounds") (box.querySelector<HTMLElement>("#answer") ?? box.querySelector<HTMLElement>(".open"))!.focus();
 	else if (at >= 0) $$("button", box)[at]?.focus();

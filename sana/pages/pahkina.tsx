@@ -5,6 +5,15 @@ import type { Styles } from "./style.ts";
 const STYLES: Styles = {
 	".nut": { "--right": "#15803d", "--near": "#facc15", maxWidth: "36rem" },
 	".nut h2": { marginTop: 0 },
+	// The board takes the height that the keys and the rest leave.
+	".nut:has(.board)": {
+		"--key": "clamp(2.75rem, 7.5svh, 3.25rem)",
+		"--cell": "clamp(1.75rem, (100svh - 15rem - 3 * var(--key)) / 6, 3.25rem)",
+	},
+	".page:has(.board, .comb)": { paddingTop: "0.5rem" },
+	".page .nut:has(.board, .comb) h1": { marginBottom: "0.25rem" },
+	".nut .name": { display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "0 0.75rem" },
+	".nut .name > *": { margin: 0 },
 	".nut .round": {
 		marginTop: "1.5rem",
 		paddingTop: "1.5rem",
@@ -46,10 +55,10 @@ const STYLES: Styles = {
 		fontSize: "var(--text-lg)",
 	},
 	".nut .letters .tile": { paddingInline: 0, fontWeight: 700, textTransform: "uppercase" },
-	".page .board": { display: "grid", gap: "0.375rem", marginBlock: "1.5rem 0", padding: 0, listStyle: "none" },
+	".page .board": { display: "grid", gap: "0.375rem", marginBlock: "0.75rem 0", padding: 0, listStyle: "none" },
 	".page .board li": {
 		display: "grid",
-		gridTemplateColumns: "repeat(var(--n), minmax(0, 3.25rem))",
+		gridTemplateColumns: "repeat(var(--n), minmax(0, var(--cell)))",
 		justifyContent: "center",
 		gap: "0.375rem",
 		margin: 0,
@@ -61,7 +70,7 @@ const STYLES: Styles = {
 		aspectRatio: 1,
 		border: "2px solid var(--line)",
 		borderRadius: "calc(var(--r) / 2)",
-		fontSize: "var(--text-2xl)",
+		fontSize: "min(var(--text-2xl), 0.6 * var(--cell))",
 		fontWeight: 700,
 		lineHeight: 1,
 		textTransform: "uppercase",
@@ -75,14 +84,14 @@ const STYLES: Styles = {
 	},
 	".page .nut .near": { border: "2px dashed #111", background: "var(--near)", color: "#111" },
 	".page .nut .no": { borderColor: "transparent", background: "var(--tint)", color: "var(--muted)" },
-	".nut .board + .say": { textAlign: "center" },
+	".nut .board + .say": { marginBlock: "0.25rem", textAlign: "center" },
 	".keys": { display: "grid", gap: "0.375rem" },
 	".keys div": { display: "flex", justifyContent: "center", gap: "0.25rem" },
 	".page .keys button": {
 		flex: "1 1 0",
 		maxWidth: "2.75rem",
 		minWidth: 0,
-		height: "3.25rem",
+		height: "var(--key)",
 		padding: 0,
 		borderRadius: "calc(var(--r) / 2)",
 		fontWeight: 700,
@@ -90,8 +99,12 @@ const STYLES: Styles = {
 		touchAction: "manipulation",
 	},
 	".page .keys .wide": { flexGrow: 1.6, maxWidth: "4.5rem" },
+	"@media (max-width: 40rem)": {
+		".keys": { marginInline: "-1.125rem" },
+		".keys div": { gap: "0.1875rem" },
+	},
 	".nut .typed": {
-		marginTop: "1.5rem",
+		marginTop: "0.75rem",
 		fontSize: "clamp(1.5rem, 8vw, 2.25rem)",
 		fontWeight: 700,
 		lineHeight: 1.2,
@@ -103,10 +116,10 @@ const STYLES: Styles = {
 	// Rows of two, three and two letters, the middle one in the middle.
 	".comb": {
 		display: "grid",
-		gridTemplateColumns: "repeat(6, 2.25rem)",
+		gridTemplateColumns: "repeat(6, clamp(1.75rem, 5.5svh, 2.25rem))",
 		justifyContent: "center",
 		gap: "0.375rem",
-		marginBlock: "1rem",
+		marginBlock: "0.75rem",
 	},
 	".page .comb button": {
 		gridColumn: "span 2",
