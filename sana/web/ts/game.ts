@@ -8,6 +8,7 @@ import type { Moves, Today } from "../../../cloudflare/site/api.ts";
 import type { Issue } from "../../../engine/src/spell.ts";
 import type { Sent as Game, SentRound as Round } from "../../src/game/game.ts";
 import { $$, button, el, isAbort, look, make, recall, send as post, store, within, type Kid, type Props } from "./dom.ts";
+import { event } from "./event.ts";
 
 type Seen = "right" | "near" | "no";
 
@@ -138,6 +139,9 @@ function move(m: string): void {
 	keep();
 	if (signed) send();
 	count();
+	const about = { game: "pahkina", way: game.way };
+	if (moves.length === 1) event("game started", about);
+	if (done()) event("game finished", { ...about, score: result()[0] });
 }
 
 function say(text: string, aloud = text): void {

@@ -1,29 +1,30 @@
-/** Counts visitors with PostHog. It gets only the view of a page, as its own script would send it, which is over 100 KB. */
+/** Tells of the pages of the dictionary, of searches that find nothing, and of how Plus is bought. */
 
 import { onceShown } from "./dom.ts";
+import { event } from "./event.ts";
+import { watch } from "./watch.ts";
 
-const BOT = /bot|crawl|spider|headless|lighthouse/i;
+const BOUGHT = "?tilattu"; // as in cloudflare/site/billing.ts
 
-function track(): void {
-	const { hostname, host, href, pathname } = location;
-	const { userAgent, webdriver } = navigator;
-	if (hostname === "localhost" || webdriver || BOT.test(userAgent)) return;
-	const properties = {
-		// PostHog tells visitors of a day apart by these and the IP address, so that nothing is kept in the browser.
-		distinct_id: "$posthog_cookieless",
-		$cookieless_mode: true,
-		$raw_user_agent: userAgent,
-		$host: host,
-		$timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-		$process_person_profile: false,
-		$current_url: href,
-		$pathname: pathname,
-		$referrer: document.referrer || "$direct",
-		$referring_domain: document.referrer ? new URL(document.referrer).host : "$direct",
-		title: document.title,
-	};
-	const batch = [{ event: "$pageview", properties }];
-	navigator.sendBeacon("https://j.aapelix.dev/e/", JSON.stringify({ api_key: "phc_Cgm8mfeQJYpXGgQk8VqJQZnFBaHXoCUr9EsyXwmqBKDz", batch }));
+/** missed tells of a search without results, as engine/src/pages.ts shows it. */
+function missed(): void {
+	const results = document.querySelector('[aria-labelledby="results-title"]');
+	if (!results || results.querySelector('[aria-label="Hakutulokset"], .parts')) return;
+	const query = results.querySelector("h1")!.textContent.slice(0, 100);
+	event("search failed", { query, guesses: results.querySelectorAll('[aria-label="Ehdotukset"] > li').length });
 }
 
-onceShown(track);
+function buying(): void {
+	const form = document.querySelector<HTMLFormElement>('form[action="/tili/tilaa"]');
+	form?.addEventListener("submit", (e) => event("checkout started", { period: (e.submitter as HTMLButtonElement | null)?.value === "v" ? "year" : "month" }));
+	if (location.pathname !== "/tili" || location.search !== BOUGHT) return;
+	event("plus bought");
+	// A reload is not another purchase.
+	history.replaceState(null, "", "/tili");
+}
+
+onceShown(() => {
+	watch();
+	missed();
+	buying();
+});

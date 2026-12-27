@@ -49,7 +49,7 @@ export function Home({ own, code, isBusy, problem, onOwn, onOpen, onJoin, volume
 					</>
 				)}
 			</section>
-			<p class="foot"><a href="https://s.aapelix.dev">aaropus-sanakirja</a></p>
+			<p class="foot"><a href="https://s.aapelix.dev">aaropus-sanakirja</a> · <a href="https://s.aapelix.dev/tietosuoja">Tietosuoja</a></p>
 		</main>
 	);
 }

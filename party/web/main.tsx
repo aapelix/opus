@@ -17,6 +17,7 @@ import { Otter } from "./otter.tsx";
 import { Button, Icon } from "./parts.tsx";
 import { Phone } from "./phone.tsx";
 import { hear, heard, setMood, sound } from "./sound.ts";
+import { played } from "./track.ts";
 
 const OWN = "kekkerit-oma";
 /** FANFARE is how many seconds the end is without music, for the sounds of the podium. */
@@ -49,6 +50,7 @@ on("view", ({ view }) => {
 	const next = { view, ends: performance.now() + view.left };
 	const before = shown;
 	shown = view;
+	played(before, view, state.me);
 	if (held) return void (held = next);
 	if (sceneOf(before) === sceneOf(view)) {
 		set(next);

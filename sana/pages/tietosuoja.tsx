@@ -86,7 +86,9 @@ export const tietosuoja: Page = {
 					</div>
 					<div>
 						<dt>Kävijätilastot</dt>
-						<dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog kerää tietoja sivujen katseluista eikä tallenna selaimeesi mitään. Kävijät se laskee tunnisteella, joka muodostetaan IP-osoitteesta ja selaimen tiedoista ja vaihtuu joka päivä, joten saman päivän käynnit yhdistetään toisiinsa mutta eri päivien eivät. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd>
+						<dd>Sivusto käyttää PostHog-analytiikkaa nähdäkseen, mitä sivuja käytetään ja miten sivustoa voisi parantaa. PostHog ei tallenna selaimeesi mitään. Se saa tiedon katsomistasi sivuista osoitteineen, joten myös hakusanasi ja katsomasi sanat, sekä siitä, miltä sivulta tulit, kauanko sivu oli auki ja miten nopeasti se toimi, ja selaimesi tiedot. Lisäksi se saa tiedon hauista, jotka eivät löydä mitään, käännöksen kielestä ja onnistumisesta, pähkinän pelaamisesta ja tuloksesta, sanan tallentamisesta, Plussan tilaamisesta ja sivun virheistä.</dd>
+						<dd>Kekkereistä (p.aapelix.dev) PostHog saa samat tiedot sivusta sekä sen, mitä peliä pelataan, millä asetuksilla ja montako pelaajaa on mukana. Huoneen koodia, nimiä, viestejä ja piirroksia se ei saa. Työkaluihin kirjoittamiasi tekstejä se ei saa kummaltakaan sivustolta.</dd>
+						<dd> Kävijät se laskee tunnisteella, joka muodostetaan IP-osoitteesta ja selaimen tiedoista ja vaihtuu joka päivä, joten saman päivän käynnit yhdistetään toisiinsa mutta eri päivien eivät. Tiedot kulkevat osoitteen j.aapelix.dev kautta. Peruste: oikeutettu etu (palvelun kehittäminen).</dd>
 						<dd>Säilytetään PostHogin säilytysajan mukaan.</dd>
 					</div>
 				</dl>
@@ -144,7 +146,7 @@ export const tietosuoja: Page = {
 			</section>
 			<section>
 				<h2>Muutokset</h2>
-				<p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty 26.12.2026.</p>
+				<p>Päivitämme selostetta, kun käsittely muuttuu. Viimeksi päivitetty 27.12.2026.</p>
 			</section>
 		</article>
 	),

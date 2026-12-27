@@ -9,6 +9,7 @@
 
 import type { Kind, Lists as Given, Mark } from "../../../cloudflare/site/api.ts";
 import { $$, look, make, onceShown, recall, send, store } from "./dom.ts";
+import { event } from "./event.ts";
 import { offer, whenEmpty } from "./search.ts";
 
 export type { Kind };
@@ -209,6 +210,7 @@ function stars(root: ParentNode = document): void {
 		b.title = on ? "Tallennettu" : "Tallenna";
 		b.onclick = () => {
 			mark("saved", word, on);
+			if (!on) event("word saved");
 			stars(root);
 		};
 	}

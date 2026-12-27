@@ -1,5 +1,6 @@
 import { ai, countAI, counted, refused, tili } from "./ai.ts";
 import { $$, button, el, isAbort, make, recall, store } from "./dom.ts";
+import { event } from "./event.ts";
 import { Refusal, area, copy, keep, post, status } from "./write.ts";
 
 /** Translation is one that was made: what was asked, and what was said for it. */
@@ -113,9 +114,14 @@ function draw(): void {
 	list.replaceChildren(...recent().map(row));
 }
 
-async function failed(error: unknown): Promise<void> {
+/** used tells how a translation went, and nothing of its text. */
+const used = (to: string, result: string, more = {}) => event("tool used", { tool: "translate", to, plus: ai.plus, result, ...more });
+
+async function failed(error: unknown, lang: string): Promise<void> {
 	const res = error instanceof Refusal ? error.res : undefined;
-	if (refused(await res?.json().catch(() => undefined))) return;
+	const told = await res?.json().catch(() => undefined);
+	if (refused(told)) return used(lang, "limit", { out: told.out });
+	used(lang, res?.status === 413 ? "too long" : res?.status === 429 ? "too many" : "failed");
 	if (res?.status === 413 && !ai.plus) status.replaceChildren("Teksti on liian pitkä. ", tili("Plussalla"), " voit kääntää pidempiä tekstejä.");
 	else if (res?.status === 413) status.textContent = "Teksti on liian pitkä.";
 	else if (res?.status === 429) status.textContent = "Liikaa käännöksiä kerralla. Odota hetki.";
@@ -139,9 +145,10 @@ async function translate(): Promise<void> {
 		show(told.text, lang, told.meaning);
 		status.textContent = "";
 		counted(told);
+		used(lang, "ok");
 		if (told.plus) remember([{ text, to: lang, said: told.text, meaning: told.meaning }, ...recent().filter((o) => o.text !== text || o.to !== lang)].slice(0, PAST_MOST));
 	} catch (error) {
-		if (!isAbort(error)) await failed(error);
+		if (!isAbort(error)) await failed(error, lang);
 	} finally {
 		out.ariaBusy = null;
 	}
