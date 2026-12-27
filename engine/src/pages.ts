@@ -6,7 +6,8 @@ import { Reader } from "./data.ts";
 import type { Hit, Index, Part } from "./dict.ts";
 import { explain, type Piece } from "./explain.ts";
 import { bold, esc, link, path, posNames, query, source, spaced, word } from "./out.ts";
-import { norm, short, take, trim } from "./text.ts";
+import { meant } from "./spell.ts";
+import { norm, runes, short, take, trim } from "./text.ts";
 import type { Defs } from "./words.ts";
 
 /** Pages are cut where the query and the content go; see sana/src/site.ts. */
@@ -28,6 +29,9 @@ export class Pages {
 }
 
 const PER_PAGE = 50;
+/** MOST_FIXES are given of a query that finds nothing, MOST_CLOSE of one that other words start with. */
+const MOST_FIXES = 10;
+const MOST_CLOSE = 3;
 const LONGEST = 200;
 
 const SORTS: [string, string, Sort][] = [
@@ -73,17 +77,33 @@ export function search(app: App, asked: string): { page: string } | { to: string
 	const [one, ...more] = ix.exact(q);
 	if (one && !more.length) return { to: formOf(one) };
 	if (!q) return { page: pages.empty };
-	const [hits, isClose] = ix.search(q);
+	const hits = ix.search(q);
+	const isClose = !hits.length;
+	const fixes = one ? [] : fixed(app, q, isClose);
 	const parts = ix.partsOfUnknown(q);
 	const [title, input, start, end] = pages.search;
 	const text = esc(q);
 	let s = `${title}${text}${input}${text}${start}<section aria-labelledby="results-title"><h1 id="results-title">${text}</h1>`;
-	if (isClose && hits.length) s += '<p role="status">Meinaakko tätä? </p>';
+	if (fixes.length) s += '<p role="status">Meinaakko tätä? </p>';
 	else if (isClose && !parts.length) s += '<p role="status">Ei tuloksia. Tarkista kirjoitusasu tai kokeile lyhyempää hakua.</p>';
+	const list = (name: string, hits: Hit[]) => `<ul aria-label="${name}" class="hits">${hits.map((h) => hit(app, h)).join("")}</ul>`;
+	if (fixes.length) s += list("Ehdotukset", fixes);
 	s += compound(ix, defs, parts);
-	if (hits.length) s += `<ul aria-label="Hakutulokset" class="hits">${hits.map((h) => hit(app, h)).join("")}</ul>`;
-	else if (!isClose && !parts.length) s += NOTHING;
+	if (hits.length) s += list("Hakutulokset", hits);
 	return { page: `${s}</section>${end}` };
+}
+
+/**
+ * fixed gives the words a query with a typo may have been meant as. If others
+ * start with the query, it may be right, so only the closest ones are given.
+ */
+function fixed({ ix, words }: App, q: string, isClose: boolean): Hit[] {
+	const key = norm(q);
+	const most = runes(key) < 4 ? 1 : 2;
+	const all = meant(ix, words, q, MOST_FIXES).filter((f) => isClose || (f.cost <= most && !norm(f.word).startsWith(key)));
+	const out: Hit[] = [];
+	for (const h of all.flatMap((f) => ix.exact(f.word))) if (!out.some((o) => o.lemma === h.lemma)) out.push(h);
+	return isClose ? out : out.slice(0, MOST_CLOSE);
 }
 
 function hit(app: App, h: Hit): string {

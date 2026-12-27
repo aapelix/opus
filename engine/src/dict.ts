@@ -145,30 +145,18 @@ export class Index {
 		return hits.sort((a, b) => isForm(a) - isForm(b));
 	}
 
-	/** search gives the hits of a query and whether they are only close to it. */
-	search(q: string): [Hit[], boolean] {
+	/** search gives the hits of a query: what it is, and what starts with it. */
+	search(q: string): Hit[] {
 		const key = norm(q);
-		if (!key) return [[], false];
+		if (!key) return [];
 		const hits = this.exact(key);
 		this.forms.starting(key, (form, v) => {
 			const isMore = hits.length < MOST_HITS;
 			if (isMore) this.pushHits(form, v, hits);
 			return isMore;
 		});
-		if (hits.length) {
-			for (const h of hits) if (norm(h.lemma).startsWith(key)) h.form = h.lemma;
-			return [hits, false];
-		}
-		const n = runes(key);
-		if (n < 3) return [hits, true];
-		const found: [number, number, string, number][] = [];
-		this.forms.near(key, n >= 6 ? 2 : 1, (form, v, edits) => found.push([edits, Number(this.lemmaKeys.get(form) === undefined), form, v]));
-		found.sort((a, b) => a[0] - b[0] || a[1] - b[1] || order(a[2], b[2]));
-		for (const [, , form, v] of found) {
-			if (hits.length >= MOST_HITS) break;
-			this.pushHits(form, v, hits);
-		}
-		return [hits.slice(0, MOST_HITS), true];
+		for (const h of hits) if (norm(h.lemma).startsWith(key)) h.form = h.lemma;
+		return hits;
 	}
 
 	/** near gives the forms at most d edits, 1 or 2, from w. */

@@ -29,7 +29,7 @@ const COMMON = new Set(
 );
 const NO = /^(en|et|ei|emme|ette|eivät|älä|älköön|älkäämme|älkää|älkööt)(kä|kö|hän|pä|köhän|kään)?$/;
 
-interface Fix {
+export interface Fix {
 	cost: number;
 	word: string;
 }
@@ -72,6 +72,11 @@ export function check(ix: Index, dictionary: Words, text: string): Issue[] {
 		}
 	}
 	return out;
+}
+
+/** meant gives the words a query may have been meant as, best first. */
+export function meant(ix: Index, dictionary: Words, q: string, most: number): Fix[] {
+	return new Checker(ix, dictionary).find(norm(q), most);
 }
 
 class Checker {
@@ -143,12 +148,12 @@ class Checker {
 		let fixes = this.fixes.get(w);
 		if (!fixes) {
 			if (this.fixes.size >= MOST_FIXED) return [];
-			this.fixes.set(w, (fixes = this.find(w)));
+			this.fixes.set(w, (fixes = this.find(w, MOST_FIXES)));
 		}
 		return fixes;
 	}
 
-	private find(w: string): Fix[] {
+	find(w: string, count: number): Fix[] {
 		const { ix } = this;
 		const n = runes(w);
 		const most = n <= 3 ? 2 : n <= 6 ? 3 : 4;
@@ -164,7 +169,7 @@ class Checker {
 		if (n >= 8 && ![...found.values()].some((f) => f.cost <= SURE)) for (const s of this.compounds(w)) add(s, most);
 		return [...found.values()]
 			.sort((a, b) => a.cost - b.cost || b.weight - a.weight || order(a.word, b.word))
-			.slice(0, MOST_FIXES)
+			.slice(0, count)
 			.map(({ cost, word }) => ({ cost, word: ix.name(word) ?? word }));
 	}
 

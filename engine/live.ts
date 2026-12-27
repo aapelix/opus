@@ -150,6 +150,14 @@ test("words are found by their forms", async () => {
 	}
 });
 
+test("typos are understood", async () => {
+	for (const pair of "kisssa kissa|aiti äiti|paiva päivä|koiar koira|yo yö|kouul koulu".split("|")) {
+		const [typo, meant] = pair.split(" ");
+		const [, first] = (await get(`/s?q=${typo}`)).match(/class="hits"><li><a href="[^"]*"><b>(.*?)</)!;
+		assert.equal(first, meant);
+	}
+});
+
 test("forms are explained", async () => {
 	const sums = async (lemma: string, form: string) => {
 		const page = await get(`/api/form/${encodeURIComponent(lemma)}/${encodeURIComponent(form)}`);
