@@ -1,0 +1,66 @@
+[pyöreä asia]
+jalkapallo, appelsiini, pizza, kello, kuu, donitsi, nappi, kolikko, rengas, lautanen, biljardipallo, lumipallo, silmä, maapallo, tikkataulu, joulupallo, rumpu, levy, keksi, purukumipallo, helmi, planeetta, ilmapallo, kivi, simpukka, mustikka, viemärinkansi
+[asia, joka lentää]
+lentokone, lintu, perhonen, leija, helikopteri, raketti, ufo, lepakko, hyttynen, lohikäärme, noita, frisbee, kuumailmapallo, keiju, drooni, mehiläinen, bumerangi, supersankari, paperilennokki, joulupukin reki, höyhen, nuoli, saippuakupla, joutsen, pilvi, sulka
+[asia, jolla on pyörät]
+auto, juna, polkupyörä, rullalauta, kottikärryt, matkalaukku, traktori, ostoskärryt, lastenvaunut, pyörätuoli, mopo, rullaluistimet, roska-astia, toimistotuoli, taksi, potkulauta, bussi, rekka, tykki, sirkusvaunu, puimuri, hevoskärryt, skootteri, lentokone, kahvikärry
+[kylmä asia]
+jäätelö, lumiukko, jääkaappi, avanto, iglu, jäävuori, pakastin, jääpuikko, pingviini, lumi, talvi, jääpala, Etelämanner, pakkasmittari, jääkarhu, mehujää, luistinrata, lumimyrsky, kylmä kahvi, märkä sukka, nuha, avaruus, suihku, kellari
+[kuuma asia]
+aurinko, sauna, tulivuori, kahvi, kiuas, hella, nuotio, silitysrauta, chili, aavikko, laava, uuni, leivänpaahdin, keitto, hiustenkuivaaja, kynttilä, lohikäärme, grilli, kuume, takka, hiekkaranta, soihtu, hitsaus, tee, helteinen bussi
+[haiseva asia]
+lanta, kala, vanhat sukat, haisunäätä, homejuusto, roskis, pieru, ulkohuussi, valkosipuli, märkä koira, hajuvesi, sipuli, kakkavaippa, lenkkarit, mätä muna, sika, kompostori, savuke, bensa, tukkeutunut viemäri, silli, suopursu, jalat, paloviina, hapankaali, kaatopaikka
+[terävä asia]
+veitsi, neula, sakset, miekka, kaktus, siili, saha, hain hammas, naula, lasinsiru, piikkilanka, kirves, kissan kynsi, ruusun piikki, keihäs, partaterä, koukku, jääpuikko, ruisku, piikkisika, puukko, nuoli, lyijykynä, linnun nokka, tikka
+[pehmeä asia]
+tyyny, nalle, villasukka, pilvi, pulla, kissa, vaahtokarkki, peitto, lampaanvilla, sohva, sammal, pyyhe, hattara, untuva, lumi, vatsa, puuteri, pupu, sieni, karvamatto, täytekakku, vanupuikko, huopatossu, leivän sisus
+[punainen asia]
+tomaatti, paloauto, mansikka, joulupukki, ruusu, kirsikka, huulipuna, leppäkerttu, sydän, stop-merkki, puolukka, punaviini, veri, ketsuppi, punatulkku, rapu, chili, matto, paholainen, paprika, punajuuri, klovnin nenä, Punahilkka, mökki, vadelma
+[keltainen asia]
+aurinko, banaani, sitruuna, tipu, juusto, voikukka, taksi, kumiankka, auringonkukka, hunaja, maissi, voi, mehiläinen, sinappi, narsissi, keltuainen, kulta, hiekka, tennispallo, kirahvi, ananas, submariini, postilaatikko, sadetakki, kanarialintu
+[vihreä asia]
+sammakko, kaktus, ruoho, krokotiili, kurkku, avokado, joulukuusi, neliapila, dinosaurus, salaatti, avaruusolio, herne, lohikäärme, parsakaali, limetti, metsä, kilpikonna, palmu, lehti, viherpeippo, Shrek, lasipullo, zombi, biljardipöytä, liikennevalo, peikko
+[musta asia]
+musta lammas, varis, yö, noidan kissa, lakritsi, piispanhattu, autonrengas, hiili, mustakahvi, nokikolari, salmiakki, kontrabasson kotelo, hautajaispuku, lepakko, piano, hämähäkki, silinterihattu, mustekala, ninja, kaivon pohja, varjo, pantteri, musta aukko, öljy
+[valkoinen asia]
+lumi, joutsen, maito, häämekko, hammas, kummitus, muna, jääkarhu, suola, paperi, sokeri, pilvi, wc-paperi, lumiukko, luuranko, riisi, lammas, valkosipuli, kermavaahto, norppa, jääkaappi, lakana, vuokko, kyyhky
+[äänekäs asia]
+rummut, moottorisaha, ukkonen, kiljuva vauva, palohälytin, lentokone, haukkuva koira, rokkikonsertti, trumpetti, kuorsaaja, pora, ilotulitus, kello, lokki, vuvuzela, ambulanssi, kukko, leijona, mopo, räjähdys, naapurin remontti, jalkapallokatsomo, ukulele, tehosekoitin
+[pitkä ja ohut asia]
+spagetti, käärme, hiihtosauva, naru, lyijykynä, lipputanko, neula, puikko, mittanauha, madonreikä, juna, lanka, onkivapa, seiväs, purjo, kirahvin kaula, kielo, hius, tikku, letku, lyhtypylväs, ankerias, jono, kynttilä, nuudeli, tie
+[jättikokoinen asia]
+sinivalas, vuori, norsu, risteilylaiva, pilvenpiirtäjä, aurinko, dinosaurus, jättiläinen, kirkko, valtameri, Eiffel-torni, jumbojetti, jäävuori, tammi, pyramidi, stadion, silta, Jupiter, kuorma-auto, kauppakeskus, tuulimylly, mammutti, aalto, nosturi, tykki
+[pikkuruinen asia]
+muurahainen, hiekanjyvä, kirppu, neulansilmä, helmi, riisinjyvä, atomi, bakteeri, sokerinmuru, nappi, siemen, hyttynen, sormustin, korvakoru, simkortti, pisama, tulitikku, mustikka, kärpäsenkakka, silmäripsi, muru, hammas, leppäkerttu, pölyhiukkanen
+[asia, jossa on reikä]
+donitsi, juusto, sukka, rengas, neula, lapio, sihti, verkko, sormus, puhelinkuori, kurkkupastilli, golfkenttä, avaimenreikä, vene, hammas, nenä, huilu, tasku, linnunpönttö, rinkeli, viemäri, kitara, nappi, pilli, bagel, pallo
+[asia, joka on märkä]
+meri, uimari, sateenvarjo, kala, uimapuku, pesusieni, lätäkkö, suihku, koira sateessa, tiskirätti, akvaario, norppa, kyynel, moppi, sammakko, sade, vesi-ilmapallo, uima-allas, hiki, pyykki, vene, joki, avanto, kasteinen ruoho, vesipyssy
+[asia, jossa on hampaat]
+hai, kampa, saha, krokotiili, tekohampaat, harava, vampyyri, vetoketju, hevonen, mummo, haarukka, jyrsijä, hammasratas, leijona, vauva, majava, sorkkarauta, piraija, kurpitsalyhty, dinosaurus, puimuri, mursu, moottorisaha, irvikissa, susi
+[laatikossa tai laukussa]
+passi, avaimet, huulipuna, lompakko, purukumi, nenäliina, eväsleipä, puhelin, laturi, vesipullo, hammasharja, sateenvarjo, kirja, kamera, kuitti, hiusharja, uimapuku, laastari, kolikko, kynä, silmälasit, banaani, kuulokkeet, karkki, vanha bussilippu, kadonnut sukka
+[asia, jota pelätään]
+hämähäkki, käärme, pimeä, hammaslääkäri, korkea paikka, kummitus, pelle, esiintyminen, hai, ukkonen, koe, yksinäisyys, neula, hautausmaa, lentokone, ampiainen, kellari, zombi, murtovaras, vuoristorata, kuolema, syvä vesi, suuri koira, hiiri, anoppi, verottaja
+[jääkaapissa]
+maito, voi, juusto, kananmuna, ketsuppi, tomaatti, kurkku, jogurtti, limsa, sinappi, eilinen pizza, kinkku, hillo, mehu, valo, homeinen jogurtti, kermavaahto, makkara, olut, porkkana, salaatti, avattu säilyke, puolikas sipuli, lääke, pesto, kakunpala
+[asia, jonka voi menettää]
+avaimet, sukka, puhelin, hammas, muisti, järki, hermot, lompakko, hiukset, työpaikka, sateenvarjo, ääni, hanska, peli, ilmapallo, passi, aika, malttinsa, yöuni, korvakoru, ystävä, parkkilippu, salasana, kaukosäädin, tasapaino
+[asia, jonka lapsi piirtää]
+talo, aurinko, äiti ja isä, kissa, koira, kukka, auto, prinsessa, robotti, sateenkaari, puu, dinosaurus, tikku-ukko, perhonen, sydän, linna, laiva, pilvi, hevonen, lumiukko, raketti, hirviö, yksisarvinen, isän parta, uimaranta, hämähäkki
+[asia, joka mummolla on]
+villasukat, silmälasit, pullakori, kiikkutuoli, essu, keinutuoli, kahvipannu, tekohampaat, kissa, käsilaukku, rollaattori, virkkuukoukku, hiuspapiljotit, kakluuni, vanhat valokuvat, karkkikulho, pitsiliina, kävelykeppi, lankapuhelin, kukkamekko, hattu, harmaat hiukset, ryijy, seinäkello, lämmin syli
+[asia, joka menee rikki]
+lasi, puhelin, muna, sydän, polkupyörä, ikkuna, auto, lautanen, housut, tulostin, kello, ilmapallo, lelu, tuoli, peili, vetoketju, silmälasit, lamppu, luu, putki, ennätys, lupaus, sukkahousut, kaukosäädin, sateenvarjo, pullo
+[asia, joka on aina myöhässä]
+juna, bussi, kesä, palkka, kevät, vieras, postipaketti, remontti, lentokone, putkimies, herätys, opiskelija, etana, valkoinen kani, synttärikortti, päivitys, pizza, lääkäri, tilinpäätös, veronpalautus, takaisinsoitto, anteeksipyyntö, lahja, metro
+[asia, jota ei saa syödä]
+kärpässieni, saippua, kivi, legopalikka, kumiankka, muovailuvaha, lumi keltaisena, liima, patteri, rengas, purkka lattialta, hiekka, koiranruoka, kynttilä, paperi, kenkä, naula, huulirasva, pyyhekumi, sieni metsästä, kynä, raha, naapurin eväät, shampoo
+[superkyky tai taika]
+näkymättömyys, lentäminen, röntgenkatse, supernopeus, ajatustenluku, muodonmuutos, ajassa matkustus, tulen syökseminen, jäädyttäminen, teleportaatio, jättiläiseksi kasvaminen, kutistuminen, supervoimat, eläinten kieli, seinillä kiipeily, veden alla hengittäminen, sään ohjaaminen, loitsiminen, parantaminen, kloonautuminen, kuolemattomuus, magneettivoimat, ennustaminen, venyvät raajat
+[tekosyy myöhästymiselle]
+bussi ei tullut, koira söi läksyt, herätyskello ei soinut, avaimet katosivat, lunta tuli liikaa, auto ei käynnistynyt, unohdin, väärä pysäkki, junassa oli vika, hirvi tiellä, kissa nukkui sylissä, hissi jumissa, pyörästä puhkesi rengas, eksyin, kello oli väärässä ajassa, kahvi kaatui paidalle, piti pelastaa siili, puhelimen akku loppui, jäin saunaan, aikavyöhyke meni sekaisin, ufosieppaus, naapuri alkoi jutella, sukat olivat hukassa
+[lahja]
+kukkakimppu, suklaarasia, villasukat, lelu, sormus, kirja, matka, elokuvaliput, hajuvesi, solmio, koiranpentu, konserttilippu, lahjakortti, palapeli, polkupyörä, itse tehty kortti, viinipullo, muki, pehmonalle, kynttilä, astiasarja, pelikonsoli, kello, yllätysjuhlat, sähköhammasharja, huonekasvi
+[synttäreillä]
+kakku, ilmapallot, lahjat, kynttilät, serpentiini, onginta, karkkipussi, juhlahattu, sipsikulho, limsa, taikuri, pelle, pomppulinna, onnittelulaulu, valokuva, kaatunut mehu, itkevä vieras, nakkipiilo, torvipilli, hedelmävati, kutsukortti, paperilautanen, tuoliralli

@@ -3,19 +3,23 @@ SENTENCES := scripts/harvest/sentences_gutenberg.jsonl scripts/harvest/sentences
 SANA := bun sana/src/main.ts
 CF := bun x cf
 
-.PHONY: install dist deploy run check test live answers lexicon inflect senses harvest sayings etym swedish names clean
+PARTY := bun party/build.ts dist/party
+
+.PHONY: install dist deploy run party check test live answers lexicon inflect senses harvest sayings etym swedish names clean
 
 install:
 	bun install --frozen-lockfile
 
-dist check test lexicon inflect senses harvest sayings etym: install
+dist party check test lexicon inflect senses harvest sayings etym: install
 
 dist:
 	$(SANA) export data dist
+	$(PARTY)
 
 deploy: dist
 	cd cloudflare/engine && $(CF) deploy
 	cd cloudflare/site && $(CF) deploy
+	cd cloudflare/party && $(CF) deploy
 
 # run starts both workers, and the site finds the engine by its name. It polls
 # for changes: watching every file of dist runs out of handles on macOS.
@@ -26,11 +30,16 @@ run: dist
 	(cd cloudflare/engine && $(CF) dev -- --local --port 8788 --inspector-port 9230) & \
 	cd cloudflare/site && $(CF) dev -- --local --port 8787
 
+# party starts the games alone. They need no data of the dictionary.
+party:
+	$(PARTY)
+	cd cloudflare/party && $(CF) dev -- --local --port 8789 --inspector-port 9231
+
 check:
 	for p in . cloudflare sana/web; do bun x tsc -p $$p || exit 1; done
 
 test:
-	bun test ./engine/test.ts ./sana/test.ts
+	bun test ./engine/test.ts ./sana/test.ts ./party/test.ts
 
 # live tests the built engine and site with the real data.
 live: dist

@@ -16,5 +16,5 @@
 		"verbatimModuleSyntax": true,
 		"erasableSyntaxOnly": true
 	},
-	"include": ["engine/src", "engine/test.ts", "engine/live.ts", "sana/src", "sana/pages", "sana/*.ts"]
+	"include": ["party", "engine/src", "engine/test.ts", "engine/live.ts", "sana/src", "sana/pages", "sana/*.ts"]
 }
