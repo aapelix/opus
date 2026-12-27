@@ -22,7 +22,7 @@ import { sections } from "./src/names.ts";
 import { KNOWN_NAMES, NAMES, groups, noUse, takesOf } from "./src/random/index.ts";
 import { ALONE, PARTIAL, SUBJECT } from "./src/random/parse.ts";
 import { Rhymes } from "./src/rhymes.ts";
-import { key, wikt } from "./src/senses.ts";
+import { key, tidy, wikt } from "./src/senses.ts";
 import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
 import { PAGES } from "./src/site.ts";
 import { found, isCut, marked, others, steps, yearOf } from "./src/timeline.ts";
@@ -186,6 +186,25 @@ test("old spellings", () => {
 	assert.equal(found("Ota liwerstikkua ja juuria", "kenkä"), "Ota liwerstikkua ja juuria");
 	const x = { text: "**Valistus** on sielun silmä.", original: "Walistus on sielun silmä." };
 	assert.equal(marked(x), "**Walistus** on sielun silmä.");
+});
+
+test("wiki markup is left out", () => {
+	for (const [text, want] of [
+		["[[kirja]]sta", "kirjasta"],
+		["[[eläin|eläimestä]] tai [[ihminen|ihmisestä]]", "eläimestä tai ihmisestä"],
+		["ärsyttäviä[[sic|[sic]]] sanoja", "ärsyttäviä[sic] sanoja"],
+		["{{fi-ei|kieltoverbin kanssa}}", "kieltoverbin kanssa"],
+		["vuodeksi {{#expr: + {}}}.", "vuodeksi."],
+		["{{määritelmä/puuttuu|k={}}}", ""],
+		["jo ''kunnossa'' [1]", "jo ''kunnossa'' [1]"],
+	])
+		assert.equal(tidy(text), want);
+	const x = wikt({
+		senses: [{ kind: "def", text: "kulua", domain: ["arki", "[[aika", "ajasta]]"] }],
+		related: [["Johdokset", ["matkustaa}}; (''vanhoja'') {{l", "fi", "matkia"]], ["Synonyymit", ["fi", "a, b"]]],
+	});
+	assert.deepEqual(x.senses[0].domain, ["arki", "ajasta"]);
+	assert.deepEqual(x.related, [["Johdokset", ["matkustaa", "matkia"]], ["Synonyymit", ["fi", "a, b"]]]);
 });
 
 test("the timeline of a word", () => {

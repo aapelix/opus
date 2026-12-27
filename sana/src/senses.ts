@@ -1,7 +1,7 @@
 /** What Wiktionary and the old dictionaries say of each entry: senses.bin. */
 
 import { Writer, read, write, type Shared } from "./files.ts";
-import { hash } from "./text.ts";
+import { hash, unique } from "./text.ts";
 
 export interface Example {
 	text: string;
@@ -52,9 +52,39 @@ export interface Wikt {
 /** Some is what a line has of T: any of it may be missing, and of its lists of things too. */
 type Some<T> = { [K in keyof T]?: T[K] extends (Example | Quote | Idiom | Sense)[] | undefined ? Some<NonNullable<T[K]>[number]>[] : T[K] };
 
-const quotes = (v: Some<Quote>[] = []): Quote[] => v.map(({ text = "", source = null }) => ({ text, source }));
+const MARKUP = /\[\[|\]\]|\{\{|\}\}/;
 
-const examples = (v: Some<Example>[] = []): Example[] => v.map(({ text = "", source = "", quote = false }) => ({ text, source, quote }));
+/** tidy takes the wiki markup from a text that broken or odd markup was left in: of a link or template it keeps what shows. */
+export function tidy(s: string): string {
+	if (!MARKUP.test(s)) return s;
+	return s
+		.replace(/\[\[[^[\]|]*\|/g, "")
+		.replace(/\[\[|\]\]|\]\[/g, "")
+		.replace(/\{\{[^{}|]*\|([^{}]*)\}\}/g, "$1")
+		.replace(/\{\{.*?\}\}+|\{\{|\}\}/g, "")
+		.replace(/''+/g, "")
+		.replace(/\s+(?=\.|$)/g, "")
+		.trim();
+}
+
+/** labels are tidied together, as a link may have been cut in two at its bar. */
+const labels = (v: string[]): string[] => (v.some((s) => MARKUP.test(s)) ? tidy(v.join("|")).split("|") : v);
+
+/** listed gives the words of a list that was cut at its bars, templates and all. */
+function listed(words: string[]): string[] {
+	const all = words.join("|");
+	if (!MARKUP.test(all)) return words;
+	const parts = all
+		.replace(/\{\{[^{}|]*(\|(fi|v)(?=\|))*/g, "|")
+		.replace(/\[\[([^[\]|]*)\|[^[\]|]*/g, "|$1")
+		.replace(/\([^)]*\)|''+/g, "")
+		.split(/[|;,[\]{}]+/);
+	return unique(parts.map((s) => s.trim()).filter((s) => /\p{L}/u.test(s)));
+}
+
+const quotes = (v: Some<Quote>[] = []): Quote[] => v.map(({ text = "", source = null }) => ({ text: tidy(text), source }));
+
+const examples = (v: Some<Example>[] = []): Example[] => v.map(({ text = "", source = "", quote = false }) => ({ text: tidy(text), source, quote }));
 
 /** idiom fills in what a line lacks. */
 export function idiom(x: Some<Idiom>): Idiom {
@@ -65,14 +95,14 @@ export function idiom(x: Some<Idiom>): Idiom {
 function sense(x: Some<Sense>): Sense {
 	const { kind = "", text = "", sub = false, figurative = false, register = [], domain = [] } = x;
 	const { scope = null, note = null, tpl = null, base = null } = x;
-	return { kind, text, sub, figurative, register, scope, domain, note, tpl, base, examples: examples(x.examples) };
+	return { kind, text: tidy(text), sub, figurative, register, scope, domain: labels(domain), note, tpl, base, examples: examples(x.examples) };
 }
 
 /** wikt fills in what a line lacks. */
 export function wikt(x: Some<Wikt>): Wikt {
 	const { word = "", pos = "", type = null, senses = [], related = [], idioms = [], source } = x;
 	const quoted = x.quotes?.length ? quotes(x.quotes) : undefined;
-	return { word, pos, type, senses: senses.map(sense), related, idioms: idioms.map(idiom), quotes: quoted, source: source ?? undefined };
+	return { word, pos, type, senses: senses.map(sense), related: related.map(([kind, words]) => [kind, listed(words)]), idioms: idioms.map(idiom), quotes: quoted, source: source ?? undefined };
 }
 
 /** Senses are by the number of the entry. */
@@ -99,7 +129,7 @@ export class Senses {
 	private read(id: number): Wikt[] {
 		const place = (i: number) => (i < this.n ? this.b.readUInt32LE(4 + 4 * i) : this.b.length);
 		const [from, to] = [place(id), place(id + 1)];
-		return from === to ? [] : JSON.parse(this.b.toString("utf8", from, to));
+		return from === to ? [] : JSON.parse(this.b.toString("utf8", from, to)).map(wikt);
 	}
 
 	*all(): Generator<[number, Wikt[]]> {
