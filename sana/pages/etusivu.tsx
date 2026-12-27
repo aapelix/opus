@@ -82,6 +82,9 @@ export const etusivu: Page<{ site: Site }> = {
 					<li>
 						<a href="/pahkina">Pähkinä <span class="about">Päivittäinen purtavasi</span></a>
 					</li>
+					<li>
+						<a href="https://p.aapelix.dev">Kekkerit <span class="about">Seurapelejä kaverien kanssa</span></a>
+					</li>
 				</ul>
 				<p class="motto">Suomen kielen sanakirja</p>
 			</nav>
