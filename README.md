@@ -8,25 +8,6 @@
 
 <p>readme work in progress...</p>
 
-## party games
-
-Three games to play with friends, each in a room of its own: Piirrä ja arvaa,
-Rikkinäinen puhelin and Valesaukko. The rules are in `party/src`, what the
-browser shows in `party/web`, and the worker with a durable object for each
-room in `cloudflare/party`. `make party` starts them on port 8789, without the
-dictionary.
-
-The words are in `party/text`: `topics.txt` has a line for each level of each
-topic, `draw.txt` those that have no topic, `traits.txt` more topics for
-Valesaukko, and `ideas.txt` the parts of the sentences for Rikkinäinen puhelin.
-
-The tunes are made up in the browser: `party/web/tune.ts` writes the notes
-in one of the styles of `party/web/styles.ts`, with an order of parts from
-`party/web/form.ts` and melodies from `party/web/melody.ts`.
-`party/web/hand.ts` lets the players stray a little from the beat, and
-`party/web/music.ts` plays the notes with the instruments in
-`party/web/instruments.ts`.
-
 ## todo:
 
 - crossword pähkinä
