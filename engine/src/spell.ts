@@ -24,7 +24,7 @@ const CLITICS = ["kin", "kaan", "kään", "ko", "kö", "han", "hän", "pa", "pä
 const COMMON = new Set(
 	(
 		"esim jne mm ym yms ks kts ns nk vrt ts tms jms em ao ko huom vs klo puh os ry oy oyj tri prof dos eaa jaa ekr jkr kpl krs " +
-		"alk lk vt ma ti ke to pe la su jäl"
+		"alk lk vt ma ti ke to pe la su jäl km kg mg cm mm dl ml cl kwh kw min snt so nyk"
 	).split(" "),
 );
 const NO = /^(en|et|ei|emme|ette|eivät|älä|älköön|älkäämme|älkää|älkööt)(kä|kö|hän|pä|köhän|kään)?$/;
