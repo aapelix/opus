@@ -13,7 +13,7 @@ const STYLES: Styles = {
 		textDecorationSkipInk: "none",
 		textDecorationColor: "var(--accent)",
 	},
-	'mark:is([data-kind="case"], [data-kind="repeat"])': {
+	'mark[data-kind]:not([data-kind="typo"])': {
 		textDecorationStyle: "dotted",
 		textDecorationThickness: "2.5px",
 	},
@@ -41,14 +41,14 @@ const STYLES: Styles = {
 		textAlign: "left",
 	},
 	".page .issues button:hover": { background: "var(--tint)" },
-	".issues :is(s, span)": { minWidth: 0, overflowWrap: "anywhere" },
+	".issues :is(s, span)": { minWidth: 0, overflowWrap: "anywhere", whiteSpace: "pre-wrap" },
 	".issues s": { textDecorationColor: "var(--accent)" },
 	".issues span": { color: "var(--muted)" },
 };
 
 export const oikoluku: Page<{ size: number; site: Site }> = {
 	title: "Oikoluku – aaropus",
-	description: "Tarkista suomenkielisen tekstin oikeinkirjoitus. Oikoluku etsii kirjoitusvirheet sanakirjasta ja ehdottaa korjauksia ilman tekoälyä. Teksti ei lähde laitteeltasi.",
+	description: "Tarkista suomenkielisen tekstin oikeinkirjoitus ja kielioppi. Oikoluku etsii kirjoitusvirheet, puuttuvat pilkut ja väärät muodot ja ehdottaa korjauksia ilman tekoälyä. Teksti ei lähde laitteeltasi.",
 	path: "/oikoluku",
 	script,
 	worker,
@@ -56,7 +56,7 @@ export const oikoluku: Page<{ size: number; site: Site }> = {
 	main: ({ size, site }) => (
 		<section class="spell ph-no-capture">
 			<h1>Oikoluku</h1>
-			<p>Kirjoita tai liitä teksti, niin oikoluku alleviivaa sanat, joita ei löydy sanakirjasta. Klikkaa alleviivattua sanaa, niin näet korjausehdotukset. Tarkistus tehdään sanakirjalla, ei tekoälyllä.</p>
+			<p>Kirjoita tai liitä teksti, niin oikoluku alleviivaa virheet. Aaltoviiva: sanaa ei löydy sanakirjasta. Pisteet: pilkku, piste, iso alkukirjain, väli tai sanan muoto on pielessä. Klikkaa alleviivattua kohtaa, niin näet korjausehdotukset. Tarkistus tehdään sanakirjalla ja säännöillä, ei tekoälyllä.</p>
 			<p class="note">Teksti ei lähde laitteeltasi: tarkistus tehdään selaimessasi. Sitä varten selain lataa ensimmäisellä kerralla sanakirjan, noin {Math.ceil(size / 1_000_000)} Mt.</p>
 			<div class="cols">
 				<div>

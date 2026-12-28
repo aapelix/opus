@@ -18,7 +18,8 @@ import type { Part } from "./src/random.ts";
 import { edits, type Kind } from "./src/edit.ts";
 import type { Found } from "./src/editor.ts";
 import type { Hint } from "./src/hints.ts";
-import type { Issue, Speller } from "./src/spell.ts";
+import { proof } from "./src/proof.ts";
+import type { Issue } from "./src/spell.ts";
 import { hash as fnv } from "./src/text.ts";
 import { marks, suggest, type Mark } from "./src/thesaurus.ts";
 
@@ -210,12 +211,12 @@ async function hired<Ask, Told>(name: string): Promise<(ask: Ask) => Promise<Tol
 		});
 }
 
-test("the browser checks spelling as the engine does", async () => {
-	const check = await hired<string, { issues: ReturnType<Speller["check"]> }>("oikoluku");
+test("the browser proofreads as the engine does", async () => {
+	const check = await hired<string, { issues: Issue[] }>("oikoluku");
 	const lines = await sentences();
 	const typos = lines.map((l) => l.replace(/(\p{L}{3})(\p{L})/gu, "$2$1"));
 	for (const text of ["", "😀 Menin kauppan.", "Paiva oli kaunis helsingissä ja ja.", ...lines, ...typos, lines.join("\n").slice(0, 10_000)]) {
-		assert.equal(JSON.stringify((await check(text)).issues), JSON.stringify(await post("spell", { text })), text);
+		assert.equal(JSON.stringify((await check(text)).issues), JSON.stringify(proof(app.ix, app.words, text)), text);
 	}
 });
 
@@ -300,6 +301,58 @@ test("spelling", async () => {
 		"Puhun suomea, ruotsia ja saksaa. Malta mielesi, perun matkan ja louhin kiveä kalliomäellä."
 	])
 		assert.deepEqual([...(await check(text)).keys()], []);
+});
+
+test("grammar", () => {
+	/** mended puts the first fix of each issue but typos in its place. */
+	const mended = (text: string) =>
+		proof(app.ix, app.words, text)
+			.filter((i) => i.kind !== "typo" && i.fixes.length)
+			.reduceRight((s, i) => s.slice(0, i.start) + i.fixes[0] + s.slice(i.end), text);
+	for (const [text, want] of [
+		["tulin kotiin. söin leipää", "Tulin kotiin. Söin leipää."],
+		["Tiedän että hän tulee.", "Tiedän, että hän tulee."],
+		["Kissa joka istui matolla söi hiiren.", "Kissa, joka istui matolla söi hiiren."],
+		["Kun tulin kotiin hän nukkui.", "Kun tulin kotiin, hän nukkui."],
+		["Pesin auton mutta se on likainen.", "Pesin auton, mutta se on likainen."],
+		["Se on suurempi, kuin talo.", "Se on suurempi kuin talo."],
+		["Ostin maitoa, leipää, ja juustoa.", "Ostin maitoa, leipää ja juustoa."],
+		["Minä menee kotiin ja he tulee mukaan.", "Minä menen kotiin ja he tulevat mukaan."],
+		["Lapset meni kotiin.", "Lapset menivät kotiin."],
+		["He ei tule. En menen. He eivät tullut.", "He eivät tule. En mene. He eivät tulleet."],
+		["Näin kolme kissat.", "Näin kolme kissaa."],
+		["Hänen isä tuli. Minun mielestä se on hyvä.", "Hänen isänsä tuli. Minun mielestäni se on hyvä."],
+		["Ostin jää kaapin ja sohva pöydän.", "Ostin jääkaapin ja sohvapöydän."],
+		["Itseasiassa kokoajan sataa.", "Itse asiassa koko ajan sataa."],
+		["Tavataan Maanantaina klo 18:30.", "Tavataan maanantaina klo 18.30."],
+		["Puhun Englantia. Olen Suomalainen.", "Puhun englantia. Olen suomalainen."],
+		["Tuletko huomenna.", "Tuletko huomenna?"],
+		["Hän on 5 vuotias. EUn maat, talot jne ovat täällä.", "Hän on 5-vuotias. EU:n maat, talot jne. ovat täällä."],
+		["Se maksaa 5€ ,mutta sataa.Tulin  kotiin..", "Se maksaa 5 €, mutta sataa. Tulin kotiin."],
+	])
+		assert.equal(mended(text), want);
+	for (const text of [
+		"moi",
+		"- maito\n- leipä",
+		"Terveisin\nMatti Virtanen\npuh. 040-1234567",
+		"Rakas päiväkirja\n\nTänään satoi.",
+		'Hän sanoi: "Tule tänne!" ja lähti. "Tuletko?" hän kysyi.',
+		"Ks. s. 10–20, esim. 5. luku. O'Brien on täällä. Sivu example.com on hyvä.",
+		"Liisa ja minä menemme. Sinä päivänä satoi. Hän käy siellä joka päivä.",
+		"Soita heti kun ehdit, tai vain jos sataa. Se on niin, että en tiedä.",
+		"Kello kaksi mies lähti. Minun täytyy mennä. Hänen uusi autonsa on punainen.",
+		"Ovet on suljettu. Kirjat pitää palauttaa. Meidän talo on iso. Kosket ovat vapaina.",
+		"Suurin osa kilpailuista peruttiin. Se ei ole musta vaan valkoinen. Hei... mitä nyt?",
+		"Suomen Pankki sijaitsee Helsingissä. Asun Suomessa, ja puhun suomea.",
+	])
+		assert.equal(mended(text), text);
+});
+
+test("good texts have few issues", async () => {
+	// The rest are sayings and dialect, which are written in their own way. Quotes are cut in two, and old books have wide spaces.
+	const lines = (await sentences()).filter((l) => /^\p{Lu}.*[.!?]$/u.test(l));
+	const found = lines.flatMap((l) => proof(app.ix, app.words, l).filter((i) => !["typo", "case", "pair", "space"].includes(i.kind)));
+	assert.ok(found.length < 0.05 * lines.length, `${found.length} in ${lines.length}`);
 });
 
 const LEVELS = [-2, 0, 2];

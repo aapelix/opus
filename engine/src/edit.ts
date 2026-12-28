@@ -27,7 +27,7 @@ const HELPERS = ["voida", "osata", "saada", "taitaa", "muistaa", "pelätä"];
 const ORDERS = ["älä", "älkää", "älköön", "älkööt", "älkäämme"];
 const PRONOUNS = ["minä", "sinä", "hän", "me", "te", "he"];
 /** LANDS are also languages, which are written small, and LANGUAGE is what follows those. */
-const LANDS = ["suomi", "ruotsi", "venäjä", "viro", "saksa", "ranska", "englanti", "espanja", "italia", "norja", "tanska", "puola", "kiina", "japani", "turkki", "unkari", "kreikka", "latvia", "liettua", "islanti", "portugali", "hollanti"];
+export const LANDS = ["suomi", "ruotsi", "venäjä", "viro", "saksa", "ranska", "englanti", "espanja", "italia", "norja", "tanska", "puola", "kiina", "japani", "turkki", "unkari", "kreikka", "latvia", "liettua", "islanti", "portugali", "hollanti"];
 const LANGUAGE = /^(kiel|murte|sana|kirjakiel|puhekiel)/;
 /** RARE is the weight of words that a name is more common than. */
 const RARE = 5;

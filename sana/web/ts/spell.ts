@@ -1,4 +1,4 @@
-import type { Issue } from "../../../engine/src/spell.ts";
+import type { Issue, Kind } from "../../../engine/src/spell.ts";
 import { button, el, make, recall, store, type Kid } from "./dom.ts";
 import { mirrored } from "./mirror.ts";
 import type { Told } from "./speller.ts";
@@ -6,8 +6,35 @@ import { area, copy, keep, replace, status } from "./write.ts";
 
 const found = el("found");
 const IGNORE = "sana-ohita";
-const KINDS = { typo: "Ei sanakirjassa", case: "Nimi kirjoitetaan isolla", repeat: "Sama sana kahdesti" };
+const KINDS: Record<Kind, string> = {
+	typo: "Ei sanakirjassa",
+	case: "Nimi kirjoitetaan isolla",
+	repeat: "Sama sana kahdesti",
+	start: "Virke alkaa isolla kirjaimella",
+	end: "Lopusta puuttuu piste",
+	question: "Kysymys päättyy kysymysmerkkiin",
+	small: "Kirjoitetaan pienellä",
+	comma: "Pilkku puuttuu",
+	pause: "Pilkku on turha",
+	space: "Väli puuttuu tai on liikaa",
+	mark: "Välimerkki on turha",
+	pair: "Toinen sulje tai lainausmerkki puuttuu",
+	dash: "Tähän kuuluu ajatusviiva",
+	time: "Kellonajassa on piste",
+	short: "Lyhenne kirjoitetaan toisin",
+	person: "Verbi on väärässä persoonassa",
+	negation: "Kieltosanan jälkeen verbi on toisessa muodossa",
+	ending: "Lukusanan jälkeen sana on partitiivissa",
+	owner: "Omistusliite puuttuu",
+	words: "Kirjoitetaan toisin",
+};
+/** OF_WORD are the kinds that are wrong with a word wherever it is, so that it is ignored everywhere. */
+const OF_WORD: Kind[] = ["typo", "case", "repeat"];
+/** BETWEEN are the kinds that are shown with the words around them, as they are of little but a space or a mark. */
+const BETWEEN: Kind[] = ["comma", "pause", "space", "mark", "pair"];
 const ignored = new Set(recall<string[]>(IGNORE));
+/** passed are the places ignored for now. */
+const passed = new Set<string>();
 let text = area.value;
 let issues: Issue[] = [];
 let checked = false;
@@ -20,6 +47,28 @@ let asked: string | undefined;
 
 const partOf = (i: Issue) => text.slice(i.start, i.end).trim();
 const wordOf = (i: Issue) => partOf(i).toLowerCase();
+
+const placeOf = (i: Issue) => `${i.kind} ${text.slice(Math.max(0, i.start - 20), i.end)}`;
+
+/** within writes s in the place of an issue, with the words it touches. */
+function within(i: Issue, s: string): string {
+	if (!BETWEEN.includes(i.kind)) return s;
+	return text.slice(0, i.start).match(/\S*$/)![0] + s + text.slice(i.end).match(/^\S*/)![0];
+}
+
+const wrong = (i: Issue) => within(i, text.slice(i.start, i.end)).trim();
+
+/** isDone is false of what may still change as the text is typed. */
+function isDone(i: Issue): boolean {
+	if (!typing || i.kind === "case" || i.kind === "repeat") return true;
+	return i.kind !== "end" && !(area.selectionStart === area.selectionEnd && area.selectionStart === i.end);
+}
+
+/** isUnder is true if a is on the same text as b, and has to wait until that is fixed. */
+function isUnder(a: Issue, b: Issue): boolean {
+	const by = b.end - b.start - (a.end - a.start);
+	return a !== b && a.start < b.end && b.start < a.end && (by < 0 || (!by && issues.indexOf(b) < issues.indexOf(a)));
+}
 
 /**
  * shift moves the issues past an edit so they stay on their words until the
@@ -37,13 +86,13 @@ function shift(next: string): void {
 	text = next;
 }
 
-/** shown are the issues to underline: not ignored words, and not the word being typed, which is not done yet. */
+/** shown are the issues to underline: not the ignored ones, and one at a time of those on the same words. */
 function shown(): Issue[] {
-	const caret = typing && area.selectionStart === area.selectionEnd ? area.selectionStart : -1;
-	return issues.filter((i) => !ignored.has(wordOf(i)) && !(i.kind === "typo" && i.end === caret));
+	const list = issues.filter((i) => !(OF_WORD.includes(i.kind) ? ignored.has(wordOf(i)) : passed.has(placeOf(i))) && isDone(i));
+	return list.filter((i) => !list.some((other) => isUnder(i, other)));
 }
 
-const fix = (i: Issue, s: string) => button(s || "Poista toinen", () => replace(i.start, i.end, s));
+const fix = (i: Issue, s: string) => button(i.kind === "repeat" ? "Poista toinen" : within(i, s), () => replace(i.start, i.end, s));
 
 /** detail tells about one issue and offers its fixes. */
 function detail(i: Issue): Kid[] {
@@ -51,7 +100,7 @@ function detail(i: Issue): Kid[] {
 	const fixes = i.fixes.length ? make("ul", { className: "fixes" }, ...i.fixes.map((s) => make("li", {}, fix(i, s)))) : make("p", {}, "Ei ehdotuksia.");
 	const find = i.kind === "typo" ? make("a", { href: `/s?q=${encodeURIComponent(word)}` }, "Hae sanakirjasta") : undefined;
 	const more = make("div", { className: "more" }, button("Ohita", () => ignore(i)), find);
-	return [make("h2", {}, word), make("p", { className: "kind" }, KINDS[i.kind]), fixes, more];
+	return [make("h2", {}, wrong(i)), make("p", { className: "kind" }, KINDS[i.kind]), fixes, more];
 }
 
 /** overview lists every issue, so one click takes to it. */
@@ -59,8 +108,8 @@ function overview(list: Issue[]): Kid[] {
 	if (!list.length) return [];
 	const rows = list.map((i) => {
 		const b = button("", () => go(i));
-		const to = i.kind === "repeat" ? "poista toinen" : i.fixes[0];
-		b.append(make("s", {}, partOf(i)), ...(to ? [make("span", {}, to)] : []));
+		const to = i.kind === "repeat" ? "poista toinen" : i.fixes.length ? within(i, i.fixes[0]) : undefined;
+		b.append(make("s", {}, wrong(i)), ...(to ? [make("span", {}, to)] : []));
 		return make("li", {}, b);
 	});
 	return [make("h2", {}, "Korjattavaa"), make("ul", { className: "issues" }, ...rows)];
@@ -73,8 +122,10 @@ function go(i: Issue): void {
 }
 
 function ignore(i: Issue): void {
-	ignored.add(wordOf(i));
-	store(IGNORE, [...ignored]);
+	if (OF_WORD.includes(i.kind)) {
+		ignored.add(wordOf(i));
+		store(IGNORE, [...ignored]);
+	} else passed.add(placeOf(i));
 	area.focus();
 	render();
 }

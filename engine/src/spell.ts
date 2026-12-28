@@ -1,15 +1,20 @@
 /** Finds misspelled words with the dictionary. */
 
-import { unpacked } from "./data.ts";
 import { Index, possessiveStems, splits } from "./dict.ts";
 import { afterFirst, before, hasUpper, matchCase, norm, order, runes, startsUpper, strip, trim, upperFirst, words, type Span } from "./text.ts";
-import { Words } from "./words.ts";
+import type { Words } from "./words.ts";
+
+/** Kind is what is wrong. The first three are found by the dictionary alone. */
+export type Kind =
+	| "typo" | "case" | "repeat"
+	| "start" | "end" | "question" | "small" | "comma" | "pause" | "space" | "mark" | "pair" | "dash" | "time" | "short"
+	| "person" | "negation" | "ending" | "owner" | "words";
 
 /** Issue is a part of a text that seems wrong. */
 export interface Issue {
 	start: number;
 	end: number;
-	kind: "repeat" | "case" | "typo";
+	kind: Kind;
 	fixes: string[];
 }
 
@@ -21,7 +26,7 @@ const SURE = 2;
 
 const CLITICS = ["kin", "kaan", "kään", "ko", "kö", "han", "hän", "pa", "pä"];
 /** COMMON are words the dictionary lacks. */
-const COMMON = new Set(
+export const COMMON = new Set(
 	(
 		"esim jne mm ym yms ks kts ns nk vrt ts tms jms em ao ko huom vs klo puh os ry oy oyj tri prof dos eaa jaa ekr jkr kpl krs " +
 		"alk lk vt ma ti ke to pe la su jäl km kg mg cm mm dl ml cl kwh kw min snt so nyk"
@@ -32,23 +37,6 @@ const NO = /^(en|et|ei|emme|ette|eivät|älä|älköön|älkäämme|älkää|äl
 export interface Fix {
 	cost: number;
 	word: string;
-}
-
-/** Speller checks spelling on its own, in a browser. */
-export class Speller {
-	private ix: Index;
-	private words: Words;
-
-	/** b is spell.bin. */
-	constructor(b: Uint8Array) {
-		const [entries, postings, forms, weights] = unpacked(b, 4);
-		this.ix = new Index([entries, postings, forms, new Uint8Array()]);
-		this.words = new Words(weights, this.ix.n);
-	}
-
-	check(text: string): Issue[] {
-		return check(this.ix, this.words, text);
-	}
 }
 
 export function check(ix: Index, dictionary: Words, text: string): Issue[] {

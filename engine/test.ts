@@ -6,6 +6,7 @@ import { Turns } from "./src/browse.ts";
 import { isTrait, sections } from "./src/lines.ts";
 import { compare, entryForms, harmony, named, negations, plainForms, spec, syllables, withPossessive } from "./src/morph.ts";
 import { CLASSES, LENGTHS, LISTS, P, Rng, known, rare } from "./src/random.ts";
+import { marks } from "./src/marks.ts";
 import { accents, costOf, isGlued, isSentenceStart, variants } from "./src/spell.ts";
 import { range } from "./src/text.ts";
 import lines from "./text/lines.txt" with { type: "text" };
@@ -203,6 +204,25 @@ test("parts of something else are known", () => {
 		const at = text.indexOf("sana");
 		assert.equal(isGlued(text, at, at + 4), want, text);
 	}
+});
+
+test("spaces and marks are checked", () => {
+	const mended = (text: string) => marks(text).sort((a, b) => b.start - a.start).reduce((s, i) => s.slice(0, i.start) + (i.fixes[0] ?? "?") + s.slice(i.end), text);
+	for (const [text, want] of [
+		["yksi , kaksi", "yksi, kaksi"],
+		["yksi ,kaksi", "yksi, kaksi"],
+		["yksi,kaksi", "yksi, kaksi"],
+		["Loppu.Alku", "Loppu. Alku"],
+		["yksi  kaksi", "yksi kaksi"],
+		["( yksi )", "(yksi)"],
+		["yksi,, kaksi..", "yksi, kaksi."],
+		["20% ja 5,5kg", "20 % ja 5,5 kg"],
+		["Turku - Oulu, 8-16", "Turku – Oulu, 8–16"],
+		["klo 9:15", "klo 9.15"],
+		["yksi (kaksi", "yksi ?kaksi"],
+	])
+		assert.equal(mended(text), want);
+	for (const text of ["https://a.fi/b,cd?e=10-20", "Hei... :) :( ;)", "2020-12-28", "040-1234567", "3,5 ja 1.5.2020", "x@y.fi", "Mitä?! Ei!!", "a) yksi", "  sisennys"]) assert.deepEqual(marks(text), [], text);
 });
 
 test("regular variants are known", () => {
