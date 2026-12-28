@@ -7,8 +7,10 @@
                                               words Kotus lacks that have a Kotus class
   curl ... | kaikki.py sayings <sayings.jsonl>
                                               idioms and proverbs, for `sana add-sayings`
+  curl ... | kaikki.py english <en.jsonl>     what words mean in English and how they are said,
+                                              for `sana export`
 
-The output has the four Kotus columns plus a fifth: comma-separated labels (see LABELS)
+The TSV has the four Kotus columns plus a fifth: comma-separated labels (see LABELS)
 and "wikt", the source mark.
 """
 import json
@@ -111,5 +113,48 @@ def sayings(out_path):
     print(len(found) - n, "idioms,", n, "proverbs")
 
 
+def english(out_path):
+    """One line per entry, sorted by word: its part of speech, IPA and meanings, each with the examples that
+    the editors wrote. Quotations are left out, as they are of others. A meaning under another is "sub"."""
+    names = POS | {"name": "erisnimi", "phrase": "fraasi", "proverb": "sananlasku", "particle": "partikkeli"}
+    noun = re.compile(r"verbal noun of \S+$")
+    rows = []
+    for line in sys.stdin:
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        senses, seen = [], set()
+        for s in e.get("senses") or []:
+            glosses = [" ".join(g.split()) for g in s.get("glosses") or []]
+            if not glosses or "form_of" in s or "alt_of" in s:
+                continue
+            for depth, g in enumerate(glosses):
+                way = tuple(glosses[:depth + 1])
+                is_last = way == tuple(glosses)
+                if way in seen or noun.match(g):
+                    continue
+                seen.add(way)
+                # The raw one has labels such as "(transitive)", but only of the last.
+                raw = " ".join((s.get("raw_glosses") or [g])[-1].split()) if is_last else g
+                sense = {"text": raw}
+                if depth and way[:-1] in seen:
+                    sense["sub"] = True
+                pairs = [[" ".join(x[k].split()) for k in ("text", "translation")] for x in s.get("examples") or []
+                         if is_last and x.get("type") == "example" and x.get("text") and x.get("translation")]
+                if pairs:
+                    sense["examples"] = pairs
+                senses.append(sense)
+        if senses:
+            said = [x["ipa"] for x in e.get("sounds") or [] if x.get("ipa", "").startswith("/")]
+            row = {"word": e["word"], "pos": names.get(e.get("pos"), "")} | ({"ipa": said[0]} if said else {})
+            rows.append(row | {"senses": senses})
+    rows.sort(key=lambda r: r["word"])
+    with open(out_path, "w", encoding="utf8") as out:
+        for r in rows:
+            out.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print(len(rows), "entries,", sum(len(s.get("examples", [])) for r in rows for s in r["senses"]), "examples")
+
+
 if __name__ == "__main__":
-    {"slim": slim, "tsv": tsv, "sayings": sayings}[sys.argv[1]](*sys.argv[2:])
+    {"slim": slim, "tsv": tsv, "sayings": sayings, "english": english}[sys.argv[1]](*sys.argv[2:])

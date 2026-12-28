@@ -51,8 +51,13 @@ export const tietoa: Page = {
 				</dl>
 			</section>
 			<section>
-				<h2>Ruotsinnokset</h2>
+				<h2>Käännökset ja ääntäminen</h2>
 				<dl>
+					<div>
+						<dt><a href="https://en.wiktionary.org">Englanninkielinen Wikisanakirja</a></dt>
+						<dd>Sanojen englanninkieliset vastineet, esimerkit käännöksineen ja ääntäminen, <a href="https://kaikki.org">kaikki.org</a>-aineiston kautta.</dd>
+						<dd><a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a></dd>
+					</div>
 					<div>
 						<dt><a href="https://kaino.kotus.fi/suomi-ruotsi/">Suomi–ruotsi-suursanakirja</a></dt>
 						<dd>Kotimaisten kielten keskus. Sanojen ruotsinkieliset vastineet ja esimerkit käännöksineen. Lyhenteet on kirjoitettu auki koneellisesti.</dd>

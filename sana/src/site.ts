@@ -41,9 +41,10 @@ import { BLOCK } from "../../engine/src/blob.ts";
 import { browse } from "./browse.ts";
 import { each } from "./each.ts";
 import { DICT, indexOf, type Index, KOTUS, openDict } from "./engine.ts";
+import type { English } from "./english.ts";
 import { Etym } from "./etym.ts";
 import { Examples } from "./examples.ts";
-import { Digest, HERE, read, share, written, type Shared } from "./files.ts";
+import { Digest, HERE, byWord, read, share, written, type Shared } from "./files.ts";
 import { days } from "./game/index.ts";
 import { count, pools } from "./game/pools.ts";
 import { hints } from "./hints.ts";
@@ -54,6 +55,7 @@ import { random } from "./random/index.ts";
 import { Rhymes } from "./rhymes.ts";
 import { Senses, firsts } from "./senses.ts";
 import { lists, modern, stats, type Modern } from "./stats.ts";
+import type { Swedish } from "./swedish.ts";
 import { hash, norm, order, sum } from "./text.ts";
 import { words } from "./words.ts";
 
@@ -353,7 +355,11 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	games.forEach((game, i) => site.write(`_/game/${i}`, game));
 
 	const etym = Etym.open(data).file;
-	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, swedish, defs: share(defs) });
+	const more = {
+		swedish: byWord<Swedish>(swedish, (a) => a.words),
+		english: byWord<English>(read(`${data}/en.jsonl`), (a) => [a.word]),
+	};
+	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, ...more, defs: share(defs) });
 
 	const shells = { pages: plain, account: account(pages), missing: pages.page(puuttuu, {}), word: wordShell(pages) };
 	const served: Omit<Shells, "version"> = { ...shells, days: games.length, files: site.manifest("_/"), packs: PACKS };

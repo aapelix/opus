@@ -3,17 +3,18 @@
 import { compound as compoundParts } from "../../engine/src/pages.ts";
 import { Defs } from "../../engine/src/words.ts";
 import { KOTUS, WIKT, type Dict, indexOf, type Index, type Rec, type Spec } from "./engine.ts";
+import type { English } from "./english.ts";
 import { Etym, type Article, type Cognate, type Origin, type Text } from "./etym.ts";
 import { Examples, type Ex, type Rows } from "./examples.ts";
-import type { Shared } from "./files.ts";
+import { onWord, type Lines, type Shared } from "./files.ts";
 import { bold, esc, link, path, posNames, source, word } from "../../engine/src/out.ts";
 import { Rhymes, type Group } from "./rhymes.ts";
 import { Senses, first, key, type Idiom, type Sense, type Wikt } from "./senses.ts";
-import { byWord, type Pair, type Swedish } from "./swedish.ts";
+import type { Pair, Swedish } from "./swedish.ts";
 import { of as syllablesOf } from "./syllables.ts";
 import { panels, type Panel, type Table } from "./tables.ts";
 import { books, steps, type Step } from "./timeline.ts";
-import { short } from "./text.ts";
+import { short, unique } from "./text.ts";
 
 const STAR = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6-4.5-4.2 6.1-.8z"></path></svg>`;
 const LABELS = ["vanhentunut", "vanhahtava", "murteellinen", "arkinen", "slangia", "harvinainen", "runollinen"];
@@ -240,6 +241,25 @@ function swedish(a: Swedish): string {
 	return `<div class="origin swedish">${senses}${see}<p class="source">Lähde: ${from}${CC_BY} (muotoiltu)</p></div>`;
 }
 
+function english(a: English): string {
+	const FIRST = 3;
+	const one = ([fi, en]: [string, string]) => `<li><p class="phrase">${esc(fi)}</p><p lang="en">${esc(en)}</p></li>`;
+	const sense = ({ text, sub, examples = [] }: English["senses"][0]) => {
+		const some = examples.length ? `${IDIOMS[0]}${all(examples.slice(0, FIRST), one)}</ul>` : "";
+		return `<li${sub ? " data-sub" : ""}><p lang="en">${esc(text)}</p>${some}${more(examples, FIRST, "Lisää esimerkkejä", one, IDIOMS)}</li>`;
+	};
+	return `${a.pos && `<h3>${esc(a.pos)}</h3>`}<ol class="swedish">${all(a.senses, sense)}</ol>`;
+}
+
+function englishCredit(lemma: string): string {
+	const wiki = "https://en.wiktionary.org";
+	return (
+		`<p class="source">Lähde: <a href="${wiki}/wiki/${path(lemma)}#Finnish">Englanninkielinen Wikisanakirja: ${esc(lemma)}</a> ` +
+		`(<a href="${wiki}/w/index.php?title=${path(lemma)}&amp;action=history">tekijät</a>), ` +
+		`<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fi">CC BY-SA 4.0</a></p>`
+	);
+}
+
 function told({ year, what }: Step): string {
 	switch (what.kind) {
 		case "root":
@@ -305,7 +325,8 @@ export interface Sources {
 	ex: Rows;
 	rhymes: Rhymes;
 	etym: Shared;
-	swedish: Shared;
+	swedish: Lines;
+	english: Lines;
 	defs: Shared;
 }
 
@@ -316,17 +337,17 @@ export class Book {
 	private ex: Examples;
 	private rhymes: Rhymes;
 	private etym: Etym;
-	private swedish: Map<string, Swedish[]>;
+	private x: Sources;
 	private books = books();
 	private defs: Defs;
 
 	constructor(x: Sources) {
+		this.x = x;
 		this.ix = indexOf(x.dict);
 		this.senses = new Senses(x.senses);
 		this.ex = new Examples(x.ex);
 		this.rhymes = Rhymes.from(x.rhymes);
 		this.etym = new Etym(x.etym);
-		this.swedish = byWord(x.swedish);
 		this.defs = new Defs(new Uint8Array(x.defs));
 	}
 
@@ -345,7 +366,12 @@ export class Book {
 		const life = steps(this.books, lemma, origins, ws, own);
 		const syllables = syllablesOf(ix, ids[0]);
 
-		let main = `<article class="word">${header(lemma, syllables?.parts ?? [], life.length > 0)}`;
+		const written = onWord<English>(this.x.english, key);
+		// "Kuusi" is a surname, but "kuusi" is not.
+		const alike = written.filter((e) => e.word === lemma);
+		const inEnglish = alike.length ? alike : written;
+
+		let main = `<article class="word">${header(lemma, syllables?.parts ?? [], inEnglish, life.length > 0)}`;
 		const hasParts = compound !== undefined && !ws.length;
 		if (hasParts) main += compoundParts(ix, this.defs, ix.parts(compound));
 		const shown = new Set<string>();
@@ -358,8 +384,9 @@ export class Book {
 			const tables = panels(r);
 			main += `<h3>Taivutus</h3>${tables.length ? tabs(i, tables) : "<p>Taivutustaulukkoa ei ole vielä.</p>"}</section>`;
 		});
-		const articles = this.swedish.get(key);
-		if (articles) main += `<section id="ruotsi"><h2>Ruotsiksi</h2>${all(articles, swedish)}</section>`;
+		if (inEnglish.length) main += `<section id="englanti"><h2>Englanniksi</h2>${all(inEnglish, english)}${englishCredit(inEnglish[0].word)}</section>`;
+		const articles = onWord<Swedish>(this.x.swedish, key);
+		if (articles.length) main += `<section id="ruotsi"><h2>Ruotsiksi</h2>${all(articles, swedish)}</section>`;
 		main += timeline(life);
 		const isMany = origins.length > 1;
 		if (origins.length) main += `<section id="alkupera"><h2>Alkuperä</h2>${all(origins, (o) => origin(o, isMany, lemma))}</section>`;
@@ -382,13 +409,15 @@ export class Book {
 	}
 }
 
-function header(lemma: string, syllables: string[], hasLife: boolean): string {
+function header(lemma: string, syllables: string[], english: English[], hasLife: boolean): string {
 	const w = esc(lemma);
+	const said = unique(english.flatMap((e) => e.ipa ?? []));
 	const cut = esc(syllables.join("·").replaceAll("-·", "-").replaceAll(" ·", " "));
 	return (
 		`<header class="top"><div class="title"><h1>${w}</h1><button type="button" class="star" data-save="${w}" aria-pressed="false" ` +
 		`aria-label="Tallenna ${w}" title="Tallenna" hidden>${STAR}</button></div><p class="meta">` +
 		`${syllables.length > 1 ? `<span><span class="sr-only">Tavutus: </span>${cut}</span>` : ""}` +
+		all(said, (s) => `<span lang="fi-fonipa"><span class="sr-only">Ääntäminen: </span>${esc(s)}</span>`) +
 		`<a href="/esimerkit?q=${path(lemma)}">Kaikki esimerkit</a>${hasLife ? `<a href="#aikajana">Aikajana</a>` : ""}</p></header>`
 	);
 }

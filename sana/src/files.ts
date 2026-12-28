@@ -2,6 +2,7 @@
 
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { group, norm, unique } from "./text.ts";
 
 /** Shared is a file in memory that every thread can read. */
 export type Shared = SharedArrayBuffer;
@@ -45,6 +46,34 @@ export function* lines(file: Shared): Generator<string> {
 
 export function* parsed<T>(file: Shared): Generator<T> {
 	for (const line of lines(file)) yield JSON.parse(line);
+}
+
+/** Lines says where the lines on each word are in a file: from and to, in turn. */
+export interface Lines {
+	file: Shared;
+	places: Map<string, number[]>;
+}
+
+/** byWord finds the lines on each word. wordsOf tells which words those of a line are. */
+export function byWord<T>(file: Shared, wordsOf: (x: T) => string[]): Lines {
+	const places = new Map<string, number[]>();
+	let at = 0;
+	for (const line of lines(file)) {
+		const end = at + Buffer.byteLength(line);
+		for (const w of unique(wordsOf(JSON.parse(line)).map(norm))) {
+			group(places, w, at);
+			group(places, w, end);
+		}
+		at = end + 1;
+	}
+	return { file, places };
+}
+
+/** onWord reads the lines on a word. */
+export function onWord<T>({ file, places }: Lines, key: string): T[] {
+	const v = places.get(key) ?? [];
+	const b = Buffer.from(file);
+	return v.flatMap((from, i) => (i % 2 ? [] : [JSON.parse(b.toString("utf8", from, v[i + 1])) as T]));
 }
 
 const scratch = Buffer.alloc(1 << 12);
