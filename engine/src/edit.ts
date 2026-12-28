@@ -218,7 +218,9 @@ class Finder {
 		const [verb, ...rest] = others.filter((w) => !isSmall(w));
 		if (!verb) return others.every((w) => isOne(w, ["eli"]) && !isOne(this.all[this.all.indexOf(w) - 1], PRONOUNS)) ? [] : undefined;
 		const own = finite(verb);
-		if (rest.length || !own || !this.isVerb(verb) || (isParticiple(verb) && part.length < this.all.length)) return;
+		// "Kun kutsut" has no other word that could be its verb.
+		const isLikely = this.isVerb(verb) ?? isOne(this.all[0], SUBS);
+		if (rest.length || !own || !isLikely || (isParticiple(verb) && part.length < this.all.length)) return;
 		// "Tulostin" after "ja" is a thing, unless "minä" did something before.
 		const isOfUs = ![2, 5, PASSIVE].includes(personOf(own.f)!);
 		return isEarlier && isOfUs && !this.verbs.some((v) => personOf(v.f) === personOf(own.f)) ? undefined : [verb];

@@ -20,7 +20,7 @@ from urllib.parse import quote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sentences import INVIS, reject, split_sentences
 
-PER_ARTICLE = 5
+PER_ARTICLE = 20
 NOT_PROSE = tuple("=*#:;|!{}[<")
 HIDDEN = r"gallery|math|timeline|imagemap|source|syntaxhighlight|code|pre|score|mapframe|poem|ref|references"
 

@@ -3,16 +3,21 @@
 
   fill.py old.jsonl new.jsonl out.jsonl
 
-For when the old harvest's inputs are gone: every old line is kept as it was, and a new line
-is added after them while its sense has fewer than `sana harvest` allows (8 under a sense,
-12 under no sense, 5 for a word without definitions). Tatoeba has room of its own: 2 under a
-sense, shown before the others. Both files are sorted by lemma.
+For when the old harvest's inputs are gone: every old line is kept as it was. A word with 5
+lines or more gets no new ones: the engine takes how many a word has for how common it is, and
+more of the rare "kerrata" would make a verb of "kertaa". To the others a new line is added
+while its sense has fewer than `sana harvest` allows (8 under a sense, 12 under no
+sense, 5 for a word without definitions). It goes before the first old line of a kind that
+`sana harvest` shows later. Tatoeba has room of its own: 2 under a sense. Both files are sorted
+by lemma.
 """
 import json
 import sys
 from itertools import groupby
 
+OLD = ("Aleksis Kivi", "Elias Lönnrot", "Raamattu 1776")
 PER_SENSE, PER_UNKNOWN, PER_UNDEFINED, EVERYDAY = 8, 12, 5, 2
+ENOUGH = 5
 
 
 def lines(path):
@@ -29,8 +34,23 @@ def everyday(p):
     return p["source"].startswith("Tatoeba")
 
 
+def rank(p):
+    """rank is the place of a line's kind in KINDS of sana/src/harvest/index.ts, but the old books are one."""
+    if everyday(p):
+        return 0
+    if p["source"].startswith("Eduskun"):
+        return 2
+    if p.get("url", "").startswith("https://fi.wikipedia.org/"):
+        return 3
+    if p["source"].startswith("Finlex"):
+        return 5
+    return 1 if p["source"].startswith(OLD) else 4
+
+
 def fill(old, new):
     """fill returns the old lines of one lemma with the new ones that fit."""
+    if len(old) >= ENOUGH:
+        return old
     parsed = [json.loads(r) for r in old + new]
     defined = any(p.get("sense") for p in parsed)
     count, texts = {}, set()
@@ -38,7 +58,7 @@ def fill(old, new):
         key = everyday(p), p.get("sense", "")
         count[key] = count.get(key, 0) + 1
         texts.add(p["text"].replace("**", ""))
-    out, daily = list(old), []
+    out = [(rank(p), raw) for raw, p in zip(old, parsed)]
     for raw, p in zip(new, parsed[len(old):]):
         key, text = (everyday(p), p.get("sense", "")), p["text"].replace("**", "")
         limit = EVERYDAY if key[0] else PER_SENSE if key[1] else PER_UNKNOWN if defined else PER_UNDEFINED
@@ -46,8 +66,9 @@ def fill(old, new):
             continue
         count[key] = count.get(key, 0) + 1
         texts.add(text)
-        (daily if key[0] else out).append(raw)
-    return daily + out
+        own = rank(p)
+        out.insert(next((i for i, (r, _) in enumerate(out) if r > own), len(out)), (own, raw))
+    return [raw for _, raw in out]
 
 
 if __name__ == "__main__":
