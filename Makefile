@@ -5,7 +5,7 @@ CF := bun x cf
 
 PARTY := bun party/build.ts dist/party
 
-.PHONY: install dist deploy run party check test live answers lexicon inflect senses harvest sayings etym swedish english names clean
+.PHONY: install dist deploy run party check test live answers lexicon inflect senses harvest sayings etym swedish english synonyms names clean
 
 install:
 	bun install --frozen-lockfile
@@ -75,6 +75,9 @@ swedish:
 
 english:
 	python3 scripts/kaikki.py english data/en.jsonl < sources/kaikki.org-dictionary-Finnish.jsonl
+
+synonyms:
+	python3 scripts/fiwn.py sources/FinnWordNet-2.0 data/synonyms.jsonl
 
 names:
 	python3 scripts/names.py sources/names/etunimitilasto.xlsx sources/names/sukunimitilasto.xlsx sources/names/kunnat.csv sana/text/names.txt

@@ -11,7 +11,7 @@ import word from "./web/ts/word.ts" with { type: "file" };
 import { suits } from "../engine/src/random.ts";
 import { Items } from "../engine/src/browse.ts";
 import { dateOf, packed, starts } from "./src/browse.ts";
-import { indexOf, openDict, type Index } from "./src/engine.ts";
+import { ADJ, indexOf, openDict, type Index } from "./src/engine.ts";
 import type { Origin } from "./src/etym.ts";
 import { CYCLES, deal, shuffled } from "./src/game/draw.ts";
 import { turns } from "./src/game/index.ts";
@@ -25,6 +25,7 @@ import { Rhymes } from "./src/rhymes.ts";
 import { key, tidy, wikt } from "./src/senses.ts";
 import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
 import { PAGES } from "./src/site.ts";
+import { synonymsOf, type Synonyms } from "./src/synonyms.ts";
 import { found, isCut, marked, others, steps, yearOf } from "./src/timeline.ts";
 
 /** indexed builds the index of some words, each with its class and type. */
@@ -78,6 +79,13 @@ test("compounds are taken apart", async () => {
 		assert.deepEqual([cut, specs[0].tn], [word.indexOf("|"), tn], word);
 		assert(ix.lookup(form).includes(id), form);
 	}
+});
+
+test("synonyms are told once, the closest first", () => {
+	const of = (pos: Synonyms["pos"], en: string, words: string): Synonyms => ({ pos, en: [en], words: words.split(" ") });
+	const all = [of("a", "bulky", "iso kömpelö"), of("a", "large", "iso suuri kookas"), of("a", "great", "iso valtava suuri"), of("n", "deal", "iso kasa läjä")];
+	const said = synonymsOf("iso", ADJ, all).map((s) => [s.en[0], ...s.words]);
+	assert.deepEqual(said, [["large", "suuri", "kookas"], ["great", "valtava"], ["bulky", "kömpelö"]]);
 });
 
 test("the potential mood", async () => {

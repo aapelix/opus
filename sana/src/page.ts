@@ -11,10 +11,11 @@ import { bold, esc, link, path, posNames, source, word } from "../../engine/src/
 import { Rhymes, type Group } from "./rhymes.ts";
 import { Senses, first, key, type Idiom, type Sense, type Wikt } from "./senses.ts";
 import type { Pair, Swedish } from "./swedish.ts";
+import { synonymsOf, type Synonyms } from "./synonyms.ts";
 import { of as syllablesOf } from "./syllables.ts";
 import { panels, type Panel, type Table } from "./tables.ts";
 import { books, steps, type Step } from "./timeline.ts";
-import { short, unique } from "./text.ts";
+import { norm, short, unique } from "./text.ts";
 
 const STAR = `<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.2 6-5.5-3-5.5 3 1.2-6-4.5-4.2 6.1-.8z"></path></svg>`;
 const LABELS = ["vanhentunut", "vanhahtava", "murteellinen", "arkinen", "slangia", "harvinainen", "runollinen"];
@@ -260,6 +261,11 @@ function englishCredit(lemma: string): string {
 	);
 }
 
+const WORDNET =
+	`<p class="source">Lähde: <a href="https://www.kielipankki.fi/corpora/finnwordnet/">FinnWordNet</a>, Helsingin yliopisto, ` +
+	`<a href="https://creativecommons.org/licenses/by/3.0/deed.fi">CC BY 3.0</a>; ryhmät ja englanninkieliset sanat: ` +
+	`<a href="/tietoa#wordnet">Princeton WordNet 3.0</a></p>`;
+
 function told({ year, what }: Step): string {
 	switch (what.kind) {
 		case "root":
@@ -327,6 +333,7 @@ export interface Sources {
 	etym: Shared;
 	swedish: Lines;
 	english: Lines;
+	synonyms: Lines;
 	defs: Shared;
 }
 
@@ -384,6 +391,7 @@ export class Book {
 			const tables = panels(r);
 			main += `<h3>Taivutus</h3>${tables.length ? tabs(i, tables) : "<p>Taivutustaulukkoa ei ole vielä.</p>"}</section>`;
 		});
+		main += this.alike(lemma, entries.reduce((pos, { r }) => pos | (r.pos || ~0), 0));
 		if (inEnglish.length) main += `<section id="englanti"><h2>Englanniksi</h2>${all(inEnglish, english)}${englishCredit(inEnglish[0].word)}</section>`;
 		const articles = onWord<Swedish>(this.x.swedish, key);
 		if (articles.length) main += `<section id="ruotsi"><h2>Ruotsiksi</h2>${all(articles, swedish)}</section>`;
@@ -397,6 +405,23 @@ export class Book {
 			path: word(lemma),
 			main: `${main}</article>`,
 		};
+	}
+
+	/** known links a word to its page, or to that of the word it is a form of, if there is one. */
+	private known(text: string): string {
+		const [id] = [...this.ix.byLemma(text), ...this.ix.lookup(text)];
+		return id === undefined ? `<span>${esc(text)}</span> ` : `<a href="${word(this.ix.rec(id).lemma)}">${esc(text)}</a> `;
+	}
+
+	/** alike has the synonyms of a word. */
+	private alike(lemma: string, pos: number): string {
+		const FIRST = 6;
+		const groups = synonymsOf(lemma, pos, onWord<Synonyms>(this.x.synonyms, norm(lemma)));
+		if (!groups.length) return "";
+		const one = (s: Synonyms) => `<div><dt lang="en">${esc(s.en.slice(0, 2).join(", "))}</dt><dd>${all(s.words, (w) => this.known(w))}</dd></div>`;
+		const list: [string, string] = [`<dl class="words">`, "</dl>"];
+		const rest = more(groups, FIRST, "Lisää synonyymejä", one, list);
+		return `<section id="synonyymit"><h2>Synonyymit</h2>${list[0]}${all(groups.slice(0, FIRST), one)}</dl>${rest}${WORDNET}</section>`;
 	}
 
 	/** origins are those of the word, or else of the last part of a compound. */

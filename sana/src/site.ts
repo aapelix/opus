@@ -56,6 +56,7 @@ import { Rhymes } from "./rhymes.ts";
 import { Senses, firsts } from "./senses.ts";
 import { lists, modern, stats, type Modern } from "./stats.ts";
 import type { Swedish } from "./swedish.ts";
+import type { Synonyms } from "./synonyms.ts";
 import { hash, norm, order, sum } from "./text.ts";
 import { words } from "./words.ts";
 
@@ -358,6 +359,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 	const more = {
 		swedish: byWord<Swedish>(swedish, (a) => a.words),
 		english: byWord<English>(read(`${data}/en.jsonl`), (a) => [a.word]),
+		synonyms: byWord<Synonyms>(read(`${data}/synonyms.jsonl`), (s) => s.words),
 	};
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, ...more, defs: share(defs) });
 

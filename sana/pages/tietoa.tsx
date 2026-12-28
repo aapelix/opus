@@ -36,6 +36,17 @@ export const tietoa: Page = {
 				</dl>
 			</section>
 			<section>
+				<h2>Synonyymit</h2>
+				<dl>
+					<div id="wordnet">
+						<dt><a href="https://www.kielipankki.fi/corpora/finnwordnet/">FinnWordNet</a></dt>
+						<dd>Helsingin yliopisto. Synonyymit. Ne on ryhmitelty englannin <a href="https://wordnet.princeton.edu">Princeton WordNetin</a> merkitysten mukaan, ja ryhmien englanninkieliset sanat ovat siitä. Epävarmat ja väljät käännökset on jätetty pois.</dd>
+						<dd>Suomenkieliset sanat: <a href="https://creativecommons.org/licenses/by/3.0/deed.fi">CC BY 3.0</a></dd>
+						<dd>WordNet 3.0 Copyright 2006 by Princeton University. All rights reserved. <a href="https://wordnet.princeton.edu/license-and-commercial-use">WordNetin lisenssi</a></dd>
+					</div>
+				</dl>
+			</section>
+			<section>
 				<h2>Merkitykset, esimerkit ja sanonnat</h2>
 				<dl>
 					<div>
