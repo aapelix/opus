@@ -579,3 +579,137 @@ legendaarinen
 [toisto juhlava]
 mainittu
 asianomainen
+
+[verbi toteamus]
+kuulemma
+tietysti
+tietenkin
+kaiketi
+ilmeisesti
+näemmä
+jostain syystä
+ihan oikeasti
+kaiken lisäksi
+totta puhuen
+kumma kyllä
+hassua kyllä
+yllättävää kyllä
+luojan kiitos
+tunnetusti
+virallisesti
+toden totta
+kerta kaikkiaan
+niin sanotusti
+nimittäin
+suoraan sanoen
+todistettavasti
+pohjimmiltaan
+silminnäkijöiden mukaan
+naapurin mukaan
+ilman muuta
+kaikesta päätellen
+kuten tavallista
+[verbi toteamus rento]
+vissiin
+niinku
+silleen
+varmaan
+meinaan
+tota noin
+[verbi toteamus juhlava]
+epäilemättä
+kiistatta
+tiettävästi
+kaikella kunnioituksella
+mitä ilmeisimmin
+historiankirjojen mukaan
+[verbi toteamus törkeä]
+perkele
+helvetti soikoon
+jumalauta
+saatana
+[verbi kysymys]
+oikeastaan
+loppujen lopuksi
+noin ylipäätään
+tarkalleen ottaen
+[verbi kysymys rento]
+[verbi kysymys törkeä]
+[verbi käsky]
+ihan rauhassa
+antaumuksella
+hartaudella
+pilke silmäkulmassa
+kieli keskellä suuta
+vaikka väkisin
+empimättä
+[verbi käsky juhlava]
+arvokkaasti
+[verbi käsky törkeä]
+
+[kielto]
+todellakaan
+kyllä
+takuulla
+missään nimessä
+sitten millään
+varmasti
+[kielto rento]
+niinku
+[kielto juhlava]
+suinkaan
+millään muotoa
+[kielto törkeä]
+jumalauta
+perkele
+
+[laatusana]
+aivan järkyttävän
+kertakaikkisen
+suorastaan
+kieltämättä
+tolkuttoman
+sanoinkuvaamattoman
+hämmentävän
+epäilyttävän
+yllättävän
+rikollisen
+laittoman
+kohtuuttoman
+[laatusana rento]
+ihan sairaan
+tajuttoman
+[laatusana juhlava]
+perin
+ylenpalttisen
+majesteettisen
+[laatusana törkeä]
+helvetin
+perkeleen
+saatanan
+
+[nimisana]
+surullisenkuuluisa
+pahamaineinen
+epäilyttävä
+mystinen
+niin sanottu
+melkoinen
+ihmeellinen
+varsinainen
+uskomaton
+käsittämätön
+maailmankuulu
+oikukas
+ikimuistoinen
+melko epämääräinen
+yllättävä
+[nimisana rento]
+mahtava
+mieletön
+[nimisana juhlava]
+arvoisa
+kunnianarvoisa
+[nimisana törkeä]
+helvetin
+saatanan

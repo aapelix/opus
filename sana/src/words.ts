@@ -190,6 +190,11 @@ export function cut(s: string, sep: string): [string, string] | undefined {
 	return at < 0 ? undefined : [s.slice(0, at), s.slice(at + sep.length)];
 }
 
+/** rulesOf takes the rules out of what an idiom stands for: "voida:+:-o" to "voida" and those two. */
+function rulesOf(s: string): [string, string[]] {
+	return [s.replace(/:\S+/g, ""), Array.from(s.matchAll(/:-?[^\s:]+/g), (m) => m[0])];
+}
+
 class Lexicon {
 	private idioms = new Map<string, Idiom[]>();
 	private fixed = new Map<string, Fixed[]>();
@@ -202,9 +207,10 @@ class Lexicon {
 
 	private learn(ix: Index, line: string): boolean {
 		if (line.startsWith("~ ")) {
-			const p = spaced(line.slice(2));
+			const [bare, rules] = rulesOf(line.slice(2));
+			const p = spaced(bare);
 			if (p.length !== 2 || p.some((w) => !(ix.posOf(w) & VERB))) return false;
-			group(this.idioms, p[0], { phrase: p, then: [], like: "", way: "double", rude: false });
+			group(this.idioms, p[0], { phrase: p, then: rules, like: "", way: "double", rude: false });
 			return true;
 		}
 		const pair = cut(line, " | ");
@@ -214,11 +220,13 @@ class Lexicon {
 			this.learnFixed(ix, left.slice(2), right);
 			return true;
 		}
-		const [about, ...then] = tokens(left);
+		const [bare, rules] = rulesOf(left);
+		const [about, ...then] = tokens(bare);
 		const [own, like] = cut(right, "=") ?? ["", right];
 		const i = about ? idiom(ix, like, about, then) : undefined;
 		if (!i) return false;
 		i.rude = RUDE.test(line);
+		i.then = [...then, ...rules];
 		if (own) [i.phrase, i.like] = [[own], like];
 		group(this.idioms, about, i);
 		return true;
@@ -229,7 +237,10 @@ class Lexicon {
 		const persons = left.includes("EI3") ? PERSONS.slice(2, 3) : left.includes("EI") ? PERSONS : [["", ""]];
 		for (const [no, own] of persons) {
 			const fill = (s: string) => s.replace(/EI3?/g, no);
-			const [first, ...then] = spaced(fill(left));
+			const [bare, rules] = rulesOf(fill(left));
+			// What must come before the first word is a part of the key.
+			const [, before = "", rest] = bare.match(/^([,^] )?(.*)$/)!;
+			const [start, ...then] = spaced(rest);
 			let instead = fill(right);
 			if (own) {
 				instead = instead
@@ -237,7 +248,7 @@ class Lexicon {
 					.map((w) => ix.inPerson(w, own) ?? w)
 					.join(" ");
 			}
-			group(this.fixed, first, { then, rude: RUDE.test(instead), instead });
+			group(this.fixed, before + start, { then: [...then, ...rules], rude: RUDE.test(instead), instead });
 		}
 	}
 

@@ -240,7 +240,7 @@ test("regular variants are known", () => {
 
 test("the lines of funny texts are sound", () => {
 	const RUDE = /perse|persi|pask|pieru|piere|helvet|perkel|saatan|jumalaut|munassa/;
-	const NAMES = ["loppu", "johdanto", "ennen", "jälkeen", "paluu", "pila", "toisto"];
+	const NAMES = ["loppu", "johdanto", "ennen", "jälkeen", "paluu", "pila", "toisto", "verbi", "kielto", "laatusana", "nimisana"];
 	const seen = new Set<string>();
 	sections(lines, (name, tags, text) => {
 		assert.ok(NAMES.includes(name), name);

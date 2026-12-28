@@ -1,15 +1,16 @@
 /** Makes a text funny: swaps its words and adds remarks. */
 
 import type { App } from "./app.ts";
-import { agree, meant, swaps, type Swap, type Tone } from "./funny.ts";
+import type { Analysis } from "./dict.ts";
+import { NEGATIONS, agree, certain, meant, swaps, type Option, type Swap, type Tone } from "./funny.ts";
 import {
 	COMMAND, DEATH, FAMILY, FORMAL, LONG, NOW, PAST, PERSON, QUESTION, RELAXED, RUDE, SELF, SHORT, STATEMENT, TRAITS, isTopic, section,
 	type Hole, type Line,
 } from "./lines.ts";
-import { ADJ, F, NUM, PRON, formOf, isParticiple } from "./morph.ts";
+import { ADJ, ADV, CONJ, F, NEG, NUM, POSTP, PREP, PRON, SUBST, VERB, formOf, isParticiple } from "./morph.ts";
 import { Rng } from "./random.ts";
 import { Scene, isName, sceneOf } from "./scene.ts";
-import { afterFirst, hash, lowerFirst, sentences, startsUpper, trimSpace, upperFirst } from "./text.ts";
+import { afterFirst, hash, lowerFirst, norm, sentences, startsUpper, trimSpace, upperFirst } from "./text.ts";
 import * as lexicons from "./words.ts";
 
 /** Asked is a text and how to make it funny: amount, tone and rude are from -2 to 2. */
@@ -45,6 +46,13 @@ interface Pick {
 	topic?: number;
 }
 
+/** Extra is something to add before or after a word, at a place in the text. */
+interface Extra {
+	at: number;
+	piece: Piece;
+	isAfter: boolean;
+}
+
 /** Around holds the remarks around a sentence. */
 interface Around {
 	intro?: Piece;
@@ -56,9 +64,31 @@ const MOST_SEEN = 400;
 /** ONCE are the sections whose lines are not told again. */
 const ONCE = new Set(["paluu", "ennen", "pila"]);
 
+/** FIXED are nouns that sayings are made of, so nothing is put before them. */
+const FIXED = new Set(
+	(
+		"aika kerta mieli kanta yhteys osa syy apu puoli kohta huomio kiinni olo vuosi päivä viikko kuukausi tunti minuutti hetki määrä tapa tarve " +
+		"luona jäljellä suhde seuraus vuoro lupa pakko kiire nälkä jano mieltä asia muoto taso tapaus laita väli pää loppu alku ääni vastuu kysymys prosentti euro kymmen sata tuhat miljoona miljardi kello klo uusinta"
+	).split(" "),
+);
+/** ABSOLUTE are adjectives that nothing is more or less. */
+const ABSOLUTE = new Set(
+	(
+		"oma eri koko viime ensi sama ensimmäinen toinen viimeinen ainoa seuraava edellinen moni usea muu jokainen puolikas vasen oikea paras " +
+		"nykyinen entinen tuleva kotimainen ulkomainen valtiollinen kuollut erilainen tietty molemmat valmis"
+	).split(" "),
+);
+
 const plain = (text: string): Piece => ({ text, options: [], at: 0 });
 const remark = (options: string[]): Piece => ({ text: "", options, at: 0 });
 const clamp = (n: number) => Math.min(Math.max(n, -2), 2);
+
+/** isPad is true of an option that keeps the word and adds others to it. */
+function isPad({ text }: Swap, o: Option): boolean {
+	const was = norm(text);
+	const now = norm(o.text);
+	return now.startsWith(`${was} `) || now.startsWith(`${was},`) || now.endsWith(` ${was}`);
+}
 
 /** lowerStart puts a piece in lower case, unless it starts with an acronym. */
 function lowerStart(p: Piece): void {
@@ -89,6 +119,7 @@ class Teller {
 	private topicUse = new Uint32Array(TRAITS);
 	/** chosen holds the option last taken for each word. */
 	private chosen = new Map<string, string>();
+	private pads = new Set<string>();
 	private met = new Map<string, number>();
 	private again = 0;
 
@@ -111,6 +142,8 @@ class Teller {
 		if (this.tone !== undefined) own.push(lexicon(this.tone === RELAXED ? lexicons.RELAXED : lexicons.FORMAL));
 		const shared = lexicon(lexicons.SHARED);
 		const rest = own.length ? [shared] : [];
+		// In no tone of its own, a text may have words of any.
+		if (tone === 0) for (const t of [RELAXED, FORMAL]) if (t !== this.tone) rest.push(lexicon(t === RELAXED ? lexicons.RELAXED : lexicons.FORMAL));
 		if (this.isRude && q.rude === 0) rest.push(lexicon(lexicons.RUDE));
 		this.lexicons = { own: own.length ? own : [shared], rest, isClean: q.rude < 0 };
 	}
@@ -278,7 +311,7 @@ class Teller {
 	/** comment puts remarks after the sentences that they go best with. */
 	private comment(scenes: Scene[], parts: Around[], open: number[]): void {
 		const n = open.length;
-		let budget = Math.floor((n * this.level(0, 15, 30, 50, 80) + this.random(60)) / 100);
+		let budget = Math.floor((n * this.level(0, 15, 45, 70, 100) + this.random(60)) / 100);
 		if (this.amount >= 0) budget = Math.max(1, budget);
 		if (this.amount < -1) return;
 		const taken = new Set<number>();
@@ -350,77 +383,137 @@ class Teller {
 		return out;
 	}
 
-	/** reword swaps some of the words of a sentence. */
+	/** reword swaps the words of a sentence and adds some to it. */
 	private reword(s: Scene): Piece[] {
 		const dark = s.has(DEATH) ? this.app.words.lexicon(lexicons.DARK) : undefined;
 		const found = swaps(this.app, s.text, { ...this.lexicons, dark }, s.known);
 		const on = this.taken(s, found);
+		const extra = this.extras(s, found.filter((_, i) => on[i] !== undefined));
 		const out: Piece[] = [];
 		let at = 0;
+		const keep = (to: number) => {
+			for (const x of extra) {
+				if (x.at < at || x.at > to || (x.at === to && !x.isAfter)) continue;
+				out.push(plain(s.text.slice(at, x.at)), ...(x.isAfter ? [plain(" "), x.piece] : [x.piece, plain(" ")]));
+				at = x.at;
+			}
+			out.push(plain(s.text.slice(at, to)));
+			at = to;
+		};
 		found.forEach((x, i) => {
-			this.keep(s, at, x.from, out);
-			const k = s.tokens.findIndex((t) => t.from === x.from);
-			const again = k < 0 ? undefined : this.mentioned(s, k);
-			if (again) out.push(again, plain(" "));
+			keep(x.from);
+			out.push(...extra.filter((e) => e.at === x.from && !e.isAfter).flatMap((e) => [e.piece, plain(" ")]));
 			const option = on[i];
 			if (option !== undefined) this.told.push(hash(x.options[option].key));
 			out.push({ text: s.text.slice(x.from, x.to), options: x.options.map((o) => o.text), at: option ?? x.options.length });
 			at = x.to;
 		});
-		this.keep(s, at, s.text.length, out);
+		keep(s.text.length);
 		return out;
+	}
+
+	/** extras are words to add to a sentence: before a noun or adjective, or after a verb. */
+	private extras(s: Scene, swapped: Swap[]): Extra[] {
+		const out: Extra[] = [];
+		let before = -2;
+		s.tokens.forEach((t, k) => {
+			const again = this.mentioned(s, k);
+			const isSwapped = swapped.some((x) => x.from <= t.from && t.to <= x.to);
+			let extra = again && { at: t.from, piece: again, isAfter: false };
+			if (!extra && !isSwapped && (k - before > 1 || this.amount > 1) && this.random(100) < this.level(0, 0, 70, 85, 100)) extra = this.extra(s, k);
+			if (!extra) return;
+			out.push(extra);
+			before = k;
+		});
+		return out;
+	}
+
+	private extra(s: Scene, k: number): Extra | undefined {
+		const { from, to, key, found } = s.tokens[k];
+		const { ix } = this.app;
+		const posOf = (i: number) => s.tokens[i]?.found.reduce((pos, a) => pos | ix.rec(a.id).pos, 0) ?? 0;
+		const goesOn = k + 1 < s.tokens.length && s.text.slice(to, s.tokens[k + 1].from) === " ";
+		const after = (name: string) => {
+			const piece = goesOn ? this.added(name, s) : undefined;
+			return piece && { at: to, piece, isAfter: true };
+		};
+		if (NEGATIONS.has(key) && !key.startsWith("äl")) return after("kielto");
+		const isDenied = s.tokens.slice(Math.max(0, k - 3), k).some((t) => NEGATIONS.has(t.key));
+		const isOrder = s.has(COMMAND) && k === 0 && found.some((a) => a.tags.includes(F.IMP_2SG) || a.tags.includes(F.IMP_2PL));
+		if (isOrder || (s.finite(k) !== undefined && !isDenied)) return after("verbi");
+		if (!k || s.text.slice(s.tokens[k - 1].to, from) !== " " || isName(ix, s, k) || certain(found) !== undefined) return;
+		const sense = meant(this.app, key, found);
+		if (!sense) return;
+		const [lemma, [reading]] = sense;
+		const pos = ix.posOf(lemma);
+		if (pos & (ADV | PREP | POSTP | PRON | NUM | CONJ | NEG | VERB)) return;
+		if (pos & ADJ) {
+			// A superlative, as in "suurin", is as much as can be.
+			if (ABSOLUTE.has(lemma) || /[^i]in$/.test(key) || /l[aä]inen$/.test(lemma) || posOf(k - 1) & ADV) return;
+			const piece = this.added("laatusana", s);
+			return piece && { at: from, piece, isAfter: false };
+		}
+		const isTied = FIXED.has(lemma) || FIXED.has(key) || (reading.possessive && reading.tags.length > 1) || posOf(k + 1) & POSTP;
+		if (!(pos & SUBST) || isTied || posOf(k - 1) & (NUM | ADV | CONJ)) return;
+		const piece = this.adjective("nimisana", s, reading);
+		return piece && { at: from, piece, isAfter: false };
+	}
+
+	/** adjective gives some that go before a noun in the form that a is in. */
+	private adjective(name: string, s: Scene, a: Analysis): Piece | undefined {
+		const form = { id: 0, tags: a.tags.slice(0, 1), possessive: "", clitic: "" };
+		const options: string[] = [];
+		for (const { line } of this.draw(this.picks(name, s), 6, (p) => this.weight(p))) {
+			const forms = line.text.split(" ").map((w) => agree(this.app, w, form) ?? w);
+			if (!options.length) this.used.add(line.text);
+			options.push(forms.join(" "));
+		}
+		return options.length ? remark(options) : undefined;
 	}
 
 	/** taken gives the option taken for each swap, if any. */
 	private taken(s: Scene, found: Swap[]): (number | undefined)[] {
 		const on: (number | undefined)[] = found.map(() => undefined);
-		const some = this.random(2);
 		const n = s.tokens.length;
-		let left = this.level(some, 1, 1 + Math.floor(n / 5), 1 + Math.floor(n / 3), n);
+		let left = this.level(this.random(2), 1 + Math.floor(n / 5), n, n, n);
 		const isNext = (a: number, b: number) => (on[a] ?? on[b]) !== undefined && !/\P{White_Space}/u.test(s.text.slice(found[a].to, found[b].from));
 		const order = this.shuffled(found.length).sort((a, b) => Number(found[a].own === 0) - Number(found[b].own === 0));
 		for (const i of order) {
 			const x = found[i];
 			const isNear = (i > 0 && isNext(i - 1, i)) || (i + 1 < found.length && isNext(i, i + 1));
 			const chosen = this.chosen.get(x.lemma);
-			let at = x.options.findIndex((o) => o.key === chosen);
+			let at = x.options.findIndex((o) => o.key === chosen && !isPad(x, o));
 			if (x.dark && (at < 0 || x.isDeed)) at = this.option(x);
-			else if (at < 0 && left > 0 && (this.amount > 1 || !isNear)) {
-				let chance = this.level(50, 55, 65, 80, 100);
+			else if (at < 0 && left > 0 && (this.amount >= 0 || !isNear)) {
+				let chance = this.level(50, 60, 100, 100, 100);
 				if (!x.own && this.isStrict) chance = Math.floor(chance / 5);
 				if (this.random(100) < chance) at = this.option(x);
 				if (at >= 0) left--;
 			}
 			if (at < 0) continue;
 			this.chosen.set(x.lemma, x.options[at].key);
+			if (isPad(x, x.options[at])) this.pads.add(x.options[at].key);
 			on[i] = at;
 		}
 		return on;
 	}
 
 	/** option gives the place of an option to take, or -1. */
-	private option({ options, own, dark }: Swap): number {
+	private option(x: Swap): number {
+		const { options, own, dark } = x;
 		const isLong = (i: number) => options[i].key.split(" ").length > 3;
 		const isAny = !own || dark > 0 || (!this.isStrict && this.random(3) === 0);
-		const n = isAny ? options.length : own;
 		const isFresh = (i: number) => (this.seen.get(hash(options[i].key)) ?? Infinity) > (isLong(i) ? 60 : 12);
-		const fresh = [...options.keys()].slice(0, n).filter(isFresh);
-		if (fresh.length) return fresh[this.random(fresh.length)];
-		const at = this.random(n);
-		return dark || (!isLong(at) && this.random(2)) ? at : -1;
-	}
-
-	/** keep passes text on as it is, but may add to a word that comes again. */
-	private keep(s: Scene, at: number, to: number, out: Piece[]): void {
-		if (to <= at) return;
-		s.tokens.forEach((t, k) => {
-			if (t.from < at || t.to > to) return;
-			const again = this.mentioned(s, k);
-			if (!again) return;
-			out.push(plain(s.text.slice(at, t.from)), again, plain(" "));
-			at = t.from;
-		});
-		out.push(plain(s.text.slice(at, to)));
+		// What only adds to a word is told once.
+		const open = [...options.keys()].filter((i) => !this.pads.has(options[i].key));
+		const near = isAny ? open : open.filter((i) => i < own);
+		const all = near.length ? near : this.isStrict ? [] : open;
+		const fresh = all.filter(isFresh);
+		const from = fresh.length ? fresh : all;
+		// A word that is replaced changes more than one that is added to.
+		const bold = from.filter((i) => !isPad(x, options[i]));
+		const last = bold.length && this.random(4) ? bold : from;
+		return last.length ? last[this.random(last.length)] : -1;
 	}
 
 	/** mentioned gives an adjective such as "sama" for a thing that comes up again. */

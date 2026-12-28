@@ -387,6 +387,9 @@ async function tell(q: Settings) {
 	const told: { pieces: Piece[]; told: number[] } = await post("funny", q);
 	return { ...told, text: told.pieces.map((p) => (swapped(p) ? p.options[p.at] : p.text)).join("") };
 }
+/** reworded gives a funny text in lower case, without what was added to it. */
+const reworded = async (text: string, seed: number) =>
+	(await tell({ text, seed })).pieces.filter((p) => p.text).map((p) => (swapped(p) ? p.options[p.at] : p.text)).join("").replace(/ +/g, " ").replace(/ $/, "").toLowerCase();
 const seeds = (n: number) => Array.from({ length: n }, (_, seed) => seed);
 
 test("funny texts keep the facts", async () => {
@@ -414,13 +417,35 @@ test("funny texts joke about death too", async () => {
 
 test("funny texts keep the grammar", async () => {
 	for (const [text, has] of [
-		["Mieheni kuoli syöpään.", " syövän takia"],
-		["Ukki kuoli kirjastoon.", " kirjastossa"],
-		["Anna ja Pekka menivät naimisiin.", "anna ja pekka menivät naimisiin"],
-		["Otin yhteyttä pankkiin.", "otin yhteyttä"],
-		["Kun söin, en jaksanut lukea.", "en jaksanut "]
-	])
-		for (const seed of seeds(40)) assert.ok((await tell({ text, seed })).text.toLowerCase().includes(has), text);
+		["Mieheni kuoli syöpään.", / syövän takia/],
+		["Ukki kuoli kirjastoon.", /ss[aä]\.$/],
+		["Anna ja Pekka menivät naimisiin.", /anna ja pekka menivät naimisiin/],
+		["Otin yhteyttä pankkiin.", /otin yhteyttä/],
+		["Kun söin, en jaksanut lukea.", /en jaksanut /],
+		["Olen pahoillani.", /pahoillani\.$/],
+		["Kävin uudessa kaupassa.", /ss[aä]\.$/],
+		["Hän on suurin.", /on suurin\.$/],
+		["Äiti ja isä haluavat laulaa.", /[aä]n?\.$/]
+	] as const)
+		for (const seed of seeds(40)) assert.match(await reworded(text, seed), has);
+	for (const [text, hasNot] of [
+		["Kuori ne ja leikkaa.", /(ii|uu|ee|aa|ää)\.$/],
+		["Meidän tulee tehdä se.", /kipittää|lampsii|pölähtää|tupsahtaa/],
+		["Koirat eivät syö.", /pupeltaa|maiskuttaa|ahmii|nauttii/],
+		["Neuvon sinua.", /sanan/],
+		["Poliisi ajaa varasta takaa.", /köröttää|kruisailee/],
+		["Mitä enemmän syön, sitä enemmän nukun.", /^mitä (ihmettä|kummaa)/]
+	] as const)
+		for (const seed of seeds(40)) assert.doesNotMatch(await reworded(text, seed), hasNot);
+});
+
+test("funny texts change most of what they can", async () => {
+	const text = TEXTS[0];
+	const count = (s: string) => s.match(/\p{Alphabetic}+/gu)?.length ?? 0;
+	for (const seed of seeds(40)) {
+		const same = (await tell({ text, seed })).pieces.filter((p) => !swapped(p)).map((p) => p.text);
+		assert.ok(count(same.join(" ")) < 0.4 * count(text), same.join(""));
+	}
 });
 
 test("the settings of funny texts matter", async () => {
