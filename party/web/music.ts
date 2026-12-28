@@ -25,6 +25,7 @@ const PARTS: Record<Exclude<Part, "drums" | "extras" | "rise">, { loud: number; 
 	second: { group: "lead", loud: 0.25, echo: 0.2, room: 0.3, side: -0.3 },
 	riff: { group: "lead", loud: 0.2, echo: 0.4, room: 0.3, side: 0.35 },
 	solo: { group: "lead", loud: 0.27, echo: 0.3, room: 0.2, side: 0.1 },
+	drone: { group: "bass", loud: 0.3, room: 0.25 },
 };
 
 /** WIDE is how far on the sides two players of the same part are. */
@@ -35,6 +36,8 @@ const BEND = 0.05;
 const GRACE = 0.065;
 /** TAKES is how many times each short drum is recorded, so that no two hits in a row need be the same. */
 const TAKES = 3;
+/** SMALL is how many seconds the usual room echoes. */
+const SMALL = 0.7;
 
 /** Sung is how some keys are played: hit is how hard, from 0 to 1, from the key a string is bent from, and take which of two players it is. */
 interface Sung {
@@ -57,14 +60,18 @@ class Shelf {
 	private drums = new Map<string, AudioBuffer>();
 	private strings = new Map<string, ReturnType<typeof stringOf>>();
 	private amps = new Map<number, Float32Array<ArrayBuffer>>();
-	readonly room: AudioBuffer;
+	private rooms = new Map<number, AudioBuffer>();
 	readonly noise: AudioBuffer;
 
 	constructor(audio: BaseAudioContext) {
 		this.audio = audio;
-		this.room = roomOf(audio);
 		this.noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
 		this.noise.getChannelData(0).forEach((_, i, all) => (all[i] = Math.random() * 2 - 1));
+	}
+
+	room(long = SMALL): AudioBuffer {
+		if (!this.rooms.has(long)) this.rooms.set(long, roomOf(this.audio, long));
+		return this.rooms.get(long)!;
 	}
 
 	drum(drum: Drum, take: number): AudioBuffer {
@@ -129,7 +136,7 @@ export class Band {
 		const again = new GainNode(audio, { gain: 0.34 });
 		this.echo.connect(new BiquadFilterNode(audio, { type: "lowpass", frequency: 2400 })).connect(again).connect(this.echo);
 		again.connect(this.out);
-		this.room = new ConvolverNode(audio, { buffer: this.shelf.room });
+		this.room = new ConvolverNode(audio, { buffer: this.shelf.room(style.hall) });
 		this.room.connect(this.out);
 		// A band has its drums in the same room.
 		this.drums.connect(new GainNode(audio, { gain: 0.12 * this.hand * (this.mix.room ?? 1) })).connect(this.room);
@@ -217,7 +224,7 @@ export class Band {
 	/** sing plays keys with a voice. The softer they are hit, from 0 to 1, the darker they sound. */
 	private sing(voice: Voice, all: number[], at: number, long: number, loud: number, to: AudioNode, { isUp, hit = 1, from, take }: Sung = {}): void {
 		const { audio } = this;
-		const { waves, rise = 0.008, fall, isHeld, cut, ring = 2, strum = 0, breath, drive } = voice;
+		const { waves, rise = 0.008, fall, isHeld, cut, pace = 0.07, vowel, ring = 2, strum = 0, breath, drive } = voice;
 		// No string is quite in tune.
 		const keys = all.map((key, i) => ({ key: key + this.stray(0.04), at: at + strum * (isUp ? all.length - 1 - i : i) }));
 		const most = loud * voice.loud;
@@ -232,18 +239,19 @@ export class Band {
 		if (cut) {
 			const bright = 0.55 + 0.45 * hit;
 			const filter = new BiquadFilterNode(audio, { type: "lowpass", frequency: cut[0] * bright, Q: ring });
-			cut.slice(1).forEach((place, i) => filter.frequency.setTargetAtTime(place * bright, at + i * 0.07, cut.length > 2 ? 0.035 : 0.07));
+			cut.slice(1).forEach((place, i) => filter.frequency.setTargetAtTime(place * bright, at + i * pace, cut.length > 2 ? pace / 2 : pace));
 			filter.connect(env);
 			into = filter;
 		}
+		if (vowel) into = this.throat(vowel, into);
 		if (drive) into = this.amp(drive, 0.9 * hertz(Math.min(...all)), into);
 		if (voice.pluck) for (const { key, at } of keys) this.pluck(key, voice, at, end, drive ? into : env, from, take);
 		if (breath) this.breathe(hertz(all[0]), breath, at, end, env);
-		if (waves.length) this.swing(voice, keys, at, end, into);
+		if (waves.length) this.swing(voice, keys, at, end, into, from);
 	}
 
 	/** swing starts the waves of a voice. */
-	private swing({ waves, shiver, bend, slide }: Voice, keys: { key: number; at: number }[], at: number, end: number, to: AudioNode): void {
+	private swing({ waves, shiver, bend, slide }: Voice, keys: { key: number; at: number }[], at: number, end: number, to: AudioNode, from?: number): void {
 		const { audio } = this;
 		const wavers = shiver && end - at > 0.45 ? this.shiver(shiver, at, end) : undefined;
 		const bends = keys.map(({ key, at }) => bend && this.bend(hertz(key), bend, at, end));
@@ -254,7 +262,10 @@ export class Band {
 				const wave = new OscillatorNode(audio, { type, frequency: hertz(key) * times });
 				wavers?.connect(wave.detune);
 				bends[i]?.connect(wave.frequency);
-				if (slide) {
+				if (from) {
+					wave.detune.setValueAtTime(100 * (from - key), at);
+					wave.detune.setTargetAtTime(0, at + BEND, BEND);
+				} else if (slide) {
 					wave.detune.setValueAtTime(slide, at);
 					wave.detune.setTargetAtTime(0, at, 0.012);
 				}
@@ -277,6 +288,13 @@ export class Band {
 	private amp(drive: number, lowest: number, to: AudioNode): AudioNode {
 		const into = new GainNode(this.audio, { gain: 1 / 3 });
 		into.connect(new WaveShaperNode(this.audio, { curve: this.shelf.amp(drive), oversample: "2x" })).connect(new BiquadFilterNode(this.audio, { type: "highpass", frequency: lowest })).connect(to);
+		return into;
+	}
+
+	/** throat gives where to plug in what is to sound like a vowel. */
+	private throat(vowel: [number, number][], to: AudioNode): AudioNode {
+		const into = new GainNode(this.audio);
+		for (const [frequency, gain] of vowel) into.connect(new BiquadFilterNode(this.audio, { type: "bandpass", frequency, Q: 5 })).connect(new GainNode(this.audio, { gain })).connect(to);
 		return into;
 	}
 

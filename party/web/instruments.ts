@@ -53,6 +53,10 @@ export const DRUMS: Record<Drum, Hit> = {
 	tambourine: { long: 0.18, loud: 0.16, side: 0.4, wave: (t, _, h) => h * 0.5 * exp(-t * 24) * (0.65 + 0.35 * tone(36 * t)) },
 	triangle: { long: 0.9, loud: 0.07, side: 0.45, wave: (t) => (tone(4186 * t) + 0.6 * tone(6790 * t) + 0.35 * tone(9870 * t)) * exp(-t * 6) },
 	impact: { long: 1.2, loud: 0.6, wave: (t, n) => (tone(38 * t + 8 * (1 - exp(-t * 11))) * exp(-t * 4) + n * 0.18 * exp(-t * 8)) * min(1, (1.2 - t) * 8) },
+	// Three for films: a barrel hit with sticks, a frame drum with jingles, and one that is more felt than heard.
+	taiko: { long: 1, loud: 0.62, key: 48, wave: (t, n) => Math.tanh(1.5 * tone(66 * t + 2.6 * (1 - exp(-t * 26))) * exp(-t * 6)) + 0.35 * tone(149 * t) * exp(-t * 15) + n * 0.35 * exp(-t * 90) },
+	frame: { long: 0.5, loud: 0.36, key: 60, side: 0.25, wave: (t, n, h) => tone(128 * t + 0.8 * (1 - exp(-t * 60))) * exp(-t * 11) + n * 0.25 * exp(-t * 130) + h * 0.12 * exp(-t * 20) },
+	doom: { long: 2.4, loud: 0.6, wave: (t, n) => Math.tanh(1.8 * tone(36 * t + 5 * (1 - exp(-t * 10))) * exp(-t * 2.1)) + n * 0.14 * exp(-t * 14) },
 };
 
 /** Voice is how an instrument with keys sounds. */
@@ -67,6 +71,10 @@ export interface Voice {
 	isHeld?: boolean;
 	/** cut has the places that the filter goes through, and ring how much it rings. */
 	cut?: number[];
+	/** pace is how many seconds it takes from one place to the next, if not the usual. */
+	pace?: number;
+	/** vowel has the places that a throat makes louder, and how loud each is. */
+	vowel?: [number, number][];
 	ring?: number;
 	/** shiver is how much the key wavers. */
 	shiver?: number;
@@ -80,7 +88,7 @@ export interface Voice {
 	drive?: number;
 	/** isWide has two players, one on each side. */
 	isWide?: boolean;
-	/** isBent bends the string up to a note that has a grace, and isTwin has another string an octave up beside each. */
+	/** isBent bends up to a note that has a grace, and isTwin has another string an octave up beside each. */
 	isBent?: boolean;
 	isTwin?: boolean;
 	/** slide is from how many cents above the key it comes. */
@@ -140,6 +148,15 @@ export const VOICES: Record<Instrument, Voice> = {
 	howl: { loud: 0.62, waves: [], fall: 0.22, isHeld: true, cut: [2700, 3500, 2500], ring: 1.6, pluck: 1, pick: 0.1, drive: 9, shiver: 22, isBent: true },
 	moog: { loud: 0.95, waves: [["sawtooth", 1, 0.6], ["square", 0.998, 0.3]], rise: 0.01, fall: 0.16, isHeld: true, cut: [700, 3600, 1700], ring: 5, shiver: 12, slide: -200 },
 	glass: { loud: 2.4, waves: [["triangle", 1, 0.8], ["square", 2, 0.08]], fall: 0.16 },
+
+	braam: { loud: 1.25, waves: [["sawtooth", 0.5, 0.5], ["sawtooth", 0.996, 0.5], ["sawtooth", 1.005, 0.5], ["square", 0.25, 0.3]], rise: 0.05, fall: 1.4, isHeld: true, cut: [180, 2200, 420], pace: 0.32, ring: 1.2, drive: 2 },
+	monks: { loud: 2.6, waves: [["sawtooth", 0.996, 0.5], ["sawtooth", 1.004, 0.5], ["sawtooth", 0.5, 0.35]], rise: 0.5, fall: 1.2, isHeld: true, vowel: [[420, 1], [800, 0.5], [2500, 0.12]], shiver: 5 },
+	celli: { loud: 1.1, waves: [["sawtooth", 0.996, 0.5], ["sawtooth", 1.004, 0.5], ["sine", 1, 0.3]], rise: 0.22, fall: 0.7, isHeld: true, cut: [420, 950], pace: 0.4, ring: 0.8, shiver: 5 },
+	pipes: { loud: 0.55, waves: [["sine", 1, 0.8], ["sine", 2, 0.45], ["sine", 3, 0.15], ["sine", 4.01, 0.25], ["sine", 8, 0.06]], rise: 0.035, fall: 0.35, isHeld: true, breath: 0.03 },
+	spiccato: { loud: 2.2, waves: [["sawtooth", 0.996, 0.5], ["sawtooth", 1.004, 0.5]], rise: 0.012, fall: 0.2, cut: [3000, 900], ring: 1 },
+	singer: { loud: 3, waves: [["sawtooth", 1, 0.7], ["triangle", 1.003, 0.5]], rise: 0.12, fall: 0.45, isHeld: true, vowel: [[720, 1], [1250, 0.6], [2900, 0.22]], shiver: 32, breath: 0.05, isBent: true },
+	duduk: { loud: 0.75, waves: [["square", 1, 0.4], ["triangle", 1, 0.6], ["sawtooth", 1.003, 0.15]], rise: 0.09, fall: 0.25, isHeld: true, cut: [700, 1500], pace: 0.15, ring: 1.4, shiver: 20, breath: 0.16, isBent: true },
+	horns: { loud: 1.1, waves: [["sawtooth", 0.997, 0.5], ["sawtooth", 1.003, 0.5], ["triangle", 1, 0.4]], rise: 0.06, fall: 0.3, isHeld: true, cut: [380, 1500, 1000], pace: 0.12, ring: 0.8, shiver: 5 },
 };
 
 /** drumOf makes the sound of a drum. */
@@ -177,9 +194,9 @@ export function stringOf(audio: BaseAudioContext, frequency: number, bright: num
 /** ampOf is the curve of an amplifier, for a sound three times as loud as fits it. The more it drives, the longer a note stays as loud. */
 export const ampOf = (drive: number) => Float32Array.from({ length: 2049 }, (_, i) => Math.tanh(3 * drive * (i / 1024 - 1)) / Math.tanh(drive));
 
-/** roomOf is the echo of a small room, a little different on each side. */
-export function roomOf(audio: BaseAudioContext): AudioBuffer {
-	const buffer = audio.createBuffer(2, audio.sampleRate * 0.7, audio.sampleRate);
+/** roomOf is the echo of a room that lasts so many seconds, a little different on each side. */
+export function roomOf(audio: BaseAudioContext, long: number): AudioBuffer {
+	const buffer = audio.createBuffer(2, audio.sampleRate * long, audio.sampleRate);
 	for (const side of [0, 1]) {
 		let soft = 0;
 		buffer.getChannelData(side).forEach((_, i, all) => (all[i] = (soft += (Math.random() * 2 - 1 - soft) * 0.45) * exp((-6.5 * i) / all.length)));

@@ -7,10 +7,10 @@ import type { Note, Part } from "./tune.ts";
 /** FEEL tells how many milliseconds late each player is, and how many they stray from that. */
 const FEEL: Record<Part, [number, number]> = {
 	drums: [7, 4], extras: [8, 8], bass: [10, 5], stab: [11, 8], pad: [9, 10], arp: [10, 7],
-	lead: [15, 10], second: [19, 11], riff: [14, 9], solo: [17, 11], rise: [0, 0],
+	lead: [15, 10], second: [19, 11], riff: [14, 9], solo: [17, 11], drone: [0, 10], rise: [0, 0],
 };
 /** LIGHT are the drums that keep the time, and are the hardest on the beat. */
-const LIGHT: Note["sound"][] = ["hat", "ride", "shaker", "tambourine", "conga", "guiro", "brush", "block"];
+const LIGHT: Note["sound"][] = ["hat", "ride", "shaker", "tambourine", "conga", "guiro", "brush", "block", "frame"];
 const TUNES: Part[] = ["lead", "second", "solo"];
 
 /** played makes the steps of a tune sound as if a band played them. */

@@ -7,7 +7,7 @@ import { played } from "./hand.ts";
 import { melody, type Scale, type Sung } from "./melody.ts";
 import { MODES, type Drum, type Groove, type Instrument, type Style } from "./styles.ts";
 
-export type Part = "drums" | "extras" | "bass" | "stab" | "pad" | "arp" | "lead" | "second" | "riff" | "solo" | "rise";
+export type Part = "drums" | "extras" | "bass" | "stab" | "pad" | "arp" | "lead" | "second" | "riff" | "solo" | "drone" | "rise";
 
 export interface Note {
 	part: Part;
@@ -42,7 +42,7 @@ const LONG = 1.1;
 const ARPS = [[0, 1, 2, 3, 2, 1], [0, 2, 1, 3], [3, 2, 1, 0], [0, 1, 2], [0, 2, 1, 2], [0, 3, 1, 3, 2, 3], [0, 1, 2, 3, 4, 3, 2, 1]];
 const LOUD: Record<string, number> = { x: 1, o: 0.45, h: 1, l: 1 };
 /** SKINS are the keys of the high and the low sound of what comes in two. */
-const SKINS: Partial<Record<Drum, [number, number]>> = { conga: [67, 60], agogo: [79, 72], tom: [62, 53], bigtom: [60, 50] };
+const SKINS: Partial<Record<Drum, [number, number]>> = { conga: [67, 60], agogo: [79, 72], tom: [62, 53], bigtom: [60, 50], taiko: [51, 44], frame: [66, 56] };
 
 /** chordOf reads a chord such as 5, 5! with its third made high, or 5b with its seventh made low. A plain one has its root again and no seventh. */
 function chordOf(name: string, { root, steps }: Scale, isPlain?: boolean): number[] {
@@ -67,7 +67,7 @@ interface Plan {
 	bass: string[];
 	stab: string[];
 	arp: { order: number[]; every: number };
-	voices: Record<"bass" | "stab" | "pad" | "arp" | "lead" | "other", Instrument>;
+	voices: Record<"bass" | "stab" | "pad" | "arp" | "drone" | "lead" | "other", Instrument>;
 	/** chords and tunes are those of the verse, the chorus and the bridge. */
 	chords: ((step: number) => number[])[];
 	tunes: (Sung | undefined)[][];
@@ -104,12 +104,12 @@ function planOf(style: Style, random: Random): Plan {
 		lift: ((roots[other] - roots[nth] + 17) % 12) - 5,
 		grooves,
 		snare: SNARES.find((drum) => drum in grooves[0]) ?? "block",
-		tom: grooves.some((groove) => groove.bigtom) ? "bigtom" : "tom",
+		tom: (["bigtom", "taiko"] as const).find((drum) => grooves.some((groove) => groove[drum])) ?? "tom",
 		extras: shuffled(style.extras, random).slice(0, one([1, 2])),
 		bass: shuffled(style.bass, random),
 		stab: shuffled(style.stab, random),
 		arp: { order: one(ARPS), every: one([1, 2, 2]) },
-		voices: { bass: one(style.basses), stab: one(style.keys), pad: one(style.pads), arp: one(style.arps), lead, other: second },
+		voices: { bass: one(style.basses), stab: one(style.keys), pad: one(style.pads), arp: one(style.arps), drone: one(style.drones ?? style.pads), lead, other: second },
 		chords,
 		tunes: chords.map((chordAt, i) => melody(style, kinds[i % kinds.length], scale, chordAt, random)),
 		solo: style.isRock ? melody(style, "wail", scale, chords[1], random) : melody(style, "dance", scale, chords[1], random, 0.75),
@@ -118,8 +118,8 @@ function planOf(style: Style, random: Random): Plan {
 	};
 }
 
-/** GUITARS are held with a grip of the style, and may be damped with the hand. */
-const GUITARS: Instrument[] = ["crunch", "acoustic", "twelve"];
+/** GRIPPED hold low chords with a grip of the style. The guitars may be damped with the hand. */
+const GRIPPED: Instrument[] = ["crunch", "acoustic", "twelve", "braam"];
 
 /** gripOf gives the keys of a chord on a guitar. A boogie goes from the fifth to the sixth and back on every other beat. */
 function gripOf(chord: number[], grip: Style["grip"], isOdd: boolean): number[] {
@@ -146,7 +146,7 @@ const voicing = (chord: number[], from: number) => [...new Set(chord.map((n) => 
 const gapOf = (row: string, i: number) => (row.slice(i + 1).match(/^\.*/)?.[0].length ?? 0) + 1;
 
 /** SNARES are the drums that may play a fill. */
-const SNARES: Drum[] = ["snare", "crack", "fat", "gate", "march", "snare8", "clap", "snap", "conga", "rim"];
+const SNARES: Drum[] = ["snare", "crack", "fat", "gate", "march", "snare8", "clap", "snap", "conga", "rim", "taiko"];
 
 type Fill = (left: number, beat: number) => [Drum, number, number?][];
 /** FILLS tell what to hit when so many steps are left of a section. */
@@ -191,7 +191,7 @@ function riseAt({ snare, style: { beat, bar } }: Plan, i: number, all: number): 
 
 /** sectionOf writes a section, step by step. */
 function sectionOf(plan: Plan, section: Section, before: Section | undefined, random: Random): Note[][] {
-	const { bars, parts, song, isRising, isStopped, isSwapped, isLifted } = section;
+	const { bars, parts, song, isRising, isStopped, isSwapped, isLifted, swell = [1, 1] } = section;
 	const { style, voices, extras, arp, high } = plan;
 	const { bar, beat } = style;
 	const has = new Set(parts);
@@ -228,13 +228,14 @@ function sectionOf(plan: Plan, section: Section, before: Section | undefined, ra
 		}
 		const isBand = !isStopped || !at;
 		const [low, next] = style.isPedal && song !== 1 ? [plan.home, plan.home] : [chord, chordAt(i + bar)];
-		if (bass[at] !== "." && isBand) add("bass", voices.bass, [bassKey(bass[at], low, next)], Math.min(3 * (style.isQuiet ? 2 : 1), gapOf(bass, at)));
+		if (bass[at] !== "." && isBand) add("bass", voices.bass, [bassKey(bass[at], low, next)], Math.min(style.isFilm ? bar : 3 * (style.isQuiet ? 2 : 1), gapOf(bass, at)));
 		const isHit = isStopped ? !at : stab[at] === "x";
-		if (GUITARS.includes(voices.stab)) {
+		if (GRIPPED.includes(voices.stab)) {
 			const keys = gripOf(chord, style.grip, Math.floor(at / beat) % 2 === 1);
 			if (isHit) add("stab", voices.stab, keys, isStopped ? bar / 2 : gapOf(stab, at));
 			else if (stab[at] === "o" && !isStopped) add("stab", voices.stab, keys.slice(0, 2), 0.6, 0.5);
 		} else if (isHit) add("stab", voices.stab, voicing(chord.slice(1), high), 1.6);
+		if (i % (2 * bar) === 0) add("drone", voices.drone, gripOf(plan.home, "power", false).slice(0, 2), Math.min(2 * bar, all - i));
 		if (isNew) add("pad", voices.pad, voicing(chord, high), chordAt(i + bar / 2) === chord ? bar : bar / 2);
 		if (i % arp.every === 0) {
 			const n = arp.order[(i / arp.every) % arp.order.length];
@@ -252,7 +253,8 @@ function sectionOf(plan: Plan, section: Section, before: Section | undefined, ra
 		if (isGap) add("riff", leads[1], [12 + answer[((bar - at) >> 1) % answer.length]], 1);
 		const run = plan.solo[i % plan.solo.length];
 		if (run) add("solo", leads[1], [run.key], run.long, i % beat ? 0.75 : 1, run.grace);
-		return notes;
+		const force = swell[0] + ((swell[1] - swell[0]) * i) / all;
+		return notes.map((note) => ({ ...note, loud: note.loud * force }));
 	});
 }
 
@@ -261,9 +263,10 @@ function closing({ chords, voices, style, high }: Plan, lift: number): Note[][] 
 	const chord = chords[0](0);
 	const hit: Note[] = [
 		{ part: "bass", sound: voices.bass, keys: [audible(bassKey("1", chord, chord) + lift)], long: 6, loud: 1 },
-		{ part: "stab", sound: voices.stab, keys: (GUITARS.includes(voices.stab) ? gripOf(chord, "power", false) : voicing(chord.slice(0, 3), high)).map((key) => key + lift), long: 6, loud: 1.2 },
+		{ part: "stab", sound: voices.stab, keys: (GRIPPED.includes(voices.stab) ? gripOf(chord, "power", false) : voicing(chord.slice(0, 3), high)).map((key) => key + lift), long: 6, loud: 1.2 },
 	];
-	if (!style.isQuiet) hit.push({ part: "drums", sound: "crash", keys: [], long: 8, loud: 0.9 }, { part: "drums", sound: "kick", keys: [], long: 1, loud: 1 });
+	if (style.isFilm) hit.push({ part: "drums", sound: "doom", keys: [], long: 1, loud: 1 }, { part: "pad", sound: voices.pad, keys: voicing(chord, high).map((key) => key + lift), long: 8, loud: 1 });
+	else if (!style.isQuiet) hit.push({ part: "drums", sound: "crash", keys: [], long: 8, loud: 0.9 }, { part: "drums", sound: "kick", keys: [], long: 1, loud: 1 });
 	return Array.from({ length: style.bar }, (_, i) => (i ? [] : hit));
 }
 

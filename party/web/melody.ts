@@ -42,6 +42,9 @@ const WAYS: Record<Kind, Way> = {
 	// Two for a guitar: short answers, and long bent notes high up.
 	lick: { moves: [-2, -1, -1, 1, 1, 2, -3], dense: 0.72, loose: 0.75, most: 5, low: 62, orders: ["abacabad", "abcbabcd"], waits: 0.35, graced: 0.4 },
 	wail: { moves: [-2, -1, -1, 0, 1, 1, 2, 3], dense: 0.45, loose: 0.5, most: 9, low: 69, orders: ["abacabcd", "aabcaabd"], graced: 0.55 },
+	// Two for films: a slow one that slides from note to note, and a broad one with leaps.
+	lament: { moves: [-2, -1, -1, -1, 0, 1, 1, 2], dense: 0.2, loose: 0.25, most: 16, low: 64, orders: ["abacabad", "aabaaabc", "abcbabcd"], isWhole: true, graced: 0.7 },
+	theme: { moves: [-2, -1, -1, 1, 1, 2, 3, 4, -3], dense: 0.22, loose: 0.15, most: 12, low: 62, orders: TOLD, isWhole: true },
 	morse: { moves: [0, 0, 0, 0, 0, 1, -1, 2], dense: 0.7, loose: 0.6, most: 2, low: 65, orders: ["aabaaabc", "abababac"] },
 };
 

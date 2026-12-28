@@ -8,7 +8,7 @@ import { crossed } from "./web/cross.ts";
 import { DRUMS, VOICES } from "./web/instruments.ts";
 import { MODES, STYLES } from "./web/styles.ts";
 import { formOf } from "./web/form.ts";
-import { compose } from "./web/tune.ts";
+import { compose, type Note } from "./web/tune.ts";
 import { apply, isOp, LINE_MAX, type Stroke } from "./src/sheet.ts";
 import { DRAWN, isNear, TOPICS } from "./src/words.ts";
 
@@ -475,12 +475,12 @@ test("a band strays a little from the beat, and a machine does not", () => {
 test("a rock band plays with every other band now and then", () => {
 	for (const style of STYLES) {
 		const mixed = Array.from({ length: 60 }, (_, i) => crossed(style, seeded(i * 97 + 1))).filter((other) => other !== style);
-		// No other quiet style is in the time of the ballad.
-		if (style.name === "ballad") assert.equal(mixed.length, 0);
+		// No other quiet style is in the time of the ballad, and an orchestra has no guests.
+		if (style.name === "ballad" || style.isFilm) assert.equal(mixed.length, 0);
 		else assert.ok(mixed.length > 10 && mixed.length < 40, `${style.name} ${mixed.length}`);
 		for (const { name, bar, beat, grooves } of mixed) {
 			const [own, guest] = name.split(" + ").map((name) => STYLES.find((other) => other.name === name)!);
-			assert.ok(!own.isRock === !!guest.isRock && !own.isQuiet === !guest.isQuiet, name);
+			assert.ok(!guest.isFilm && !own.isRock === !!guest.isRock && !own.isQuiet === !guest.isQuiet, name);
 			assert.deepEqual([bar, beat], [own.bar, own.beat]);
 			for (const row of grooves.flatMap((groove) => Object.values(groove))) assert.equal(row.length % bar, 0, name);
 		}
@@ -497,9 +497,21 @@ test("a guitar holds a chord low, damps some, and bends a string to a note", () 
 });
 
 test("no two tunes of a style have the same order", () => {
-	for (const isQuiet of [false, true]) {
-		const forms = Array.from({ length: 50 }, (_, i) => formOf({ isQuiet }, 34, seeded(i + 1)).map(({ bars, parts }) => bars + parts.join()).join(" "));
+	for (const style of [{ isQuiet: false }, { isQuiet: true }, { isFilm: true }]) {
+		const forms = Array.from({ length: 50 }, (_, i) => formOf(style, 34, seeded(i + 1)).map(({ bars, parts }) => bars + parts.join()).join(" "));
 		assert.equal(new Set(forms).size, forms.length);
+	}
+});
+
+test("a film tune ends higher than it starts, over a drone", () => {
+	for (const style of STYLES.filter(({ isFilm }) => isFilm)) {
+		for (let seed = 1; seed < 20; seed++) {
+			const { steps } = compose(style, seeded(seed));
+			const force = (from: Note[][]) => from.flat().reduce((sum, { loud }) => sum + loud, 0) / from.length;
+			const part = 2 * style.bar;
+			assert.ok(steps[0].some(({ part }) => part === "drone"), style.name);
+			assert.ok(force(steps.slice(0, part)) < force(steps.slice(-part - style.bar, -style.bar)), `${style.name} ${seed}`);
+		}
 	}
 });
 

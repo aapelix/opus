@@ -6,7 +6,7 @@ export type Mood = "lobby" | "draw" | "phone" | "fake" | "end";
 export type Drum =
 	| "kick" | "boom" | "thud" | "punch" | "kick8" | "snare" | "crack" | "gate" | "march" | "brush" | "snare8" | "rim" | "clap" | "snap"
 	| "hat" | "open" | "ride" | "hat8" | "crash" | "tom" | "conga" | "agogo" | "cowbell" | "clave" | "shaker" | "guiro" | "block"
-	| "tambourine" | "triangle" | "impact" | "fat" | "bigtom";
+	| "tambourine" | "triangle" | "impact" | "fat" | "bigtom" | "taiko" | "frame" | "doom";
 
 export type Instrument =
 	// for the bass
@@ -16,16 +16,18 @@ export type Instrument =
 	| "crunch" | "acoustic" | "twelve" | "leslie" | "mellotron"
 	// for the melody
 	| "marimba" | "pulse" | "whistle" | "vibes" | "saws" | "steel" | "kantele" | "bell" | "clarinet" | "trumpet" | "chip" | "glass"
-	| "guitar" | "flute" | "musicbox" | "melodica" | "strat" | "howl" | "moog";
+	| "guitar" | "flute" | "musicbox" | "melodica" | "strat" | "howl" | "moog"
+	// for films
+	| "braam" | "monks" | "celli" | "pipes" | "spiccato" | "singer" | "duduk" | "horns";
 
 /** Kind is a way to make a melody, as in melody.ts. */
-export type Kind = "hook" | "song" | "dance" | "riff" | "fanfare" | "talk" | "falling" | "morse" | "lick" | "wail";
-export type Mode = "major" | "minor" | "dorian" | "mixolydian" | "phrygian" | "lydian";
+export type Kind = "hook" | "song" | "dance" | "riff" | "fanfare" | "talk" | "falling" | "morse" | "lick" | "wail" | "lament" | "theme";
+export type Mode = "major" | "minor" | "dorian" | "mixolydian" | "phrygian" | "lydian" | "hijaz";
 
 /**
  * MODES have the steps of a scale, the three keys it may be in, and chords. The
  * keys have one flat, none and one sharp, so that the sounds of the page, which
- * are in the scale of C D E G A, fit them all. A chord is a step of the scale,
+ * are in the scale of C D E G A, fit them all, but for one in hijaz. A chord is a step of the scale,
  * where 5! has its third made high, 4b its seventh low, and 1/5 share a bar.
  */
 export const MODES: Record<Mode, { steps: number[]; roots: [number, number, number]; chords: string[] }> = {
@@ -41,6 +43,7 @@ export const MODES: Record<Mode, { steps: number[]; roots: [number, number, numb
 	mixolydian: { steps: [0, 2, 4, 5, 7, 9, 10], roots: [0, 7, 2], chords: ["1 7 4 1", "1 1 7 4", "1 4 7 1", "1 5 7 4", "1/7 4/1 1/7 4", "4 1 7 1", "1 1 1 7"] },
 	phrygian: { steps: [0, 1, 3, 5, 7, 8, 10], roots: [9, 4, 11], chords: ["1 2 1 2", "1 1 2 3", "1 2 3 2", "4 3 2 1", "1/2 1/2 3/2 1"] },
 	lydian: { steps: [0, 2, 4, 6, 7, 9, 11], roots: [10, 5, 0], chords: ["1 2 1 2", "1 1 2 2", "1 2 7 3", "1 6 2 1", "1 3 2 2"] },
+	hijaz: { steps: [0, 1, 4, 5, 7, 8, 10], roots: [2, 9, 4], chords: ["1 1 2 1", "1 2 1 7", "1 1 4 1", "4 1 2 1", "1 1 1 2"] },
 };
 
 /** Groove has the rows of the drums, of one bar or two: x is a hit, o a soft one, and h and l are high and low. */
@@ -72,6 +75,10 @@ export interface Style {
 	isRock?: boolean;
 	grip?: "power" | "open" | "boogie";
 	isPedal?: boolean;
+	/** isFilm grows from next to nothing to a height, over drones. hall is how many seconds its room echoes. */
+	isFilm?: boolean;
+	drones?: Instrument[];
+	hall?: number;
 	/** hand is how much the players stray from the beat: 1 is a band, and 0 a machine. */
 	hand?: number;
 	basses: Instrument[];
@@ -509,5 +516,52 @@ export const STYLES: Style[] = [
 		chords: { major: ["1 1 1 1 4 4 5 5", "1 4 5 4", "1 1 4 5", "1 5 4 1", "4 1 5 1"] }, isPlain: true,
 		kinds: ["hook", "fanfare", "lick"], basses: ["pick", "upright"], keys: ["strat", "acoustic", "crunch"], leads: ["leslie", "strat", "accordion"], arps: ["strat"], pads: ["leslie"],
 		mix: { drums: 0.75, chords: 1.8 },
+	},
+	{
+		name: "desert", moods: ["lobby", "draw", "phone", "fake"], bar: 16, beat: 4, tempo: [66, 80], swing: 0, modes: ["hijaz", "phrygian"], isFilm: true, grip: "power", isPedal: true, hall: 4.5,
+		grooves: [
+			{ taiko: "h.....l...h.....", frame: "h..l..h.l..h..l." },
+			{ taiko: "h..h..l.h..h..ll", doom: "x...............", frame: "h.llh.llh.llh.ll" },
+			{ doom: "x.........x.....", taiko: "......l.l...h.ll", shaker: SHAKE },
+		],
+		extras: [["frame", "h..l..h...l.l..."], ["shaker", "..o...o...o...o."], ["doom", "x..............................."]],
+		bass: ["1...............", "1.........1.....", "1.......1.....a."], stab: ["x...............", "x.........x.....", "x.....x........."],
+		chords: { phrygian: ["1 1 2 1", "1 2 1 7", "1 1 6 7", "1 1 1 2"] }, isPlain: true,
+		kinds: ["lament"], basses: ["sub", "reese"], keys: ["braam"], leads: ["singer", "duduk"], arps: ["kantele", "spiccato"], pads: ["celli", "monks"], drones: ["monks", "celli"],
+		mix: { all: 0.8, chords: 1.4, lead: 1.2, echo: 0.8, room: 3 },
+	},
+	{
+		name: "cosmos", moods: ["lobby", "phone", "fake"], bar: 12, beat: 4, tempo: [92, 112], swing: 0, modes: ["minor", "lydian", "major"], isFilm: true, isQuiet: true, hall: 5,
+		grooves: [{ doom: "x...........", block: "o...o...o..." }, { doom: "x.......................", triangle: "o..........." }],
+		extras: [["block", "o...o...o..."], ["triangle", "x......................."]],
+		bass: ["1..........."], stab: ["x..........."],
+		chords: { minor: ["6 7 1 1", "6 7 1 3", "1 6 3 7", "4 6 1 7"], major: ["4 5 6 6", "4 5 6 1", "1 3 4 4"], lydian: ["1 2 6 6", "1 1 2 2", "6 2 1 1"] }, isPlain: true,
+		kinds: ["theme", "lament"], basses: ["sub", "celli"], keys: ["pipes"], leads: ["pipes", "piano", "strings", "singer"], arps: ["pipes", "piano"], pads: ["pipes", "strings", "choir"], drones: ["celli", "pipes"],
+		mix: { all: 1.3, drums: 0.6, chords: 1.5, room: 3 },
+	},
+	{
+		name: "battle", moods: ["draw", "fake", "end"], bar: 16, beat: 4, tempo: [118, 138], swing: 0, modes: ["minor"], isFilm: true, grip: "power", hall: 3,
+		grooves: [
+			{ taiko: "h..h..h.l..h..l.", march: "..o.oo..o.o.oooo" },
+			{ taiko: "h.llh.llh.llh.hh", doom: "x.......x.......", march: BACKBEAT },
+			{ doom: "x.......x.......", taiko: "l.l.l.l.l.l.hhhh" },
+		],
+		extras: [["taiko", "h.....h.....l.l."], ["march", "x.oox.oox.ooxxoo"], ["triangle", OFFBEAT]],
+		bass: ["1..1..1.1..1..1.", "1.1.1.1.1.1.1.1.", "1.......1...1.a."], stab: ["x...............", "x.......x.......", "x.....x.....x..."],
+		chords: { minor: ["1 6 3 7", "1 1 6 7", "6 7 1 1", "1 6 4 5!", "1 7 6 5!", "4 6 1 5!"] }, isPlain: true,
+		kinds: ["theme", "fanfare"], basses: ["celli", "saw"], keys: ["braam", "brass"], leads: ["horns", "trumpet", "strings"], arps: ["spiccato"], pads: ["choir", "strings"], drones: ["celli"],
+		mix: { all: 0.68, chords: 1.6, lead: 1.2, room: 2.2 },
+	},
+	{
+		name: "quest", moods: ["lobby", "draw", "end"], bar: 12, beat: 3, tempo: [104, 126], swing: 0, modes: ["major", "mixolydian", "dorian"], isFilm: true, hall: 2.6,
+		grooves: [
+			{ taiko: "h..l..h..l.l", march: "x.ox.ox.oxoo" },
+			{ taiko: "h.....h..l.l", tambourine: "...x.....x..", march: "xooxooxooxxx" },
+		],
+		extras: [["triangle", "x..........."], ["tambourine", "...x.....x.."], ["march", "x.ox.ox.oxoo"]],
+		bass: ["1.....5.....", "1..1..5..5..", "1........5.a"], stab: ["x..x..x..x..", "x.....x..x.x", "x.xx.xx.xx.x"],
+		chords: { major: ["1 4 1 5", "1 5 6 4", "1 3 4 5", "4 5 3 6"], mixolydian: ["1 7 4 1", "1 7 4 5", "1 5 7 4"], dorian: ["1 7 1 4", "1 3 7 4", "1 4 7 1"] }, isPlain: true,
+		kinds: ["theme", "fanfare"], basses: ["celli", "tuba"], keys: ["brass", "spiccato"], leads: ["horns", "trumpet", "flute", "strings"], arps: ["spiccato", "pizz"], pads: ["strings", "horns", "choir"], drones: ["celli", "horns"],
+		mix: { all: 1.12, drums: 0.8, chords: 1.4, lead: 1.2, room: 2 },
 	},
 ];

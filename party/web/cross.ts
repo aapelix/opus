@@ -13,10 +13,10 @@ const SEATS: [Group, (keyof Style)[]][] = [["bass", ["basses"]], ["chords", ["ke
 /** levelOf gives how loud a guest plays in a style, to be as loud as at home. */
 const levelOf = (group: Group, { mix: own }: Style, { mix }: Style) => ((mix?.[group] ?? 1) * (mix?.all ?? 1)) / (own?.all ?? 1);
 
-/** crossed gives a style with guests now and then. A rock band gets the rhythms of another, and the others get some players of a rock band. */
+/** crossed gives a style with guests now and then, but not to an orchestra of a film. A rock band gets the rhythms of another, and the others get some players of a rock band. */
 export function crossed(style: Style, random: Random): Style {
-	if (random() > OFTEN) return style;
-	const others = STYLES.filter((other) => !other.isRock === !!style.isRock && !other.isQuiet === !style.isQuiet && (!style.isRock || (other.bar === style.bar && other.beat === style.beat)));
+	if (style.isFilm || random() > OFTEN) return style;
+	const others = STYLES.filter((other) => !other.isFilm && !other.isRock === !!style.isRock && !other.isQuiet === !style.isQuiet && (!style.isRock || (other.bar === style.bar && other.beat === style.beat)));
 	if (!others.length) return style;
 	const guest = pick(others, random);
 	const name = `${style.name} + ${guest.name}`;

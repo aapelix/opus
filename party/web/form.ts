@@ -22,6 +22,8 @@ export interface Section {
 	isLifted?: boolean;
 	/** isSwapped has the other instrument in the lead. */
 	isSwapped?: boolean;
+	/** swell is how loud it is at its start and at its end, compared with the usual. */
+	swell?: [number, number];
 }
 
 /** NEXT tells what may come after each part. V is a verse, C a chorus, B a bridge, S a solo, D drums, H half speed, Q quiet, G bass, T stops, A melody alone, R a build-up. */
@@ -32,8 +34,32 @@ const QUIET: Record<string, string> = { V: "CCSQB", C: "VVBSQA", B: "CSVQ", S: "
 
 const LAYERS: Part[] = ["stab", "arp", "pad", "extras"];
 
+/** filmOf makes up an arc: it starts with next to nothing, grows to a height, falls nearly silent, and ends higher still. */
+function filmOf(long: number, random: Random): Section[] {
+	const one = <T>(from: readonly T[]) => pick(from, random);
+	const some = (n: number, from: Part[]) => shuffled(from, random).slice(0, n);
+	const top = (): Section => ({ bars: 8, song: 1, groove: 1, parts: ["drums", "bass", "drone", "stab", "lead", "pad", ...some(one([1, 2]), ["arp", "second", "extras"])] });
+	const form: Section[] = [
+		{ bars: one([2, 4]), song: 0, groove: 0, parts: ["drone", ...some(1, ["lead", "pad", "arp", "extras", "stab"])], swell: [0.65, 0.8], isOut: true },
+		{ bars: one([4, 8]), song: 0, groove: 0, parts: ["drone", "lead", ...some(one([1, 2]), ["pad", "arp", "extras"])], swell: [0.75, 0.85], isOut: true },
+	];
+	const barsOf = () => form.reduce((sum, { bars }) => sum + bars, 0);
+	// The height and the end take about 20 bars more.
+	do form.push({ bars: 4, song: one([0, 2]), groove: one([0, 2]), parts: ["drone", "drums", "bass", ...some(2, ["stab", "arp", "extras", "lead"])], swell: [0.7, 0.95] });
+	while (barsOf() < long - 20);
+	form.push(
+		{ ...top(), swell: [0.9, 1.05] },
+		// Someone alone remembers the tune of the height.
+		{ bars: one([2, 4]), song: 1, groove: 0, parts: ["lead", ...some(1, ["drone", "pad", "arp"])], swell: [0.7, 0.45], isSwapped: random() < 0.6, isOut: true },
+		{ bars: 2, song: 0, groove: 0, parts: ["drone", "rise", ...some(1, ["arp", "pad"])], swell: [0.5, 0.95], isRising: true },
+		{ ...top(), swell: [1.05, 1.2], isLifted: random() < 0.25 },
+	);
+	return form;
+}
+
 /** formOf makes up the order, for a tune that ends after about so many bars. */
-export function formOf({ isQuiet, isClub }: Pick<Style, "isQuiet" | "isClub">, long: number, random: Random): Section[] {
+export function formOf({ isQuiet, isClub, isFilm }: Pick<Style, "isQuiet" | "isClub" | "isFilm">, long: number, random: Random): Section[] {
+	if (isFilm) return filmOf(long, random);
 	const one = <T>(from: readonly T[]) => pick(from, random);
 	const chance = (part: number) => random() < part;
 	const some = (n: number, from: Part[]) => shuffled(from, random).slice(0, n);
