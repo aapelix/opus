@@ -5,7 +5,7 @@
 
 import { plain } from "../browse.ts";
 import { each } from "../each.ts";
-import { WIKT, type Index } from "../engine.ts";
+import { isOld, type Index } from "../engine.ts";
 import { kotusPos } from "../sayings.ts";
 import { key, type Sense, type Wikt } from "../senses.ts";
 import { norm } from "../text.ts";
@@ -144,7 +144,7 @@ export class Judge {
 		for (const [id, { lemma, source }] of ix.all()) {
 			const isDone = done.has(norm(lemma));
 			done.add(norm(lemma));
-			const defs = isDone || source > WIKT ? [] : definitions(ix, senses, lemma);
+			const defs = isDone || isOld(source) ? [] : definitions(ix, senses, lemma);
 			if (defs.length < 2) continue;
 			// The others leave one out too, so that the right one does not stand
 			// out by having fewer.

@@ -39,8 +39,9 @@ import { handle } from "../../engine/src/answer.ts";
 import { App, PAGED, type Manifest } from "../../engine/src/app.ts";
 import { BLOCK } from "../../engine/src/blob.ts";
 import { browse } from "./browse.ts";
+import { namesOf, type Concept } from "./concepts.ts";
 import { each } from "./each.ts";
-import { DICT, indexOf, type Index, KOTUS, openDict } from "./engine.ts";
+import { DICT, indexOf, type Index, KOTUS, SURU, openDict } from "./engine.ts";
 import type { English } from "./english.ts";
 import { Etym } from "./etym.ts";
 import { Examples } from "./examples.ts";
@@ -242,7 +243,7 @@ function sitemaps(site: Out, ix: Index, senses: Senses): void {
 		let last = "";
 		for (let id = n * PER_SITEMAP; id < Math.min(ix.n, (n + 1) * PER_SITEMAP); id++) {
 			const { lemma, source } = ix.rec(id);
-			if (lemma === last || (source !== KOTUS && !senses.of(id).length)) continue;
+			if (lemma === last || (source !== KOTUS && source < SURU && !senses.of(id).length)) continue;
 			last = lemma;
 			s += `<url><loc>${HOST}${word(lemma)}</loc></url>`;
 		}
@@ -360,6 +361,7 @@ export async function exportSite(data: string, dist: string): Promise<void> {
 		swedish: byWord<Swedish>(swedish, (a) => a.words),
 		english: byWord<English>(read(`${data}/en.jsonl`), (a) => [a.word]),
 		synonyms: byWord<Synonyms>(read(`${data}/synonyms.jsonl`), (s) => s.words),
+		concepts: byWord<Concept>(read(`${data}/yso.jsonl`), namesOf),
 	};
 	await packs(site, ix, { dict, senses: senses.file, ex: ex.rows, rhymes, etym, ...more, defs: share(defs) });
 

@@ -2,7 +2,8 @@
 
 import { compound as compoundParts } from "../../engine/src/pages.ts";
 import { Defs } from "../../engine/src/words.ts";
-import { KOTUS, WIKT, type Dict, indexOf, type Index, type Rec, type Spec } from "./engine.ts";
+import { bare, type Concept } from "./concepts.ts";
+import { KOTUS, SURU, VKS, WIKT, YSO, type Dict, indexOf, type Index, type Rec, type Spec } from "./engine.ts";
 import type { English } from "./english.ts";
 import { Etym, type Article, type Cognate, type Origin, type Text } from "./etym.ts";
 import { Examples, type Ex, type Rows } from "./examples.ts";
@@ -306,7 +307,9 @@ function rhymes(groups: Group[]): string {
 function foundIn({ source }: Rec): [string, string] | undefined {
 	if (source === KOTUS) return;
 	if (source === WIKT) return ["https://en.wiktionary.org", "englanninkielisestä Wikisanakirjasta"];
-	if (source === 2) return ["https://kaino.kotus.fi/vks/", "Vanhan kirjasuomen sanakirjasta"];
+	if (source === VKS) return ["https://kaino.kotus.fi/vks/", "Vanhan kirjasuomen sanakirjasta"];
+	if (source === SURU) return ["https://kaino.kotus.fi/suomi-ruotsi/", "Suomi–ruotsi-suursanakirjasta"];
+	if (source === YSO) return ["https://finto.fi/yso/fi/", "Yleisestä suomalaisesta ontologiasta"];
 	return ["https://kaino.kotus.fi/sms/", "Suomen murteiden sanakirjasta"];
 }
 
@@ -334,6 +337,7 @@ export interface Sources {
 	swedish: Lines;
 	english: Lines;
 	synonyms: Lines;
+	concepts: Lines;
 	defs: Shared;
 }
 
@@ -395,6 +399,7 @@ export class Book {
 		if (inEnglish.length) main += `<section id="englanti"><h2>Englanniksi</h2>${all(inEnglish, english)}${englishCredit(inEnglish[0].word)}</section>`;
 		const articles = onWord<Swedish>(this.x.swedish, key);
 		if (articles.length) main += `<section id="ruotsi"><h2>Ruotsiksi</h2>${all(articles, swedish)}</section>`;
+		main += this.about(key, !inEnglish.length, !articles.length);
 		main += timeline(life);
 		const isMany = origins.length > 1;
 		if (origins.length) main += `<section id="alkupera"><h2>Alkuperä</h2>${all(origins, (o) => origin(o, isMany, lemma))}</section>`;
@@ -422,6 +427,34 @@ export class Book {
 		const list: [string, string] = [`<dl class="words">`, "</dl>"];
 		const rest = more(groups, FIRST, "Lisää synonyymejä", one, list);
 		return `<section id="synonyymit"><h2>Synonyymit</h2>${list[0]}${all(groups.slice(0, FIRST), one)}</dl>${rest}${WORDNET}</section>`;
+	}
+
+	/** about has the concepts a word names, and their English and Swedish if those are asked for. */
+	private about(key: string, needsEnglish: boolean, needsSwedish: boolean): string {
+		const FIRST = 24;
+		// Those that the word is the first name of come first.
+		const isOwn = (c: Concept) => norm(bare(c.name)) === key;
+		const concepts = onWord<Concept>(this.x.concepts, key).sort((a, b) => Number(isOwn(b)) - Number(isOwn(a)));
+		const one = (name: string) => this.known(bare(name)).trimEnd() + (bare(name) === name ? " " : `<span class="g">${esc(name.slice(bare(name).length + 1))}</span> `);
+		const names = (label: string, v: string[] = []) => (v.length ? fact(label, all(v.slice(0, FIRST), one) + more(v, FIRST, "Lisää", one)) : "");
+		const plain = (label: string, lang: string, v: string[] = []) => (v.length ? fact(label, `<span lang="${lang}">${esc(v.join(", "))}</span>`) : "");
+		const parts = concepts.map((c) => {
+			const facts = [
+				c.text ? fact("Määritelmä", esc(c.text)) : "",
+				names("Yläkäsitteet", c.wider),
+				names("Alakäsitteet", c.narrower),
+				names("Liittyvät käsitteet", c.related),
+				needsEnglish ? plain("Englanniksi", "en", c.en) : "",
+				needsSwedish ? plain("Ruotsiksi", "sv", c.sv) : "",
+			].join("");
+			if (!facts) return "";
+			const head = concepts.length > 1 || norm(c.name) !== key ? `<h3>${isOwn(c) ? esc(c.name) : one(c.name)}</h3>` : "";
+			const from = source(`https://finto.fi/yso/fi/page/${c.id}`, `Yleinen suomalainen ontologia: ${c.name}`);
+			const by = `Kansalliskirjasto, <a href="https://creativecommons.org/licenses/by/4.0/deed.fi">CC BY 4.0</a>`;
+			return `<div class="origin">${head}<dl class="words">${facts}</dl><p class="source">Lähde: ${from}, ${by}</p></div>`;
+		});
+		const main = parts.join("");
+		return main && `<section id="kasitteet"><h2>Käsitteet</h2>${main}</section>`;
 	}
 
 	/** origins are those of the word, or else of the last part of a compound. */

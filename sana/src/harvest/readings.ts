@@ -1,6 +1,6 @@
 /** Shows from which dictionary the words of texts are read. */
 
-import { KOTUS, indexOf, openDict } from "../engine.ts";
+import { KOTUS, VKS, indexOf, openDict } from "../engine.ts";
 import { parsed, read } from "../files.ts";
 import { add, order, sum, tokens } from "../text.ts";
 
@@ -33,7 +33,7 @@ export function readings(dir: string, files: string[]): void {
 		const [first] = ix.lookup(t);
 		const source = first === undefined ? 3 : Math.min(ix.rec(first).source, 2);
 		bySource[source] += n;
-		if (source === 2) old.push([n, t, ""]);
+		if (source === VKS) old.push([n, t, ""]);
 	}
 	const [ofKotus, wikt, vks, none] = bySource.map((n) => share(n, sum(bySource)));
 	console.log(`read by text analysis as Kotus ${ofKotus}%, Wiktionary ${wikt}%, VKS/SMS ${vks}%, unknown ${none}% of tokens`);

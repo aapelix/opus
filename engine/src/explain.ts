@@ -1,6 +1,6 @@
 /** Explains a word in any form: "talossanikin" is talo + ssa + ni + kin. */
 
-import { WIKT, type Index, type Rec } from "./dict.ts";
+import { isOld, type Index, type Rec } from "./dict.ts";
 import {
 	ADJ, ADV, CASES, F, NEG, NUM, POSTP, PREP, PRON, compare, comparative, harmonised, isParticiple, isPast, isPotential, isPresent, isVerb, isVowel,
 	negations, pastPassiveGrade, personOf, plainForms, possessiveStem, spec, superlative,
@@ -413,7 +413,7 @@ function readings(ix: Index, word: string, isKept: (r: Rec) => boolean = () => t
 export function entriesOf(ix: Index, w: string): number[] {
 	const ways = readings(ix, w).sort((a, b) => a.pieces.length - b.pieces.length);
 	const found = unique(ways.map((r) => r.id));
-	const recent = found.filter((id) => ix.rec(id).source <= WIKT);
+	const recent = found.filter((id) => !isOld(ix.rec(id).source));
 	return recent.length ? recent : found;
 }
 

@@ -7,11 +7,14 @@ import fs from "node:fs";
 import { Reader } from "../../engine/src/data.ts";
 import { each, spans, type Span } from "./each.ts";
 import {
-	ABBR, ADJ, ADV, CONJ, F, GRADE_MAY_STAY, INTERJ, KOTUS, NEG, NUM, PLURAL_ONLY, POSTP, PREP, PRON, SUBST, VERB, comparative, compare,
-	entryForms, fullForms, harmony, indexOf, isBack, negations, openDict, plainForms, spec, superlative, type Entry as Inflected, type Spec,
+	ABBR, ADJ, ADV, CONJ, F, GRADE_MAY_STAY, INTERJ, KOTUS, NEG, NUM, PLURAL_ONLY, POSTP, PREP, PRON, SUBST, SURU, VERB, YSO, comparative, compare,
+	entryForms, fullForms, harmony, indexOf, isBack, negations, openDict, plainForms, spec, superlative, type Entry as Inflected, type Index, type Spec,
 } from "./engine.ts";
 import { build as transducer } from "./fst.ts";
-import { Writer, digest, share, write, type Shared } from "./files.ts";
+import { bare, type Concept } from "./concepts.ts";
+import { Writer, digest, parsed, read, share, write, type Shared } from "./files.ts";
+import { Senses, save as saveSenses } from "./senses.ts";
+import type { Swedish } from "./swedish.ts";
 import { bytes, distinct, group, lines, norm, order, partition, pieces, runes, sorted, sum, trim } from "./text.ts";
 
 interface Entry {
@@ -24,7 +27,7 @@ interface Entry {
 }
 
 const LABELS = ["vanh.", "vanhahk.", "murt.", "ark.", "sl.", "harv.", "run."];
-const SOURCES = ["wikt", "vks", "sms"];
+const SOURCES = ["wikt", "vks", "sms", "suru", "yso"];
 const CLASSES: Record<string, number> = {
 	substantiivi: SUBST,
 	adjektiivi: ADJ,
@@ -250,7 +253,7 @@ class Words {
 	}
 
 	/** strict finds the word that ends a compound of known words. */
-	private strict(e: Entry): Row | undefined {
+	strict(e: Entry): Row | undefined {
 		const of = (among: Typed) =>
 			this.find(e, among, 3, (f) => this.first.has(norm(f))) ??
 			this.find(e, among, 3, (f) => this.isStart(f)) ??
@@ -409,28 +412,65 @@ async function analyse(entries: Entry[], known: Float64Array): Promise<Built> {
 
 export async function build(files: string[], dir: string): Promise<void> {
 	const src = files.map((f) => fs.readFileSync(f, "utf8").replace(/\n?$/, "\n")).join("");
-	const [read, bad] = parse(src);
-	const all = read.map(mend);
+	const [parts, bad] = parse(src);
+	const all = parts.map(mend);
 	const known = await kotusForms(all);
 	const entries = all.filter((e) => e.source === KOTUS || !isAmong(known, norm(e.lemma)));
 	fs.mkdirSync(dir, { recursive: true });
-	const lemmas = new Map<string, number>();
-	for (const [id, { lemma }] of entries.entries()) if (!isPrefix(lemma) && !lemmas.has(norm(lemma))) lemmas.set(norm(lemma), id);
-	write(`${dir}/lemmas.fst`, transducer(sorted(lemmas)));
 	console.log(`${bad} odd fields, ${all.length - entries.length} extra words dropped as forms of Kotus words`);
 	await save(entries, known, dir);
 }
 
-/** inflect builds the index anew from its own entries, to go by changed tables. */
-export async function inflect(dir: string): Promise<void> {
-	const entries = Array.from(indexOf(openDict(dir)).all(), ([, { lemma, pos, homonym, specs, labels, source, cut, front }]) => {
+/** kept gives the entries of an index as the word lists had them. */
+function kept(ix: Index): Entry[] {
+	return Array.from(ix.all(), ([, { lemma, pos, homonym, specs, labels, source, cut, front }]) => {
 		const own = cut > 0 ? alone(spec(front.tn ? AGREEING : COMPOUND)) : specs;
 		return mend({ lemma, pos, homonym, specs: own, labels, source });
 	});
+}
+
+/** inflect builds the index anew from its own entries, to go by changed tables. */
+export async function inflect(dir: string): Promise<void> {
+	const entries = kept(indexOf(openDict(dir)));
 	await save(entries, await kotusForms(entries), dir);
 }
 
+/** told gives the words that the dictionary of Swedish and YSO tell of, each with its source. */
+function* told(dir: string): Generator<[string, number]> {
+	for (const { words } of parsed<Swedish>(read(`${dir}/sv.jsonl`))) for (const w of words) yield [w, SURU];
+	for (const { name } of parsed<Concept>(read(`${dir}/yso.jsonl`))) yield [bare(name), YSO];
+}
+
+/**
+ * extend adds the words of those files that the index lacks and that are made
+ * of words it has. They go last, so that the others keep their numbers.
+ */
+export async function extend(dir: string): Promise<void> {
+	const ix = indexOf(openDict(dir));
+	const entries = kept(ix);
+	const known = await kotusForms(entries);
+	const words = new Words(entries, known);
+	const added = new Map<string, Entry>();
+	for (const [lemma, source] of told(dir)) {
+		if (added.has(lemma) || !/^[a-zåäöšž]+(-[a-zåäöšž]+)*$/.test(lemma) || ix.lookupAll(lemma).length) continue;
+		const e = { lemma, pos: source === YSO ? SUBST : 0, homonym: 0, specs: alone(spec(COMPOUND)), labels: 0, source };
+		const found = words.strict(e);
+		if (!found) continue;
+		const head = ix.byLemma(lemma.slice(found.cut)).map((id) => ix.rec(id)).find((r) => r.source === KOTUS);
+		// YSO has plurals of common words too, such as "lääkäriromaanit".
+		if (source === YSO && !head) continue;
+		added.set(lemma, { ...e, pos: e.pos || head?.pos || (lemma.endsWith("inen") ? ADJ : SUBST) });
+	}
+	const senses = Array.from(Senses.open(dir).all(), ([, ws]) => ws);
+	await save([...entries, ...added.values()], known, dir);
+	saveSenses([...senses, ...Array.from(added, () => [])], dir);
+	console.log(`${added.size} words added`);
+}
+
 async function save(entries: Entry[], known: Float64Array, dir: string): Promise<void> {
+	const lemmas = new Map<string, number>();
+	for (const [id, { lemma }] of entries.entries()) if (!isPrefix(lemma) && !lemmas.has(norm(lemma))) lemmas.set(norm(lemma), id);
+	write(`${dir}/lemmas.fst`, transducer(sorted(lemmas)));
 	const { rows, forms } = await analyse(entries, known);
 	const postings = new Writer();
 	postings.bytes(Uint8Array.of(0));

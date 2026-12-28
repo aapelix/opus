@@ -5,12 +5,12 @@ CF := bun x cf
 
 PARTY := bun party/build.ts dist/party
 
-.PHONY: install dist deploy run party check test live answers lexicon inflect senses harvest sayings etym swedish english synonyms names clean
+.PHONY: install dist deploy run party check test live answers lexicon inflect senses harvest sayings etym swedish english synonyms yso extend names clean
 
 install:
 	bun install --frozen-lockfile
 
-dist party check test lexicon inflect senses harvest sayings etym: install
+dist party check test lexicon inflect extend senses harvest sayings etym: install
 
 dist:
 	$(SANA) export data dist
@@ -78,6 +78,14 @@ english:
 
 synonyms:
 	python3 scripts/fiwn.py sources/FinnWordNet-2.0 data/synonyms.jsonl
+
+yso:
+	python3 scripts/yso.py sources/yso.ttl data/yso.jsonl
+
+# extend adds the words that sv.jsonl and yso.jsonl have and the index lacks.
+# After lexicon, senses must come first.
+extend:
+	$(SANA) extend data
 
 names:
 	python3 scripts/names.py sources/names/etunimitilasto.xlsx sources/names/sukunimitilasto.xlsx sources/names/kunnat.csv sana/text/names.txt

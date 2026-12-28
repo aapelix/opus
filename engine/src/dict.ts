@@ -9,9 +9,16 @@ import {
 } from "./morph.ts";
 import { Kept, afterFirst, before, bytes, first, hasSpace, hasUpper, last, norm, order, runes, startsUpper, strip, trimEnd, unique, upperAll, upperFirst } from "./text.ts";
 
-/** The sources of entries, the best first. */
+/** The sources of entries: the word list of Kotus comes first. */
 export const KOTUS = 0;
 export const WIKT = 1;
+export const VKS = 2;
+export const SMS = 3;
+export const SURU = 4;
+export const YSO = 5;
+
+/** isOld is true of the sources whose words are old or of a dialect. */
+export const isOld = (source: number) => source === VKS || source === SMS;
 
 /** Rec is an entry of the dictionary. */
 export interface Rec extends Entry {
@@ -136,7 +143,7 @@ export class Index {
 		}
 		this.pushHits(key, v, hits);
 		// "Kanssaan" is of "kanssa" too, not only of an old "kanssata".
-		if (hits.every((h) => norm(h.lemma) !== key && this.rec(h.id).source > WIKT)) {
+		if (hits.every((h) => norm(h.lemma) !== key && isOld(this.rec(h.id).source))) {
 			const old = hits.length;
 			this.pushKnown(key, hits);
 			hits.push(...hits.splice(0, old));
@@ -219,7 +226,7 @@ export class Index {
 		const key = norm(form);
 		const ranks = all.map((id) => {
 			const { source, lemma } = this.rec(id);
-			return source <= WIKT ? source : norm(lemma) === key ? 2 : 3;
+			return !isOld(source) ? Math.min(source, WIKT) : norm(lemma) === key ? 2 : 3;
 		});
 		const best = Math.min(...ranks);
 		return best < 3 ? all.filter((_, i) => ranks[i] === best) : [];

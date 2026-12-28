@@ -11,18 +11,18 @@ import word from "./web/ts/word.ts" with { type: "file" };
 import { suits } from "../engine/src/random.ts";
 import { Items } from "../engine/src/browse.ts";
 import { dateOf, packed, starts } from "./src/browse.ts";
-import { ADJ, indexOf, openDict, type Index } from "./src/engine.ts";
+import { ADJ, SURU, VERB, YSO, indexOf, openDict, type Index } from "./src/engine.ts";
 import type { Origin } from "./src/etym.ts";
 import { CYCLES, deal, shuffled } from "./src/game/draw.ts";
 import { turns } from "./src/game/index.ts";
 import { doubt, potential } from "./src/game/potential.ts";
 import { highlight, isName } from "./src/harvest/index.ts";
-import { build } from "./src/lexicon.ts";
+import { build, extend } from "./src/lexicon.ts";
 import { sections } from "./src/names.ts";
 import { KNOWN_NAMES, NAMES, groups, noUse, takesOf } from "./src/random/index.ts";
 import { ALONE, PARTIAL, SUBJECT } from "./src/random/parse.ts";
 import { Rhymes } from "./src/rhymes.ts";
-import { key, tidy, wikt } from "./src/senses.ts";
+import { Senses, key, save, tidy, wikt } from "./src/senses.ts";
 import { ROWS, harmony, isPalindrome, lists, longest } from "./src/stats.ts";
 import { PAGES } from "./src/site.ts";
 import { synonymsOf, type Synonyms } from "./src/synonyms.ts";
@@ -79,6 +79,25 @@ test("compounds are taken apart", async () => {
 		assert.deepEqual([cut, specs[0].tn], [word.indexOf("|"), tn], word);
 		assert(ix.lookup(form).includes(id), form);
 	}
+});
+
+test("compounds that other files have are added last", async () => {
+	const dir = fs.mkdtempSync(`${os.tmpdir()}/sana-`);
+	const lines = (name: string, all: object[]) => fs.writeFileSync(`${dir}/${name}.jsonl`, all.map((x) => JSON.stringify(x)).join("\n"));
+	fs.writeFileSync(`${dir}/words.tsv`, "vesi\t\tsubstantiivi\t27\nkello\t\tsubstantiivi\t1\npestä\t\tverbi\t66\n");
+	await build([`${dir}/words.tsv`], dir);
+	save([[wikt({ word: "vesi" })], [], []], dir);
+	lines("sv", [{ words: ["vesikello", "vesi", "Vesikello", "vesipestä", "blorbo"] }]);
+	lines("yso", [{ name: "kellovesi (laatu)" }, { name: "vesikellot" }, { name: "vesikello" }]);
+	await extend(dir);
+	const ix = indexOf(openDict(dir));
+	const added = Array.from(ix.all(), ([, r]) => r).slice(3);
+	assert.deepEqual(added.map((r) => [r.lemma, r.source]), [["vesikello", SURU], ["vesipestä", SURU], ["kellovesi", YSO]]);
+	assert.equal(added[1].pos, VERB);
+	assert.deepEqual(ix.lookup("kellovedessä"), [5]);
+	const senses = Senses.open(dir);
+	assert.deepEqual([senses.n, senses.of(0)[0].word, senses.of(5)], [6, "vesi", []]);
+	fs.rmSync(dir, { recursive: true });
 });
 
 test("synonyms are told once, the closest first", () => {

@@ -2,7 +2,7 @@
 
 import { BOOK, LAW, PARLIAMENT, PROVERB, TATOEBA, WIKIPEDIA, kindOf, plain } from "./browse.ts";
 import { each, spans, type Span } from "./each.ts";
-import { WIKT, syllables, type Index } from "./engine.ts";
+import { isOld, syllables, type Index } from "./engine.ts";
 import { Examples, type Ex, type Rows } from "./examples.ts";
 import { digest } from "./files.ts";
 import { add, bytes, first, group, lowerAll, norm, order, pieces, runes, sorted } from "./text.ts";
@@ -246,7 +246,7 @@ export function modern(ix: Index): Modern[] {
 	const all = new Map<string, number>();
 	for (const [, r] of ix.all()) {
 		const w = norm(r.lemma);
-		if (r.source > WIKT || !/^[a-zåäö][a-zåäö-]*$/.test(w)) continue;
+		if (isOld(r.source) || !/^[a-zåäö][a-zåäö-]*$/.test(w)) continue;
 		// Words that differ only in hyphens go by those.
 		const key = `${w.replace(/[-åäö]/g, (c) => LAST[c])}\0${w}`;
 		all.set(key, (all.get(key) ?? 0) | r.pos);

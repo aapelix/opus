@@ -22,6 +22,7 @@ const COMMANDS: Record<string, [string, Command]> = {
 	export: ["<data> <dist>", exportSite],
 	build: ["<tsv...> <data>", (...args) => lexicon.build(args.slice(0, -1), args.at(-1)!)],
 	inflect: ["<data>", lexicon.inflect],
+	extend: ["<data>", lexicon.extend],
 	"build-senses": ["<jsonl...> <data>", (...args) => sayings.build(args.slice(0, -1), args.at(-1)!)],
 	"add-sayings": ["<sayings.jsonl> <data>", sayings.add],
 	"build-etym": ["<etym.jsonl> <data>", etym.build],
